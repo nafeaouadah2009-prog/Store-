@@ -1,0 +1,276 @@
+name: CreatorFlow Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: 'Build configuration mode (strict-cloud requires Appwrite vars; documented-guest-only allows building without optional cloud vars)'
+        required: false
+        default: 'strict-cloud'
+        type: choice
+        options:
+          - strict-cloud
+          - documented-guest-only
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android-apk:
+    name: Build CreatorFlow Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Configure Android SDK and Install Platform 36
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "::error::Android SDK directory not found at $SDK_DIR"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER_BIN="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$SDKMANAGER_BIN" ]; then
+            echo "::error::sdkmanager binary not found under $SDK_DIR/cmdline-tools"
+            exit 1
+          fi
+          echo "$(dirname "$SDKMANAGER_BIN")" >> "$GITHUB_PATH"
+          echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER_BIN" --licenses >/dev/null || true
+          "$SDKMANAGER_BIN" --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
+
+      - name: Validate Build Environment and Security
+        env:
+          BUILD_MODE: ${{ inputs.build_mode || 'strict-cloud' }}
+          CHECK_VITE_APPWRITE_ENDPOINT: ${{ vars.VITE_APPWRITE_ENDPOINT }}
+          CHECK_VITE_APPWRITE_PROJECT_ID: ${{ vars.VITE_APPWRITE_PROJECT_ID }}
+          CHECK_VITE_APPWRITE_DATABASE_ID: ${{ vars.VITE_APPWRITE_DATABASE_ID }}
+          CHECK_VITE_APPWRITE_BUCKET_ID: ${{ vars.VITE_APPWRITE_BUCKET_ID }}
+          CHECK_VITE_AUTH_REDIRECT_URL: ${{ vars.VITE_AUTH_REDIRECT_URL }}
+          CHECK_VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          CHECK_VITE_APPWRITE_RENDER_FUNCTION_ID: ${{ vars.VITE_APPWRITE_RENDER_FUNCTION_ID }}
+        run: |
+          node <<'EOF'
+          const buildMode = process.env.BUILD_MODE || 'strict-cloud';
+
+          const requiredAppwriteVars = [
+            'VITE_APPWRITE_ENDPOINT',
+            'VITE_APPWRITE_PROJECT_ID',
+            'VITE_APPWRITE_DATABASE_ID',
+            'VITE_APPWRITE_BUCKET_ID',
+          ];
+
+          const allPublicVars = [
+            ...requiredAppwriteVars,
+            'VITE_AUTH_REDIRECT_URL',
+            'VITE_API_BASE_URL',
+            'VITE_APPWRITE_RENDER_FUNCTION_ID',
+          ];
+
+          // Security: ensure no secret-like keys or raw server tokens were placed into VITE_* variables
+          for (const key of allPublicVars) {
+            const val = (process.env['CHECK_' + key] || '').trim();
+            if (!val) continue;
+            if (
+              /^AIza[0-9A-Za-z_-]{20,}/.test(val) ||
+              /^ghp_[0-9A-Za-z]{20,}/.test(val) ||
+              /^sk-[0-9A-Za-z]{20,}/.test(val) ||
+              val.startsWith('standard_') ||
+              (val.length > 100 && !val.startsWith('http'))
+            ) {
+              console.error(`::error::Security violation: ${key} appears to contain a server secret or token. Remove it from repository variables immediately.`);
+              process.exit(1);
+            }
+          }
+
+          const missingRequired = requiredAppwriteVars.filter(
+            (name) => !(process.env['CHECK_' + name] || '').trim()
+          );
+
+          if (missingRequired.length > 0) {
+            for (const name of missingRequired) {
+              console.error(`::warning::Missing GitHub repository variable: ${name}`);
+            }
+            if (buildMode !== 'documented-guest-only') {
+              console.error(
+                `::error::Missing required Appwrite Cloud repository variables (${missingRequired.join(', ')}). Configure them under GitHub Settings -> Secrets and variables -> Actions -> Variables, or run workflow_dispatch with build_mode=documented-guest-only.`
+              );
+              process.exit(1);
+            } else {
+              console.warn(
+                '::warning::Running in documented-guest-only mode. Appwrite Cloud variables were not supplied via GitHub vars; no fake production URLs will be injected.'
+              );
+            }
+          } else {
+            for (const name of requiredAppwriteVars) {
+              console.log(`${name}: configured`);
+            }
+          }
+
+          const endpoint = (process.env.CHECK_VITE_APPWRITE_ENDPOINT || '').trim();
+          if (endpoint) {
+            let parsed;
+            try {
+              parsed = new URL(endpoint);
+            } catch {
+              console.error('::error::VITE_APPWRITE_ENDPOINT is not a valid URL.');
+              process.exit(1);
+            }
+            if (parsed.protocol !== 'https:') {
+              console.error('::error::VITE_APPWRITE_ENDPOINT must use https:// for standalone Android APK builds.');
+              process.exit(1);
+            }
+          }
+
+          const apiBaseUrl = (process.env.CHECK_VITE_API_BASE_URL || '').trim();
+          if (apiBaseUrl) {
+            let parsed;
+            try {
+              parsed = new URL(apiBaseUrl);
+            } catch {
+              console.error('::error::VITE_API_BASE_URL is not a valid URL.');
+              process.exit(1);
+            }
+            if (parsed.protocol !== 'https:') {
+              console.error('::error::VITE_API_BASE_URL must use a valid https:// production backend URL when configured.');
+              process.exit(1);
+            }
+            if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+              console.error('::error::VITE_API_BASE_URL cannot point to localhost inside a standalone Android APK.');
+              process.exit(1);
+            }
+            console.log('VITE_API_BASE_URL: configured (valid HTTPS)');
+          } else {
+            console.warn(
+              '::warning::VITE_API_BASE_URL is not configured. Gemini AI, FFmpeg server operations, and server-side account deletion will not work in the standalone APK.'
+            );
+          }
+
+          const authRedirect = (process.env.CHECK_VITE_AUTH_REDIRECT_URL || '').trim();
+          console.log(`VITE_AUTH_REDIRECT_URL: ${authRedirect ? 'configured' : 'unset (using runtime origin fallback)'}`);
+
+          const renderFn = (process.env.CHECK_VITE_APPWRITE_RENDER_FUNCTION_ID || '').trim();
+          console.log(`VITE_APPWRITE_RENDER_FUNCTION_ID: ${renderFn ? 'configured' : 'unset (optional)'}`);
+          EOF
+
+      - name: Install dependencies (npm ci)
+        run: npm ci
+
+      - name: Run TypeScript typecheck (npm run lint)
+        run: npm run lint
+
+      - name: Install FFmpeg for server video render test suite
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Run test suite (npm test)
+        run: npm test
+
+      - name: Build production web bundle (npm run build)
+        env:
+          VITE_APPWRITE_ENDPOINT: ${{ vars.VITE_APPWRITE_ENDPOINT }}
+          VITE_APPWRITE_PROJECT_ID: ${{ vars.VITE_APPWRITE_PROJECT_ID }}
+          VITE_APPWRITE_DATABASE_ID: ${{ vars.VITE_APPWRITE_DATABASE_ID }}
+          VITE_APPWRITE_BUCKET_ID: ${{ vars.VITE_APPWRITE_BUCKET_ID }}
+          VITE_AUTH_REDIRECT_URL: ${{ vars.VITE_AUTH_REDIRECT_URL }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_APPWRITE_RENDER_FUNCTION_ID: ${{ vars.VITE_APPWRITE_RENDER_FUNCTION_ID }}
+        run: |
+          npm run build
+          if [ -d "dist/assets/aistudio" ]; then
+            echo "::error::Development screenshot directory dist/assets/aistudio leaked into production dist."
+            exit 1
+          fi
+
+      - name: Sync Capacitor Android project (npx cap sync android)
+        run: npx cap sync android
+
+      - name: Validate Android Gradle wrapper
+        run: |
+          set -euo pipefail
+          test -f android/gradlew
+          test -f android/gradle/wrapper/gradle-wrapper.jar
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --version
+
+      - name: Build Android Debug APK (assembleDebug)
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK output and security hygiene
+        run: |
+          set -euo pipefail
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK_PATH"
+          APK_SIZE=$(stat -c%s "$APK_PATH")
+          echo "Generated APK size: ${APK_SIZE} bytes"
+          if [ "$APK_SIZE" -le 0 ]; then
+            echo "::error::Generated APK is empty."
+            exit 1
+          fi
+
+          # Locate latest installed aapt2 in Android SDK build-tools
+          AAPT2_BIN="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$AAPT2_BIN" ]; then
+            echo "::error::aapt2 binary not found under Android SDK build-tools."
+            exit 1
+          fi
+
+          BADGING="$("$AAPT2_BIN" dump badging "$APK_PATH")"
+          echo "$BADGING" | head -n 5
+
+          echo "$BADGING" | grep -q "package: name='com.creatorflow.app'" || {
+            echo "::error::APK package ID does not match com.creatorflow.app"
+            exit 1
+          }
+          echo "$BADGING" | grep -q "application-label:'CreatorFlow'" || {
+            echo "::error::APK application label does not match CreatorFlow"
+            exit 1
+          }
+
+          # Ensure no .env files or dev screenshots were packaged inside APK assets
+          if unzip -l "$APK_PATH" | grep -qE '(^|/)\.env($|\.)|assets/aistudio'; then
+            echo "::error::Sensitive or development-only file detected inside APK archive."
+            exit 1
+          fi
+
+      - name: Upload CreatorFlow Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CreatorFlow-Android-Debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error

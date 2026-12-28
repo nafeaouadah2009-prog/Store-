@@ -1,0 +1,6 @@
+{
+  "name": "CreatorFlow",
+  "description": "A global SaaS platform for content creators to organize projects, draft multi-platform content, plan publishing schedules, and analyze performance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

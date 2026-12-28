@@ -1,0 +1,932 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  Database,
+  HardDrive,
+  Info,
+  Lock,
+  RotateCcw,
+  Save,
+  Shield,
+  Sliders,
+  Sparkles,
+  User,
+  X,
+} from 'lucide-react';
+import type {
+  AccountDeletionResult,
+  AppwriteIdentityInfo,
+  BackupHistoryEntry,
+  CloudHealthReport,
+  GuestCloudMergePreview,
+  SettingsSectionId,
+  SyncActivityEntry,
+  SyncConflictResolution,
+  UserSettings,
+  ViewStateMode,
+  WorkspaceBackupManifest,
+} from '../types/creatorflow';
+import type { AppwriteAuthUser } from '../lib/appwriteClient';
+import type { SyncReport, WorkspaceSnapshot } from '../services/workspaceSyncService';
+import type { ExtendedMediaAsset } from '../services/appwriteDatabaseService';
+import type { AiProviderStatus, AiUsageRecord } from '../types/ai';
+import { listLinkedIdentities } from '../services/appwriteAuthService';
+import { normalizeUserSettings } from '../utils/settingsDataControlUtils';
+import {
+  ErrorState,
+  LoadingSkeleton,
+  ModalDialog,
+  PageHeader,
+  SearchInput,
+} from '../components/ui';
+import {
+  resumeBlockedBackNavigation,
+  useUnsavedBackGuard,
+} from '../lib/androidBackHandler';
+import { STUDIO_TOKENS } from '../styles/designTokens';
+import { AccountProfileSection } from '../components/settings/AccountProfileSection';
+import { AuthSecuritySection } from '../components/settings/AuthSecuritySection';
+import { CloudSyncSection } from '../components/settings/CloudSyncSection';
+import { DataManagementSection } from '../components/settings/DataManagementSection';
+import { PrivacySection } from '../components/settings/PrivacySection';
+import { WorkspacePreferencesSection } from '../components/settings/WorkspacePreferencesSection';
+import { AiConfigurationSection } from '../components/settings/AiConfigurationSection';
+import { StorageManagementSection } from '../components/settings/StorageManagementSection';
+import { NotificationsSection } from '../components/settings/NotificationsSection';
+import { AboutSection } from '../components/settings/AboutSection';
+
+interface SettingsSectionMeta {
+  id: SettingsSectionId;
+  group: 'Workspace' | 'Security & Cloud' | 'Data & Tools';
+  label: string;
+  desc: string;
+  keywords: string[];
+  icon: React.ReactNode;
+  editableForm: boolean;
+}
+
+const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
+  {
+    id: 'account-profile',
+    group: 'Workspace',
+    label: 'Account & Profile',
+    desc: 'Identity, avatar & creator bio',
+    keywords: ['profile', 'name', 'avatar', 'photo', 'email', 'bio', 'handle', 'niche', 'guest'],
+    icon: <User className="h-4 w-4" />,
+    editableForm: true,
+  },
+  {
+    id: 'workspace-preferences',
+    group: 'Workspace',
+    label: 'Workspace Preferences',
+    desc: 'Theme, RTL/LTR, dates & accessibility',
+    keywords: ['theme', 'dark', 'light', 'system', 'arabic', 'rtl', 'ltr', 'language', 'timezone', 'date', 'time', 'calendar', 'accessibility', 'motion'],
+    icon: <Sliders className="h-4 w-4" />,
+    editableForm: true,
+  },
+  {
+    id: 'notifications',
+    group: 'Workspace',
+    label: 'Notifications',
+    desc: 'Reminders, alerts & browser channel',
+    keywords: ['notifications', 'reminders', 'planner', 'publishing', 'review', 'browser', 'alerts'],
+    icon: <Bell className="h-4 w-4" />,
+    editableForm: true,
+  },
+  {
+    id: 'auth-security',
+    group: 'Security & Cloud',
+    label: 'Authentication & Security',
+    desc: 'Password, sessions & account removal',
+    keywords: ['password', 'reset', 'recovery', 'verify', 'verification', 'sessions', 'sign out', 'delete account', 'security'],
+    icon: <Shield className="h-4 w-4" />,
+    editableForm: false,
+  },
+  {
+    id: 'cloud-sync',
+    group: 'Security & Cloud',
+    label: 'Cloud & Synchronization',
+    desc: 'Appwrite health, merge & conflicts',
+    keywords: ['cloud', 'appwrite', 'sync', 'conflict', 'merge', 'connection', 'health', 'database', 'latency'],
+    icon: <Cloud className="h-4 w-4" />,
+    editableForm: false,
+  },
+  {
+    id: 'privacy',
+    group: 'Security & Cloud',
+    label: 'Privacy',
+    desc: 'Local vs remote data & preferences',
+    keywords: ['privacy', 'local', 'remote', 'ai data', 'mask', 'transparency', 'services'],
+    icon: <Lock className="h-4 w-4" />,
+    editableForm: true,
+  },
+  {
+    id: 'data-management',
+    group: 'Data & Tools',
+    label: 'Data Management',
+    desc: 'JSON backups, CSV exports & restore',
+    keywords: ['backup', 'restore', 'export', 'import', 'json', 'csv', 'data', 'history'],
+    icon: <Database className="h-4 w-4" />,
+    editableForm: false,
+  },
+  {
+    id: 'storage-management',
+    group: 'Data & Tools',
+    label: 'Storage Management',
+    desc: 'Media files, sizes & safe cleanup',
+    keywords: ['storage', 'media', 'files', 'unused', 'large', 'bucket', 'creatorflow_media', 'cleanup'],
+    icon: <HardDrive className="h-4 w-4" />,
+    editableForm: false,
+  },
+  {
+    id: 'ai-configuration',
+    group: 'Data & Tools',
+    label: 'AI Configuration',
+    desc: 'Gemini status, model, tone & tokens',
+    keywords: ['ai', 'gemini', 'model', 'tokens', 'usage', 'tone', 'context', 'rate limit'],
+    icon: <Sparkles className="h-4 w-4" />,
+    editableForm: true,
+  },
+  {
+    id: 'about',
+    group: 'Data & Tools',
+    label: 'About CreatorFlow',
+    desc: 'Version, architecture & principles',
+    keywords: ['about', 'version', 'architecture', 'appwrite', 'modules'],
+    icon: <Info className="h-4 w-4" />,
+    editableForm: false,
+  },
+];
+
+const GROUP_ORDER: Array<SettingsSectionMeta['group']> = [
+  'Workspace',
+  'Security & Cloud',
+  'Data & Tools',
+];
+
+export interface SettingsPageProps {
+  settings: UserSettings;
+  onUpdateSettings: (updated: UserSettings) => void;
+  onRestoreSampleData: () => void;
+  viewState: ViewStateMode;
+  onResetViewState: () => void;
+  authUser?: AppwriteAuthUser | null;
+  onOpenAuthModal?: () => void;
+  onSignOut?: () => Promise<void>;
+  onRefreshSession?: () => Promise<void>;
+  onUpdateAppwriteName?: (newName: string) => Promise<void>;
+  onUploadAvatarFile?: (file: File) => Promise<{
+    assetId?: string;
+    storageFileId?: string;
+    previewUrl: string;
+  }>;
+  onSyncWorkspaceToCloud?: () => Promise<SyncReport | null>;
+  onLoadCloudWorkspace?: () => Promise<boolean>;
+  onCheckCloudHealth?: () => Promise<CloudHealthReport>;
+  cloudHealth?: CloudHealthReport | null;
+  syncActivity?: SyncActivityEntry[];
+  pendingSyncOpsCount?: number;
+  lastSuccessfulSyncAt?: string | null;
+  lastSyncAttemptAt?: string | null;
+  lastSyncError?: string | null;
+  onPreviewCloudMerge?: () => Promise<GuestCloudMergePreview | null>;
+  mergePreview?: GuestCloudMergePreview | null;
+  onApplyMergeWithResolutions?: (
+    resolutions: Record<string, SyncConflictResolution>
+  ) => Promise<void>;
+  workspace?: WorkspaceSnapshot;
+  backupHistory?: BackupHistoryEntry[];
+  onRecordBackupHistory?: (entry: {
+    action: BackupHistoryEntry['action'];
+    fileName: string;
+    summary: string;
+    recordCount: number;
+  }) => void;
+  onRestoreBackup?: (manifest: WorkspaceBackupManifest, mode: 'replace' | 'merge') => void;
+  onDownloadMediaAsset?: (asset: ExtendedMediaAsset) => Promise<void>;
+  onDeleteMediaAsset?: (asset: ExtendedMediaAsset) => Promise<void>;
+  onDeleteOwnedCloudWorkspaceData?: (opts: {
+    alsoDeleteStorageFiles: boolean;
+    alsoClearLocal: boolean;
+  }) => Promise<AccountDeletionResult>;
+  onDeleteFullAccount?: (opts: {
+    confirmEmail: string;
+    confirmPhrase: string;
+    alsoDeleteCloudData: boolean;
+    alsoClearLocal: boolean;
+    fallbackDisableIfServerUnconfigured: boolean;
+  }) => Promise<AccountDeletionResult>;
+  aiProviderStatus?: AiProviderStatus | null;
+  aiUsageRecords?: AiUsageRecord[];
+  onRefreshAiStatus?: () => void;
+  initialSection?: SettingsSectionId;
+}
+
+export const SettingsPage: React.FC<SettingsPageProps> = ({
+  settings,
+  onUpdateSettings,
+  onRestoreSampleData,
+  viewState,
+  onResetViewState,
+  authUser = null,
+  onOpenAuthModal,
+  onSignOut,
+  onRefreshSession,
+  onUpdateAppwriteName,
+  onUploadAvatarFile,
+  onSyncWorkspaceToCloud,
+  onCheckCloudHealth,
+  cloudHealth = null,
+  syncActivity = [],
+  pendingSyncOpsCount = 0,
+  lastSuccessfulSyncAt = null,
+  lastSyncAttemptAt = null,
+  lastSyncError = null,
+  onPreviewCloudMerge,
+  mergePreview = null,
+  onApplyMergeWithResolutions,
+  workspace,
+  backupHistory = [],
+  onRecordBackupHistory,
+  onRestoreBackup,
+  onDownloadMediaAsset,
+  onDeleteMediaAsset,
+  onDeleteOwnedCloudWorkspaceData,
+  onDeleteFullAccount,
+  aiProviderStatus = null,
+  aiUsageRecords = [],
+  onRefreshAiStatus,
+  initialSection = 'account-profile',
+}) => {
+  const normalizedSettings = useMemo(() => normalizeUserSettings(settings), [settings]);
+  const [formState, setFormState] = useState<UserSettings>(normalizedSettings);
+  const [activeSection, setActiveSection] = useState<SettingsSectionId>(initialSection);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [pendingSectionSwitch, setPendingSectionSwitch] = useState<SettingsSectionId | null>(null);
+  const [showBackDiscardModal, setShowBackDiscardModal] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{
+    tone: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const [checkingHealth, setCheckingHealth] = useState(false);
+  const [syncRunning, setSyncRunning] = useState(false);
+  const [identities, setIdentities] = useState<AppwriteIdentityInfo[]>([]);
+
+  useEffect(() => {
+    setFormState(normalizedSettings);
+  }, [normalizedSettings]);
+
+  useEffect(() => {
+    if (initialSection) {
+      setActiveSection(initialSection);
+    }
+  }, [initialSection]);
+
+  useEffect(() => {
+    if (!authUser) {
+      setIdentities([]);
+      return;
+    }
+    let active = true;
+    listLinkedIdentities()
+      .then((list) => {
+        if (active) setIdentities(list);
+      })
+      .catch(() => {
+        if (active) setIdentities([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authUser?.$id]);
+
+  const hasUnsavedChanges = useMemo(
+    () => JSON.stringify(formState) !== JSON.stringify(normalizedSettings),
+    [formState, normalizedSettings]
+  );
+
+  useUnsavedBackGuard(hasUnsavedChanges, () => {
+    setShowBackDiscardModal(true);
+  });
+
+  // Warn browser tab unload if user has unsaved Settings Center edits
+  useEffect(() => {
+    if (!hasUnsavedChanges || typeof window === 'undefined') return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [hasUnsavedChanges]);
+
+  const filteredSections = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return SETTINGS_SECTIONS;
+    return SETTINGS_SECTIONS.filter(
+      (s) =>
+        s.label.toLowerCase().includes(q) ||
+        s.desc.toLowerCase().includes(q) ||
+        s.group.toLowerCase().includes(q) ||
+        s.keywords.some((k) => k.includes(q))
+    );
+  }, [searchQuery]);
+
+  const groupedSections = useMemo(() => {
+    return GROUP_ORDER.map((group) => ({
+      group,
+      items: filteredSections.filter((s) => s.group === group),
+    })).filter((g) => g.items.length > 0);
+  }, [filteredSections]);
+
+  const showStatus = (text: string, tone: 'success' | 'error' = 'success') => {
+    setStatusBanner({ text, tone });
+  };
+
+  const handleRequestSectionChange = (nextSection: SettingsSectionId) => {
+    if (nextSection === activeSection) return;
+    if (hasUnsavedChanges) {
+      setPendingSectionSwitch(nextSection);
+      return;
+    }
+    setActiveSection(nextSection);
+  };
+
+  const handleSave = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    onUpdateSettings(formState);
+    showStatus(
+      authUser
+        ? 'Settings saved locally and queued for Appwrite user_settings synchronization.'
+        : 'Settings saved to Guest Mode local workspace (creatorflow_workspace_v2). Changes apply immediately.'
+    );
+    if (pendingSectionSwitch) {
+      setActiveSection(pendingSectionSwitch);
+      setPendingSectionSwitch(null);
+    }
+  };
+
+  const handleCancelChanges = () => {
+    setFormState(normalizedSettings);
+    if (pendingSectionSwitch) {
+      setActiveSection(pendingSectionSwitch);
+      setPendingSectionSwitch(null);
+    } else {
+      showStatus('Unsaved changes discarded.');
+    }
+  };
+
+  const handleRunHealthCheck = async () => {
+    if (!onCheckCloudHealth) return;
+    setCheckingHealth(true);
+    try {
+      await onCheckCloudHealth();
+      showStatus('Live Appwrite Cloud health check completed.');
+    } catch (err) {
+      showStatus(
+        err instanceof Error ? err.message : 'Unable to complete Appwrite health check.',
+        'error'
+      );
+    } finally {
+      setCheckingHealth(false);
+    }
+  };
+
+  const handleRunSyncNow = async (): Promise<SyncReport | null> => {
+    if (!onSyncWorkspaceToCloud) return null;
+    setSyncRunning(true);
+    try {
+      const report = await onSyncWorkspaceToCloud();
+      if (report) {
+        showStatus(
+          `Appwrite Cloud sync verified: ${report.projectsSynced} projects, ${report.scenesSynced} scenes, ${report.assetsSynced} media records, ${report.ideasSynced} ideas synced. Local workspace preserved.`
+        );
+      }
+      return report;
+    } catch (err) {
+      showStatus(
+        err instanceof Error ? err.message : 'Unable to sync local workspace to Appwrite Cloud.',
+        'error'
+      );
+      return null;
+    } finally {
+      setSyncRunning(false);
+    }
+  };
+
+  const handleRunPreviewMerge = async (): Promise<GuestCloudMergePreview | null> => {
+    if (!onPreviewCloudMerge) return null;
+    setSyncRunning(true);
+    try {
+      const preview = await onPreviewCloudMerge();
+      if (preview) {
+        showStatus(
+          `Merge preview loaded: ${preview.newFromCloud} cloud-only, ${preview.newFromLocal} local-only, ${preview.conflicts.length} conflict(s).`
+        );
+      }
+      return preview;
+    } catch (err) {
+      showStatus(
+        err instanceof Error ? err.message : 'Unable to preview cloud merge.',
+        'error'
+      );
+      return null;
+    } finally {
+      setSyncRunning(false);
+    }
+  };
+
+  const handleRunApplyMerge = async (
+    resolutions: Record<string, SyncConflictResolution>
+  ) => {
+    if (!onApplyMergeWithResolutions) return;
+    setSyncRunning(true);
+    try {
+      await onApplyMergeWithResolutions(resolutions);
+      showStatus('Cloud merge and selected conflict resolutions applied safely.');
+    } catch (err) {
+      showStatus(
+        err instanceof Error ? err.message : 'Failed to apply conflict resolutions.',
+        'error'
+      );
+    } finally {
+      setSyncRunning(false);
+    }
+  };
+
+  const effectiveWorkspace: WorkspaceSnapshot = workspace || {
+    projects: [],
+    activeProjectId: '',
+    ideas: [],
+    plannerItems: [],
+    mediaAssets: [],
+    assistantMessages: [],
+    settings: normalizedSettings,
+  };
+
+  const totalTrackedRecords =
+    (effectiveWorkspace.projects?.length || 0) +
+    (effectiveWorkspace.ideas?.length || 0) +
+    (effectiveWorkspace.plannerItems?.length || 0) +
+    (effectiveWorkspace.scripts?.length || 0) +
+    (effectiveWorkspace.videoProjects?.length || 0) +
+    (effectiveWorkspace.designs?.length || 0) +
+    (effectiveWorkspace.reviewItems?.length || 0) +
+    (effectiveWorkspace.publishingHistory?.length || 0) +
+    (effectiveWorkspace.analyticsSnapshots?.length || 0);
+
+  if (viewState === 'loading') {
+    return (
+      <div data-cf-ui="true" className="space-y-6 cf-animate-in">
+        <LoadingSkeleton rows={5} />
+      </div>
+    );
+  }
+
+  if (viewState === 'error') {
+    return (
+      <div data-cf-ui="true" className="space-y-6 cf-animate-in">
+        <ErrorState
+          title="Unable to load Account & Cloud Settings Center"
+          message="This simulated error state verifies how Settings handles configuration read failures."
+          onRetry={onResetViewState}
+        />
+      </div>
+    );
+  }
+
+  const currentSectionMeta =
+    SETTINGS_SECTIONS.find((s) => s.id === activeSection) || SETTINGS_SECTIONS[0];
+
+  const themeLabel =
+    normalizedSettings.appearance.theme === 'light'
+      ? 'Light'
+      : normalizedSettings.appearance.theme === 'system'
+      ? 'System'
+      : 'Dark';
+
+  const directionLabel =
+    normalizedSettings.localization.language === 'ar-SA' ? 'Arabic (RTL)' : 'English (LTR)';
+
+  return (
+    <div data-cf-ui="true" className="space-y-5 cf-animate-in">
+      {/* Page Header */}
+      <PageHeader
+        eyebrow={
+          <>
+            <Sliders className="h-3.5 w-3.5" />
+            <span>
+              Account, Cloud Settings &amp; Data Control ·{' '}
+              {authUser ? 'Appwrite Authenticated' : 'Guest Mode'}
+            </span>
+          </>
+        }
+        title="Settings & Account Center"
+        subtitle="Manage your profile, appearance, language, security, Appwrite Cloud sync, backups, privacy, storage, and AI preferences."
+        actions={
+          <div className="w-full sm:w-64">
+            <SearchInput
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onClear={() => setSearchQuery('')}
+              placeholder="Search settings..."
+              aria-label="Search settings"
+            />
+          </div>
+        }
+      />
+
+      {/* Honest Session & Persistence Status Strip */}
+      <div className={`${STUDIO_TOKENS.surfacePrimary} px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs`}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--cf-text-secondary)]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--cf-text-primary)]">
+            {authUser ? (
+              <>
+                <Cloud className="h-3.5 w-3.5 text-[var(--cf-success)]" />
+                <span>Authenticated Cloud</span>
+              </>
+            ) : (
+              <>
+                <CloudOff className="h-3.5 w-3.5 text-[var(--cf-accent-text)]" />
+                <span>Guest Mode (Local Only)</span>
+              </>
+            )}
+          </span>
+          <span className="text-[var(--cf-text-subtle)]">·</span>
+          <span>
+            Theme: <strong className="font-medium text-[var(--cf-text-primary)]">{themeLabel}</strong>
+          </span>
+          <span className="text-[var(--cf-text-subtle)]">·</span>
+          <span>
+            Layout: <strong className="font-medium text-[var(--cf-text-primary)]">{directionLabel}</strong>
+          </span>
+          <span className="text-[var(--cf-text-subtle)]">·</span>
+          <span className="tabular-nums">
+            <strong className="font-medium text-[var(--cf-text-primary)]">{totalTrackedRecords}</strong> records
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {hasUnsavedChanges ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--cf-warning-text)]">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              <span>Unsaved changes</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[var(--cf-text-muted)]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--cf-success)]" />
+              <span>Saved</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Status Feedback Banner */}
+      {statusBanner && (
+        <div
+          role={statusBanner.tone === 'error' ? 'alert' : 'status'}
+          className={`rounded-[var(--cf-radius-md)] px-4 py-3 text-xs flex items-center justify-between gap-3 border ${
+            statusBanner.tone === 'error'
+              ? 'bg-[var(--cf-danger-soft)] border-[var(--cf-danger-border)] text-[var(--cf-danger-text)]'
+              : 'bg-[var(--cf-success-soft)] border-[var(--cf-success-border)] text-[var(--cf-success-text)]'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            {statusBanner.tone === 'error' ? (
+              <AlertTriangle className="h-4 w-4 text-[var(--cf-danger)] shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 text-[var(--cf-success)] shrink-0" />
+            )}
+            <span className="leading-relaxed">{statusBanner.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusBanner(null)}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--cf-radius-xs)] opacity-75 hover:opacity-100 hover:bg-[var(--cf-bg-surface)] cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
+            aria-label="Dismiss notification"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Unsaved Changes Navigation Guard */}
+      {pendingSectionSwitch && (
+        <div
+          role="alert"
+          className="rounded-[var(--cf-radius-md)] border border-[var(--cf-warning-border)] bg-[var(--cf-warning-soft)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[var(--cf-warning-text)]"
+        >
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="h-4 w-4 text-[var(--cf-warning)] shrink-0" />
+            <span>
+              You have unsaved preference changes. Save or discard them before switching sections.
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleSave()}
+              className={STUDIO_TOKENS.btnPrimary}
+            >
+              Save &amp; Switch
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelChanges}
+              className={STUDIO_TOKENS.btnSecondary}
+            >
+              Discard &amp; Switch
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingSectionSwitch(null)}
+              className={STUDIO_TOKENS.btnGhost}
+            >
+              Stay Here
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Section Selector */}
+      <div className="lg:hidden space-y-2">
+        <label htmlFor="mobile-settings-section" className={STUDIO_TOKENS.labelField}>
+          Settings Section
+        </label>
+        <select
+          id="mobile-settings-section"
+          value={activeSection}
+          onChange={(e) => handleRequestSectionChange(e.target.value as SettingsSectionId)}
+          className={STUDIO_TOKENS.inputField}
+        >
+          {filteredSections.length > 0 ? (
+            filteredSections.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label} — {s.desc}
+              </option>
+            ))
+          ) : (
+            <option value={activeSection}>No matching sections</option>
+          )}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Desktop Categorized Sidebar */}
+        <aside
+          aria-label="Settings sections"
+          className="hidden lg:block lg:col-span-3 space-y-4 sticky top-20"
+        >
+          {groupedSections.length === 0 ? (
+            <div className={`${STUDIO_TOKENS.surfacePrimary} p-4 text-xs text-[var(--cf-text-muted)] space-y-2.5`}>
+              <p>No settings match &ldquo;{searchQuery}&rdquo;.</p>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className={STUDIO_TOKENS.btnSecondary}
+              >
+                Clear search
+              </button>
+            </div>
+          ) : (
+            groupedSections.map(({ group, items }) => (
+              <div key={group} className="space-y-1">
+                <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cf-text-muted)]">
+                  {group}
+                </p>
+                {items.map((tab) => {
+                  const isActive = activeSection === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => handleRequestSectionChange(tab.id)}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--cf-radius-md)] text-start transition-colors duration-150 cursor-pointer border focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
+                        isActive
+                          ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)]'
+                          : 'bg-transparent border-transparent text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)]'
+                      }`}
+                    >
+                      <div
+                        className={`flex h-8 w-8 items-center justify-center rounded-[var(--cf-radius-sm)] shrink-0 ${
+                          isActive
+                            ? 'bg-[var(--cf-bg-elevated)] text-[var(--cf-primary)] border border-[var(--cf-primary-border)]'
+                            : 'bg-[var(--cf-bg-surface)] text-[var(--cf-text-muted)] border border-[var(--cf-border-subtle)]'
+                        }`}
+                      >
+                        {tab.icon}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold truncate">{tab.label}</p>
+                        <p className="text-[11px] text-[var(--cf-text-muted)] truncate">{tab.desc}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ))
+          )}
+        </aside>
+
+        {/* Active Settings Content Panel */}
+        <form
+          onSubmit={handleSave}
+          className={`lg:col-span-9 ${STUDIO_TOKENS.surfacePrimary} p-5 sm:p-6 space-y-6`}
+        >
+          {activeSection === 'account-profile' && (
+            <AccountProfileSection
+              formState={formState}
+              onChangeFormState={setFormState}
+              authUser={authUser}
+              identities={identities}
+              onOpenAuthModal={onOpenAuthModal}
+              onUpdateAppwriteName={onUpdateAppwriteName}
+              onUploadAvatarFile={onUploadAvatarFile}
+              onStatusMessage={showStatus}
+            />
+          )}
+
+          {activeSection === 'auth-security' && (
+            <AuthSecuritySection
+              authUser={authUser}
+              onOpenAuthModal={onOpenAuthModal}
+              onSignOut={onSignOut}
+              onRefreshSession={onRefreshSession}
+              onResetGuestLocalWorkspace={onRestoreSampleData}
+              onDeleteOwnedCloudWorkspaceData={onDeleteOwnedCloudWorkspaceData}
+              onDeleteFullAccount={onDeleteFullAccount}
+              onStatusMessage={showStatus}
+            />
+          )}
+
+          {activeSection === 'cloud-sync' && (
+            <CloudSyncSection
+              authUser={authUser}
+              cloudHealth={cloudHealth}
+              checkingHealth={checkingHealth}
+              syncRunning={syncRunning}
+              pendingOpsCount={pendingSyncOpsCount}
+              lastSuccessfulSyncAt={lastSuccessfulSyncAt}
+              lastSyncAttemptAt={lastSyncAttemptAt}
+              lastSyncError={lastSyncError}
+              syncActivity={syncActivity}
+              mergePreview={mergePreview}
+              onCheckConnection={handleRunHealthCheck}
+              onSyncNow={handleRunSyncNow}
+              onPreviewMerge={handleRunPreviewMerge}
+              onApplyMergeWithResolutions={handleRunApplyMerge}
+              onOpenAuthModal={onOpenAuthModal}
+            />
+          )}
+
+          {activeSection === 'data-management' && (
+            <DataManagementSection
+              workspace={effectiveWorkspace}
+              sourceMode={authUser ? 'authenticated' : 'guest'}
+              accountLabel={authUser ? authUser.email : formState.profile.displayName || 'Guest'}
+              backupHistory={backupHistory}
+              onRecordBackupHistory={(entry) => onRecordBackupHistory?.(entry)}
+              onRestoreBackup={(manifest, mode) => onRestoreBackup?.(manifest, mode)}
+              onStatusMessage={showStatus}
+            />
+          )}
+
+          {activeSection === 'privacy' && (
+            <PrivacySection
+              formState={formState}
+              onChangeFormState={setFormState}
+              authUser={authUser}
+              aiProviderStatus={aiProviderStatus}
+              totalTrackedRecords={totalTrackedRecords}
+              mediaAssetCount={effectiveWorkspace.mediaAssets?.length || 0}
+              onJumpToSection={(sec) => handleRequestSectionChange(sec)}
+            />
+          )}
+
+          {activeSection === 'workspace-preferences' && (
+            <WorkspacePreferencesSection
+              formState={formState}
+              onChangeFormState={setFormState}
+            />
+          )}
+
+          {activeSection === 'ai-configuration' && (
+            <AiConfigurationSection
+              formState={formState}
+              onChangeFormState={setFormState}
+              aiProviderStatus={aiProviderStatus}
+              aiUsageRecords={aiUsageRecords}
+              onRefreshAiStatus={onRefreshAiStatus}
+            />
+          )}
+
+          {activeSection === 'storage-management' && (
+            <StorageManagementSection
+              workspace={effectiveWorkspace}
+              isAuthenticated={Boolean(authUser)}
+              onDownloadMediaAsset={onDownloadMediaAsset}
+              onDeleteMediaAsset={onDeleteMediaAsset}
+              onStatusMessage={showStatus}
+            />
+          )}
+
+          {activeSection === 'notifications' && (
+            <NotificationsSection
+              formState={formState}
+              onChangeFormState={setFormState}
+              onStatusMessage={showStatus}
+            />
+          )}
+
+          {activeSection === 'about' && <AboutSection />}
+
+          {/* Save / Cancel Footer for Preference Sections */}
+          {(currentSectionMeta.editableForm || hasUnsavedChanges) && (
+            <div className="pt-4 border-t border-[var(--cf-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-[var(--cf-text-muted)]">
+                {hasUnsavedChanges ? (
+                  <span className="text-[var(--cf-warning-text)] font-medium">
+                    Unsaved changes pending — click Save Changes to apply.
+                  </span>
+                ) : (
+                  <span>All preference changes are saved.</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2.5 self-end sm:self-auto">
+                <button
+                  type="button"
+                  disabled={!hasUnsavedChanges}
+                  onClick={handleCancelChanges}
+                  className={STUDIO_TOKENS.btnSecondary}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Cancel</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={!hasUnsavedChanges}
+                  className={STUDIO_TOKENS.btnPrimary}
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>Save Changes</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </form>
+      </div>
+
+      <ModalDialog
+        isOpen={showBackDiscardModal}
+        title="Unsaved Settings Changes"
+        subtitle="You have unsaved edits in Settings. Save or discard them before leaving this page."
+        onClose={() => setShowBackDiscardModal(false)}
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowBackDiscardModal(false)}
+              className={STUDIO_TOKENS.btnSecondary}
+            >
+              Keep Editing
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormState(normalizedSettings);
+                setPendingSectionSwitch(null);
+                setShowBackDiscardModal(false);
+                void resumeBlockedBackNavigation();
+              }}
+              className={STUDIO_TOKENS.btnDanger}
+            >
+              Discard &amp; Go Back
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onUpdateSettings(formState);
+                setPendingSectionSwitch(null);
+                setShowBackDiscardModal(false);
+                void resumeBlockedBackNavigation();
+              }}
+              className={STUDIO_TOKENS.btnPrimary}
+            >
+              Save &amp; Go Back
+            </button>
+          </>
+        }
+      >
+        <p className="text-xs text-[var(--cf-text-secondary)] leading-relaxed">
+          Changes in <strong>{currentSectionMeta.label}</strong> have not been saved yet.
+        </p>
+      </ModalDialog>
+    </div>
+  );
+};

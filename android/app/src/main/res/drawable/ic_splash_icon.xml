@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <!-- Elevated dark-indigo emblem plate inside Android 12+ 160dp circular safe zone -->
+    <path
+        android:fillColor="#151F38"
+        android:pathData="M112,84L176,84A28,28 0 0,1 204,112L204,176A28,28 0 0,1 176,204L112,204A28,28 0 0,1 84,176L84,112A28,28 0 0,1 112,84Z"
+        android:strokeColor="#33A5B4FC"
+        android:strokeWidth="1.6" />
+    <!-- Centered CreatorFlow triangle-A monogram -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M144,113.64L176.2,168.84L111.8,168.84Z"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="9.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="144"
+                android:endY="172"
+                android:startX="144"
+                android:startY="110"
+                android:type="linear">
+                <item
+                    android:color="#C7D2FE"
+                    android:offset="0.0" />
+                <item
+                    android:color="#A5B4FC"
+                    android:offset="0.38" />
+                <item
+                    android:color="#6366F1"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M131.58,150.44L156.42,150.44"
+        android:strokeColor="#A5B4FC"
+        android:strokeLineCap="round"
+        android:strokeWidth="8.3" />
+</vector>

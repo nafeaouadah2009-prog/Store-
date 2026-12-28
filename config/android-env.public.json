@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "CreatorFlow",
+  "androidAppId": "com.creatorflow.app",
+  "securityPolicy": {
+    "containsSecrets": false,
+    "gitTracked": true,
+    "notes": "This manifest holds ONLY public client-side VITE_* configuration defaults and references. Server secrets (GEMINI_API_KEY, APPWRITE_API_KEY) must NEVER be committed to git or prefixed with VITE_."
+  },
+  "publicBuildVariables": {
+    "VITE_APPWRITE_ENDPOINT": {
+      "value": "https://fra.cloud.appwrite.io/v1",
+      "requiredForCloud": true,
+      "githubLocation": "Actions -> Variables (vars.VITE_APPWRITE_ENDPOINT)",
+      "description": "Public Appwrite Cloud API endpoint"
+    },
+    "VITE_APPWRITE_PROJECT_ID": {
+      "value": "6afc688a003b464d1a91",
+      "requiredForCloud": true,
+      "githubLocation": "Actions -> Variables (vars.VITE_APPWRITE_PROJECT_ID)",
+      "description": "Public Appwrite Cloud Project ID"
+    },
+    "VITE_APPWRITE_DATABASE_ID": {
+      "value": "creatorflow_db",
+      "requiredForCloud": true,
+      "githubLocation": "Actions -> Variables (vars.VITE_APPWRITE_DATABASE_ID)",
+      "description": "Appwrite TablesDB Database ID (13 tables)"
+    },
+    "VITE_APPWRITE_BUCKET_ID": {
+      "value": "creatorflow_media",
+      "requiredForCloud": true,
+      "githubLocation": "Actions -> Variables (vars.VITE_APPWRITE_BUCKET_ID)",
+      "description": "Appwrite Storage Bucket ID"
+    },
+    "VITE_API_BASE_URL": {
+      "value": "",
+      "requiredForCloud": false,
+      "requiresHttpsWhenSet": true,
+      "githubLocation": "Actions -> Variables (vars.VITE_API_BASE_URL)",
+      "description": "Optional HTTPS Express backend URL for Gemini AI, FFmpeg rendering, and server-side account deletion in standalone APKs."
+    },
+    "VITE_AUTH_REDIRECT_URL": {
+      "value": "",
+      "requiredForCloud": false,
+      "githubLocation": "Actions -> Variables (vars.VITE_AUTH_REDIRECT_URL)",
+      "description": "Optional explicit OAuth redirect URL (defaults to runtime origin when empty)."
+    },
+    "VITE_APPWRITE_RENDER_FUNCTION_ID": {
+      "value": "",
+      "requiredForCloud": false,
+      "githubLocation": "Actions -> Variables (vars.VITE_APPWRITE_RENDER_FUNCTION_ID)",
+      "description": "Optional Appwrite Function ID for server-side render jobs."
+    }
+  },
+  "serverOnlySecretsExcludedFromRepoAndApk": [
+    {
+      "name": "GEMINI_API_KEY",
+      "scope": "Backend Express server only",
+      "bundleInApk": false,
+      "storedInRepo": false,
+      "githubLocation": "Backend host environment or GitHub Encrypted Secrets (never passed to Vite APK build)"
+    },
+    {
+      "name": "APPWRITE_API_KEY",
+      "scope": "Backend Express server / CLI setup only",
+      "bundleInApk": false,
+      "storedInRepo": false,
+      "githubLocation": "Backend host environment or GitHub Encrypted Secrets (never passed to Vite APK build)"
+    }
+  ]
+}

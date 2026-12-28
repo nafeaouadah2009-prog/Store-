@@ -1,0 +1,667 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * CreatorFlow — Phase 15.1 Premium Design System Foundation
+ * Semantic color, typography, spacing, layout, radius, elevation, and motion tokens
+ * supporting Light Mode, Dark Mode, English LTR, and Arabic RTL.
+ */
+
+@layer base {
+  :root {
+    /* ---------------- Typography Families ---------------- */
+    --font-sans: 'Plus Jakarta Sans', 'Roboto', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-sans-ar: 'Cairo', 'Tajawal', 'Noto Sans Arabic', 'Droid Arabic Naskh', 'Plus Jakarta Sans', 'Roboto', -apple-system, sans-serif;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-display-ar: 'Cairo', 'Tajawal', 'Noto Sans Arabic', 'Droid Arabic Naskh', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* ---------------- Spacing & Layout Dimensions ---------------- */
+    --cf-space-page-x: 1rem;
+    --cf-space-page-y: 1.5rem;
+    --cf-space-section: 1.5rem;
+    --cf-space-card: 1.25rem;
+    --cf-space-card-sm: 1rem;
+    --cf-space-grid: 1rem;
+    --cf-space-form: 1rem;
+    --cf-sidebar-width: 256px;
+    --cf-sidebar-collapsed: 76px;
+    --cf-header-height: 60px;
+    --cf-mobile-nav-height: 60px;
+
+    /* ---------------- Consistent Border Radius Scale ---------------- */
+    --cf-radius-xs: 6px;
+    --cf-radius-sm: 8px;
+    --cf-radius-md: 10px;
+    --cf-radius-lg: 14px;
+    --cf-radius-xl: 18px;
+    --cf-radius-full: 9999px;
+
+    /* ---------------- Restrained Motion Curve & Budgets ---------------- */
+    --cf-ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+    --cf-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --cf-duration-fast: 140ms;
+    --cf-duration-base: 180ms;
+    --cf-duration-slow: 220ms;
+
+    /* ---------------- Semantic Surfaces — Light Mode ---------------- */
+    --cf-bg-canvas: #F8FAFC;
+    --cf-bg-sidebar: #FFFFFF;
+    --cf-bg-header: rgba(255, 255, 255, 0.92);
+    --cf-bg-elevated: #FFFFFF;
+    --cf-bg-surface: #F1F5F9;
+    --cf-bg-interactive: #E2E8F0;
+    --cf-bg-inset: #F8FAFC;
+    --cf-bg-overlay: rgba(15, 23, 42, 0.45);
+    --cf-bg-tooltip: #0F172A;
+
+    /* ---------------- Semantic Borders — Light Mode ---------------- */
+    --cf-border-subtle: #E2E8F0;
+    --cf-border-default: #CBD5E1;
+    --cf-border-strong: #94A3B8;
+    --cf-border-focus: #4F46E5;
+
+    /* ---------------- Semantic Text — Light Mode ---------------- */
+    --cf-text-primary: #0F172A;
+    --cf-text-secondary: #334155;
+    --cf-text-muted: #64748B;
+    --cf-text-inverse: #FFFFFF;
+    --cf-text-tooltip: #F8FAFC;
+
+    /* ---------------- Semantic Brand & Accents — Light Mode ---------------- */
+    --cf-primary: #4F46E5;
+    --cf-primary-hover: #4338CA;
+    --cf-primary-active: #3730A3;
+    --cf-primary-soft: rgba(79, 70, 229, 0.09);
+    --cf-primary-border: rgba(79, 70, 229, 0.28);
+    --cf-primary-text: #4338CA;
+    --cf-primary-foreground: #FFFFFF;
+
+    --cf-secondary: #2563EB;
+    --cf-secondary-soft: rgba(37, 99, 235, 0.09);
+    --cf-secondary-text: #1D4ED8;
+
+    --cf-accent: #0891B2;
+    --cf-accent-soft: rgba(8, 145, 178, 0.09);
+    --cf-accent-border: rgba(8, 145, 178, 0.25);
+    --cf-accent-text: #0E7490;
+
+    /* Backward-compatible accent token aliases */
+    --cf-accent-violet: var(--cf-primary);
+    --cf-accent-cyan: var(--cf-accent);
+
+    /* ---------------- Semantic Statuses — Light Mode ---------------- */
+    --cf-status-nominal: #059669;
+    --cf-status-warning: #D97706;
+    --cf-status-danger: #E11D48;
+
+    --cf-success: #059669;
+    --cf-success-soft: #ECFDF5;
+    --cf-success-border: #A7F3D0;
+    --cf-success-text: #065F46;
+
+    --cf-warning: #D97706;
+    --cf-warning-soft: #FFFBEB;
+    --cf-warning-border: #FDE68A;
+    --cf-warning-text: #92400E;
+
+    --cf-danger: #E11D48;
+    --cf-danger-hover: #BE123C;
+    --cf-danger-soft: #FFF1F2;
+    --cf-danger-border: #FECDD3;
+    --cf-danger-text: #9F1239;
+
+    --cf-info: #0284C7;
+    --cf-info-soft: #F0F9FF;
+    --cf-info-border: #BAE6FD;
+    --cf-info-text: #075985;
+
+    /* ---------------- Restrained Elevation — Light Mode ---------------- */
+    --cf-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --cf-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --cf-shadow-md: 0 6px 16px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    --cf-shadow-lg: 0 16px 36px -8px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+
+    color-scheme: light;
+  }
+
+  /* ---------------- Semantic Tokens — Dark Mode (Layered Deep Navy / Slate) ---------------- */
+  :root.dark,
+  .dark {
+    --cf-bg-canvas: #0B1120;
+    --cf-bg-sidebar: #090E1B;
+    --cf-bg-header: rgba(11, 17, 32, 0.92);
+    --cf-bg-elevated: #111827;
+    --cf-bg-surface: #162033;
+    --cf-bg-interactive: #1E293B;
+    --cf-bg-inset: #080D1A;
+    --cf-bg-overlay: rgba(2, 6, 23, 0.74);
+    --cf-bg-tooltip: #1E293B;
+
+    --cf-border-subtle: rgba(148, 163, 184, 0.14);
+    --cf-border-default: rgba(148, 163, 184, 0.22);
+    --cf-border-strong: rgba(148, 163, 184, 0.34);
+    --cf-border-focus: #818CF8;
+
+    --cf-text-primary: #F1F5F9;
+    --cf-text-secondary: #CBD5E1;
+    --cf-text-muted: #94A3B8;
+    --cf-text-inverse: #0F172A;
+    --cf-text-tooltip: #F8FAFC;
+
+    --cf-primary: #6366F1;
+    --cf-primary-hover: #4F46E5;
+    --cf-primary-active: #4338CA;
+    --cf-primary-soft: rgba(99, 102, 241, 0.16);
+    --cf-primary-border: rgba(129, 140, 248, 0.36);
+    --cf-primary-text: #A5B4FC;
+    --cf-primary-foreground: #FFFFFF;
+
+    --cf-secondary: #3B82F6;
+    --cf-secondary-soft: rgba(59, 130, 246, 0.16);
+    --cf-secondary-text: #93C5FD;
+
+    --cf-accent: #22D3EE;
+    --cf-accent-soft: rgba(34, 211, 238, 0.12);
+    --cf-accent-border: rgba(34, 211, 238, 0.3);
+    --cf-accent-text: #67E8F9;
+
+    --cf-accent-violet: var(--cf-primary);
+    --cf-accent-cyan: var(--cf-accent);
+
+    --cf-status-nominal: #10B981;
+    --cf-status-warning: #F59E0B;
+    --cf-status-danger: #F43F5E;
+
+    --cf-success: #10B981;
+    --cf-success-soft: rgba(16, 185, 129, 0.12);
+    --cf-success-border: rgba(52, 211, 153, 0.28);
+    --cf-success-text: #6EE7B7;
+
+    --cf-warning: #F59E0B;
+    --cf-warning-soft: rgba(245, 158, 11, 0.12);
+    --cf-warning-border: rgba(251, 191, 36, 0.28);
+    --cf-warning-text: #FCD34D;
+
+    --cf-danger: #E11D48;
+    --cf-danger-hover: #F43F5E;
+    --cf-danger-soft: rgba(244, 63, 94, 0.14);
+    --cf-danger-border: rgba(251, 113, 133, 0.3);
+    --cf-danger-text: #FDA4AF;
+
+    --cf-info: #38BDF8;
+    --cf-info-soft: rgba(56, 189, 248, 0.12);
+    --cf-info-border: rgba(56, 189, 248, 0.28);
+    --cf-info-text: #7DD3FC;
+
+    --cf-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.28);
+    --cf-shadow-sm: 0 2px 6px rgba(2, 6, 23, 0.32);
+    --cf-shadow-md: 0 10px 24px -6px rgba(2, 6, 23, 0.45);
+    --cf-shadow-lg: 0 20px 44px -10px rgba(2, 6, 23, 0.62);
+
+    color-scheme: dark;
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --cf-space-page-x: 1.5rem;
+      --cf-space-page-y: 1.75rem;
+      --cf-space-section: 1.75rem;
+      --cf-space-card: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    :root {
+      --cf-space-page-x: 2rem;
+      --cf-space-page-y: 2rem;
+      --cf-space-section: 2rem;
+    }
+  }
+
+  html {
+    background-color: var(--cf-bg-canvas);
+    color: var(--cf-text-primary);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--cf-bg-canvas);
+    color: var(--cf-text-primary);
+    letter-spacing: 0.004em;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+
+  /* Arabic RTL typography tuning — clean ligatures and comfortable line-height */
+  html[dir="rtl"] body,
+  [dir="rtl"] {
+    font-family: var(--font-sans-ar);
+    letter-spacing: 0;
+  }
+
+  .font-editorial {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  html[dir="rtl"] .font-editorial,
+  [dir="rtl"] .font-editorial {
+    font-family: var(--font-display-ar);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  code,
+  pre,
+  .font-mono,
+  .tabular-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Universal accessible keyboard focus indicator */
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--cf-border-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------------- Semantic Typography Utilities ---------------- */
+.cf-text-display {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.375rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--cf-text-primary);
+  text-wrap: balance;
+}
+
+html[dir="rtl"] .cf-text-display {
+  font-family: var(--font-display-ar);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.cf-text-page-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.2vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--cf-text-primary);
+  text-wrap: balance;
+}
+
+html[dir="rtl"] .cf-text-page-title {
+  font-family: var(--font-display-ar);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.cf-text-section-title {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--cf-text-primary);
+}
+
+.cf-text-card-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--cf-text-primary);
+}
+
+.cf-text-kpi {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--cf-text-primary);
+}
+
+/* Accessible Skip Link (RTL-aware logical positioning) */
+.cf-skip-link {
+  position: fixed;
+  top: -100px;
+  inset-inline-start: 1rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-bg-elevated);
+  color: var(--cf-text-primary);
+  border: 1px solid var(--cf-border-focus);
+  box-shadow: var(--cf-shadow-md);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: transform var(--cf-duration-fast) var(--cf-ease-standard);
+}
+
+.cf-skip-link:focus {
+  top: 0.75rem;
+}
+
+/* ---------------- Compositor-Only Micro-Interactions (<= 200ms) ---------------- */
+@keyframes cfFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cfScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cfToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cfBackdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cfDrawerSlideFromLeft {
+  from {
+    opacity: 0.6;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cfDrawerSlideFromRight {
+  from {
+    opacity: 0.6;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cfRouteFadeIn {
+  from {
+    opacity: 0.85;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cf-animate-in {
+  animation: cfFadeSlideIn var(--cf-duration-base) var(--cf-ease-standard) forwards;
+}
+
+.cf-animate-scale {
+  animation: cfScaleIn var(--cf-duration-fast) var(--cf-ease-standard) forwards;
+}
+
+.cf-animate-toast {
+  animation: cfToastSlideIn var(--cf-duration-base) var(--cf-ease-standard) forwards;
+}
+
+.cf-backdrop-enter {
+  animation: cfBackdropFadeIn var(--cf-duration-fast) var(--cf-ease-standard) forwards;
+}
+
+.cf-drawer-enter {
+  animation: cfDrawerSlideFromLeft var(--cf-duration-base) var(--cf-ease-standard) forwards;
+}
+
+html[dir="rtl"] .cf-drawer-enter,
+[dir="rtl"] .cf-drawer-enter {
+  animation: cfDrawerSlideFromRight var(--cf-duration-base) var(--cf-ease-standard) forwards;
+}
+
+.cf-route-enter {
+  animation: cfRouteFadeIn var(--cf-duration-fast) var(--cf-ease-standard) forwards;
+}
+
+/* Reduced Motion: OS preference AND in-app Settings preference */
+.motion-reduce *,
+.motion-reduce *::before,
+.motion-reduce *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-animate-in,
+  .cf-animate-scale,
+  .cf-animate-toast,
+  .cf-backdrop-enter,
+  .cf-drawer-enter,
+  .cf-route-enter,
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Theme-aware subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cf-border-default);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cf-border-strong);
+}
+
+/*
+ * Compatibility Bridge for Legacy Hardcoded Dark Classes in Light Mode
+ * Preserves full Light Mode legibility across all 15 existing pages during
+ * phased page-by-page adoption (Phases 15.2+). Native token components
+ * marked with [data-cf-ui="true"] bypass legacy class inversions cleanly.
+ */
+html.cf-theme-light,
+html.cf-theme-light body,
+.cf-theme-light {
+  background-color: var(--cf-bg-canvas);
+  color: var(--cf-text-primary);
+}
+
+.cf-theme-light [class*="bg-[#0"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
+.cf-theme-light [class*="bg-[#1"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
+.cf-theme-light [class*="bg-slate-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
+.cf-theme-light [class*="bg-slate-900"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]) {
+  background-color: var(--cf-bg-elevated) !important;
+  color: var(--cf-text-primary) !important;
+  border-color: var(--cf-border-subtle) !important;
+}
+
+.cf-theme-light [class*="from-[#0"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
+.cf-theme-light [class*="from-[#1"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
+.cf-theme-light [class*="from-slate-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
+.cf-theme-light [class*="from-slate-900"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]) {
+  background-image: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+  background-color: var(--cf-bg-elevated) !important;
+  color: var(--cf-text-primary) !important;
+  border-color: var(--cf-border-subtle) !important;
+}
+
+.cf-theme-light [class*="bg-emerald-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  background-color: var(--cf-success-soft) !important;
+  color: var(--cf-success-text) !important;
+  border-color: var(--cf-success-border) !important;
+}
+
+.cf-theme-light [class*="bg-cyan-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  background-color: var(--cf-info-soft) !important;
+  color: var(--cf-info-text) !important;
+  border-color: var(--cf-info-border) !important;
+}
+
+.cf-theme-light [class*="bg-violet-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  background-color: #EEF2FF !important;
+  color: #3730A3 !important;
+  border-color: #C7D2FE !important;
+}
+
+.cf-theme-light [class*="bg-amber-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  background-color: var(--cf-warning-soft) !important;
+  color: var(--cf-warning-text) !important;
+  border-color: var(--cf-warning-border) !important;
+}
+
+.cf-theme-light [class*="bg-rose-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *),
+.cf-theme-light [class*="bg-rose-900"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  background-color: var(--cf-danger-soft) !important;
+  color: var(--cf-danger-text) !important;
+  border-color: var(--cf-danger-border) !important;
+}
+
+.cf-theme-light [class*="bg-slate-800"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]) {
+  background-color: var(--cf-bg-surface) !important;
+  color: var(--cf-text-primary) !important;
+  border-color: var(--cf-border-subtle) !important;
+}
+
+.cf-theme-light .text-white:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]):not([data-cf-ui="true"] *),
+.cf-theme-light .text-slate-100:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]):not([data-cf-ui="true"] *),
+.cf-theme-light .text-slate-200:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]):not([data-cf-ui="true"] *) {
+  color: var(--cf-text-primary) !important;
+}
+
+.cf-theme-light .text-slate-300:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]):not([data-cf-ui="true"] *),
+.cf-theme-light .text-slate-400:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]):not([data-cf-ui="true"] *) {
+  color: var(--cf-text-secondary) !important;
+}
+
+.cf-theme-light .text-cyan-300:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *),
+.cf-theme-light .text-cyan-200:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  color: var(--cf-accent-text) !important;
+}
+
+.cf-theme-light .text-violet-300:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *),
+.cf-theme-light .text-violet-200:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *),
+.cf-theme-light .text-violet-100:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  color: var(--cf-primary-text) !important;
+}
+
+.cf-theme-light .text-emerald-300:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *),
+.cf-theme-light .text-emerald-200:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  color: var(--cf-success-text) !important;
+}
+
+.cf-theme-light .text-amber-300:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *),
+.cf-theme-light .text-amber-200:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  color: var(--cf-warning-text) !important;
+}
+
+.cf-theme-light .text-rose-300:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *),
+.cf-theme-light .text-rose-200:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
+  color: var(--cf-danger-text) !important;
+}
+
+/* Preserve crisp white labels on legacy solid primary / danger buttons in Light Mode */
+html.cf-theme-light .cf-theme-light button[class*="from-violet-600"]:not([class*="from-violet-600/"]),
+html.cf-theme-light .cf-theme-light button[class*="from-violet-600"]:not([class*="from-violet-600/"]) *,
+html.cf-theme-light .cf-theme-light button[class*="from-violet-600/90"],
+html.cf-theme-light .cf-theme-light button[class*="from-violet-600/90"] *,
+html.cf-theme-light .cf-theme-light button[class*="bg-violet-600"]:not([class*="bg-violet-600/"]),
+html.cf-theme-light .cf-theme-light button[class*="bg-violet-600"]:not([class*="bg-violet-600/"]) *,
+html.cf-theme-light .cf-theme-light button[class*="bg-violet-600/90"],
+html.cf-theme-light .cf-theme-light button[class*="bg-violet-600/90"] *,
+html.cf-theme-light .cf-theme-light button[class*="bg-indigo-600"]:not([class*="bg-indigo-600/"]),
+html.cf-theme-light .cf-theme-light button[class*="bg-indigo-600"]:not([class*="bg-indigo-600/"]) *,
+html.cf-theme-light .cf-theme-light button[class*="bg-rose-600"]:not([class*="bg-rose-600/"]),
+html.cf-theme-light .cf-theme-light button[class*="bg-rose-600"]:not([class*="bg-rose-600/"]) *,
+.cf-theme-light button.text-white[class*="from-violet-600"]:not([class*="from-violet-600/"]),
+.cf-theme-light button.text-white[class*="from-violet-600/90"],
+.cf-theme-light button.text-white[class*="bg-violet-600"]:not([class*="bg-violet-600/"]),
+.cf-theme-light button.text-white[class*="bg-violet-600/90"],
+.cf-theme-light button.text-white[class*="bg-indigo-600"]:not([class*="bg-indigo-600/"]),
+.cf-theme-light button.text-white[class*="bg-rose-600"]:not([class*="bg-rose-600/"]) {
+  color: #ffffff !important;
+}
+
+html.cf-theme-light .cf-theme-light button[class*="from-violet-600/"]:not([class*="from-violet-600/90"]),
+html.cf-theme-light .cf-theme-light button[class*="from-violet-600/"]:not([class*="from-violet-600/90"]) *,
+html.cf-theme-light .cf-theme-light button[class*="bg-violet-600/"]:not([class*="bg-violet-600/90"]),
+html.cf-theme-light .cf-theme-light button[class*="bg-violet-600/"]:not([class*="bg-violet-600/90"]) * {
+  color: var(--cf-primary-text) !important;
+}
+
+.cf-theme-light input:not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
+.cf-theme-light textarea:not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
+.cf-theme-light select:not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]) {
+  background-color: var(--cf-bg-inset) !important;
+  color: var(--cf-text-primary) !important;
+  border-color: var(--cf-border-default) !important;
+}
+
+/* Transparent checkerboard helper for transparent canvas backgrounds */
+.cf-checkerboard {
+  background-image:
+    linear-gradient(45deg, rgba(148, 163, 184, 0.2) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(148, 163, 184, 0.2) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.2) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.2) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* Phase 12 & 15.1 Accessibility Preferences */
+.cf-high-contrast-focus :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--cf-border-focus) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px var(--cf-primary-soft) !important;
+}
+
+.cf-larger-text {
+  font-size: 106.25%;
+}

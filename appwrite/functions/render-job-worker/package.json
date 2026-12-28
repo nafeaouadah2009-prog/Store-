@@ -1,0 +1,10 @@
+{
+  "name": "creatorflow-render-job-worker",
+  "version": "1.0.0",
+  "description": "Appwrite Function worker for validating CreatorFlow storyboard render jobs and writing private specification manifests.",
+  "type": "module",
+  "main": "src/main.js",
+  "dependencies": {
+    "node-appwrite": "^31.3.0"
+  }
+}
