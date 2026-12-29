@@ -6,7 +6,12 @@ import {
   ChevronDown,
   ChevronRight,
   Compass,
+  FileText,
   FolderKanban,
+  FolderPlus,
+  Globe,
+  ImagePlus,
+  Lightbulb,
   LogIn,
   LogOut,
   Menu,
@@ -20,6 +25,7 @@ import {
 import type { AppwriteAuthUser } from '../../lib/appwriteClient';
 import {
   CreatorNotification,
+  InterfaceLanguage,
   PageId,
   Project,
   UserSettings,
@@ -33,9 +39,12 @@ import {
   STUDIO_TOKENS,
   SURFACE_TOKENS,
 } from '../../styles/designTokens';
+import { useI18n } from '../../i18n';
 import { DropdownMenu, type DropdownMenuItem } from '../ui/DropdownMenu';
 import { Tooltip } from '../ui/Tooltip';
 import { Avatar } from '../ui/DataDisplay';
+
+export type QuickCreateAction = 'project' | 'idea' | 'script' | 'media';
 
 export interface TopHeaderProps {
   activePage: PageId;
@@ -46,9 +55,12 @@ export interface TopHeaderProps {
   onOpenMobileMenu: () => void;
   mobileMenuOpen?: boolean;
   onPrimaryAction: () => void;
+  onQuickCreate?: (action: QuickCreateAction) => void;
   onOpenAiToolkit?: () => void;
   onNavigate?: (page: PageId) => void;
   isRtl?: boolean;
+  locale?: InterfaceLanguage;
+  onChangeLocale?: (next: InterfaceLanguage) => void;
   effectiveTheme?: 'light' | 'dark';
   onToggleTheme?: () => void;
   notifications?: CreatorNotification[];
@@ -68,9 +80,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenMobileMenu,
   mobileMenuOpen = false,
   onPrimaryAction,
+  onQuickCreate,
   onOpenAiToolkit,
   onNavigate,
-  isRtl = false,
+  isRtl: isRtlProp,
+  locale: localeProp,
+  onChangeLocale,
   effectiveTheme = 'dark',
   onToggleTheme,
   notifications = [],
@@ -80,13 +95,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenAuthModal,
   onSignOut,
 }) => {
+  const i18n = useI18n();
+  const isRtl = typeof isRtlProp === 'boolean' ? isRtlProp : i18n.isRtl;
+  const locale: InterfaceLanguage = localeProp ?? (isRtl ? 'ar-SA' : 'en-US');
+  const dict = i18n.dict;
+
   const currentMeta = PAGE_DESTINATION_MAP[activePage];
   const currentGroup = NAV_GROUP_MAP[currentMeta.groupId];
   const canSwitchProject = Boolean(onSelectProject && projects.length > 0);
   const pageTitle = isRtl ? currentMeta.labelAr : currentMeta.label;
   const groupTitle = isRtl ? currentGroup.titleAr : currentGroup.title;
-  const primaryCta = isRtl ? currentMeta.primaryCtaAr : currentMeta.primaryCta;
-  const mobileCta = isRtl ? currentMeta.mobileCtaAr : currentMeta.mobileCta;
+  const primaryCta = dict.common.create;
 
   const unreadNotifications = notifications.filter((n) => !n.read);
   const unreadCount = unreadNotifications.length;
@@ -111,7 +130,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             ? [
                 {
                   id: 'mark-all-read',
-                  label: isRtl ? 'تحديد الكل كمقروء' : 'Mark all as read',
+                  label: dict.nav.markAllRead,
                   icon: (
                     <CheckCheck
                       className="h-3.5 w-3.5 text-[var(--cf-primary)]"
@@ -141,10 +160,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       : [
           {
             id: 'empty-notifications',
-            label: isRtl ? 'لا توجد إشعارات حالياً' : 'No notifications yet',
-            description: isRtl
-              ? 'ستظهر تنبيهات المهام وسير العمل هنا عند إنشائها.'
-              : 'Workflow and task notifications will appear here when triggered.',
+            label: dict.nav.noNotifications,
+            description: dict.nav.noNotificationsDesc,
             disabled: true,
             onSelect: () => {},
           },
@@ -164,6 +181,69 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               ]
             : []),
         ];
+
+  const quickCreateItems: DropdownMenuItem[] = [
+    {
+      id: 'quick-create-project',
+      label: dict.common.newProject,
+      description: isRtl
+        ? 'ابدأ مشروع محتوى متكامل عبر 8 مراحل'
+        : 'Start an 8-stage content production project',
+      icon: (
+        <FolderPlus
+          className="h-3.5 w-3.5 text-[var(--cf-primary)]"
+          strokeWidth={ICON_STROKE_WIDTH}
+        />
+      ),
+      onSelect: () =>
+        onQuickCreate ? onQuickCreate('project') : onPrimaryAction(),
+    },
+    {
+      id: 'quick-create-idea',
+      label: dict.common.newIdea,
+      description: isRtl
+        ? 'ولّد أو التقط فكرة محتوى جديدة في مختبر الأفكار'
+        : 'Capture or generate a new hook in Idea Lab',
+      icon: (
+        <Lightbulb
+          className="h-3.5 w-3.5 text-[var(--cf-accent)]"
+          strokeWidth={ICON_STROKE_WIDTH}
+        />
+      ),
+      onSelect: () =>
+        onQuickCreate ? onQuickCreate('idea') : onNavigate?.('idea-lab'),
+    },
+    {
+      id: 'quick-create-script',
+      label: dict.common.newScript,
+      description: isRtl
+        ? 'افتح استوديو النصوص لكتابة السكربت والمقدمة'
+        : 'Draft hook, intro, body, and outro in Script Studio',
+      icon: (
+        <FileText
+          className="h-3.5 w-3.5 text-[var(--cf-success)]"
+          strokeWidth={ICON_STROKE_WIDTH}
+        />
+      ),
+      onSelect: () =>
+        onQuickCreate ? onQuickCreate('script') : onNavigate?.('script-studio'),
+    },
+    {
+      id: 'quick-create-media',
+      label: dict.common.uploadMedia,
+      description: isRtl
+        ? 'أضف مقاطع أو صور أو أصولاً إلى مكتبة الوسائط'
+        : 'Add clips, images, or audio to Media Library',
+      icon: (
+        <ImagePlus
+          className="h-3.5 w-3.5 text-[var(--cf-primary-text)]"
+          strokeWidth={ICON_STROKE_WIDTH}
+        />
+      ),
+      onSelect: () =>
+        onQuickCreate ? onQuickCreate('media') : onNavigate?.('media-library'),
+    },
+  ];
 
   const accountItems: DropdownMenuItem[] = [
     ...(onNavigate
@@ -187,14 +267,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               ? isRtl
                 ? 'معلومات جلسة السحابة'
                 : 'Cloud Session Info'
-              : isRtl
-              ? 'تسجيل الدخول / إنشاء حساب'
-              : 'Sign In / Create Account',
+              : `${dict.common.signIn} / ${dict.common.createAccount}`,
             description: authUser
               ? authUser.email
-              : isRtl
-              ? 'وضع الضيف · حفظ محلي'
-              : 'Guest Mode · Local persistence',
+              : `${dict.common.guestMode} · ${dict.common.localOnly}`,
             icon: authUser ? (
               <ShieldCheck
                 className="h-3.5 w-3.5 text-[var(--cf-success)]"
@@ -214,7 +290,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       ? [
           {
             id: 'account-sign-out',
-            label: isRtl ? 'تسجيل الخروج' : 'Sign Out',
+            label: dict.common.signOut,
             danger: true,
             icon: (
               <LogOut className="h-3.5 w-3.5" strokeWidth={ICON_STROKE_WIDTH} />
@@ -236,17 +312,21 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       ? 'التبديل إلى الوضع الداكن'
       : 'Switch to Dark Mode';
 
+  const nextLocale: InterfaceLanguage = locale === 'ar-SA' ? 'en-US' : 'ar-SA';
+  const localeToggleTooltip =
+    locale === 'ar-SA' ? dict.common.switchToEnglish : dict.common.switchToArabic;
+
   return (
     <header
       data-cf-ui="true"
-      className={`sticky top-0 z-20 flex h-[54px] sm:h-[60px] items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-6 lg:px-8 ${SURFACE_TOKENS.header}`}
+      className={`sticky top-0 z-20 flex h-[54px] sm:h-[60px] items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8 ${SURFACE_TOKENS.header}`}
     >
       {/* Start Zone: Mobile Drawer Trigger + Mobile Brand Mark + Contextual Breadcrumb + Active Project Switcher */}
       <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          aria-label={isRtl ? 'فتح قائمة التنقل' : 'Open navigation menu'}
+          aria-label={dict.nav.openMenu}
           aria-expanded={mobileMenuOpen}
           aria-controls="cf-mobile-nav-drawer"
           className="lg:hidden inline-flex items-center justify-center rounded-[var(--cf-radius-md)] min-h-[40px] min-w-[40px] text-[var(--cf-text-secondary)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] active:scale-[0.96] transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
@@ -314,15 +394,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               {canSwitchProject ? (
                 <div className="hidden lg:inline-flex min-w-0">
                   <DropdownMenu
-                    headerLabel={
-                      isRtl ? 'تبديل المشروع النشط' : 'Switch Active Project'
-                    }
+                    headerLabel={dict.nav.switchProject}
                     menuWidthClass="w-72"
                     align="start"
                     items={projects.map((proj) => ({
                       id: proj.id,
                       label: proj.title,
-                      description: `${proj.primaryPlatform} · ${proj.workflowStage} · ${proj.status}`,
+                      description: `${proj.primaryPlatform} · ${i18n.getStageLabel(proj.workflowStage, true)} · ${i18n.getStatusLabel(proj.status)}`,
                       active: proj.id === activeProjectId,
                       icon:
                         proj.id === activeProjectId ? (
@@ -344,7 +422,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                         onClick={toggle}
                         {...buttonProps}
                         className="inline-flex items-center gap-1.5 rounded-[var(--cf-radius-sm)] px-2 py-1 text-xs font-medium text-[var(--cf-primary-text)] hover:bg-[var(--cf-bg-surface)] transition-colors max-w-[230px] xl:max-w-[280px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
-                        title={`${isRtl ? 'المشروع النشط' : 'Active project'}: ${activeProjectTitle}`}
+                        title={`${dict.common.activeProject}: ${activeProjectTitle}`}
                       >
                         <span className="truncate">{activeProjectTitle}</span>
                         <ChevronDown
@@ -366,8 +444,23 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </nav>
       </div>
 
-      {/* End Zone: Real Workspace Controls + Contextual Primary Action */}
+      {/* End Zone: Instant AR/EN Switcher + Theme + Notifications + AI + Predictable "+ Create" + Account */}
       <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        {/* Visible Instant AR / EN Language Switcher */}
+        {onChangeLocale && (
+          <Tooltip content={localeToggleTooltip} placement="bottom">
+            <button
+              type="button"
+              onClick={() => onChangeLocale(nextLocale)}
+              aria-label={localeToggleTooltip}
+              className="inline-flex items-center justify-center gap-1 rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] px-2 sm:px-2.5 min-h-[38px] sm:min-h-[40px] text-xs font-semibold text-[var(--cf-text-secondary)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] active:scale-[0.96] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
+            >
+              <Globe className="h-3.5 w-3.5 text-[var(--cf-primary)] shrink-0" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+              <span>{locale === 'ar-SA' ? 'EN' : 'عربي'}</span>
+            </button>
+          </Tooltip>
+        )}
+
         {/* Real Theme Switcher */}
         {onToggleTheme && (
           <Tooltip content={themeToggleLabel} placement="bottom">
@@ -386,38 +479,27 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </Tooltip>
         )}
 
-        {/* Real Notifications Popover (wired strictly to creatorNotifications, zero fake counts) */}
+        {/* Real Notifications Popover */}
         <div className="hidden sm:inline-flex">
           <DropdownMenu
             align="end"
             menuWidthClass="w-80"
             headerLabel={
               unreadCount > 0
-                ? isRtl
-                  ? `الإشعارات (${unreadCount} غير مقروء)`
-                  : `Notifications (${unreadCount} unread)`
-                : isRtl
-                ? 'الإشعارات'
-                : 'Notifications'
+                ? `${dict.nav.notifications} (${unreadCount})`
+                : dict.nav.notifications
             }
             items={notificationItems}
             trigger={({ toggle, buttonProps }) => (
-              <Tooltip
-                content={isRtl ? 'إشعارات مساحة العمل' : 'Workspace notifications'}
-                placement="bottom"
-              >
+              <Tooltip content={dict.nav.notifications} placement="bottom">
                 <button
                   type="button"
                   onClick={toggle}
                   {...buttonProps}
                   aria-label={
                     unreadCount > 0
-                      ? isRtl
-                        ? `الإشعارات، ${unreadCount} غير مقروء`
-                        : `Notifications, ${unreadCount} unread`
-                      : isRtl
-                      ? 'الإشعارات'
-                      : 'Notifications'
+                      ? `${dict.nav.notifications} (${unreadCount})`
+                      : dict.nav.notifications
                   }
                   className="relative inline-flex items-center justify-center rounded-[var(--cf-radius-md)] min-h-[40px] min-w-[40px] text-[var(--cf-text-secondary)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] active:scale-[0.96] transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
                 >
@@ -433,13 +515,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           />
         </div>
 
-        {/* Shared AI Toolkit Trigger (mobile compact icon + desktop button) */}
+        {/* Shared AI Toolkit Trigger */}
         {onOpenAiToolkit && activePage !== 'ai-assistant' && (
           <>
             <button
               type="button"
               onClick={onOpenAiToolkit}
-              aria-label={isRtl ? 'أدوات الذكاء الاصطناعي' : 'Open AI Toolkit'}
+              aria-label={isRtl ? dict.nav.aiToolkit : 'Open AI Toolkit'}
               className="sm:hidden inline-flex items-center justify-center rounded-[var(--cf-radius-md)] min-h-[38px] min-w-[38px] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] text-[var(--cf-primary)] hover:bg-[var(--cf-bg-surface)] active:scale-[0.96] transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
             >
               <Sparkles
@@ -450,13 +532,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </button>
             <div className="hidden sm:inline-flex">
               <Tooltip
-                content={isRtl ? 'فتح أدوات الذكاء الاصطناعي' : 'Open AI Toolkit'}
+                content={isRtl ? dict.nav.aiToolkit : 'Open AI Toolkit'}
                 placement="bottom"
               >
                 <button
                   type="button"
                   onClick={onOpenAiToolkit}
-                  aria-label={isRtl ? 'أدوات الذكاء الاصطناعي' : 'Open AI Toolkit'}
+                  aria-label={isRtl ? dict.nav.aiToolkit : 'Open AI Toolkit'}
                   className={`${STUDIO_TOKENS.btnSecondary} px-2.5 xl:px-3.5`}
                 >
                   <Sparkles
@@ -464,32 +546,43 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     strokeWidth={ICON_STROKE_WIDTH}
                     aria-hidden="true"
                   />
-                  <span className="hidden xl:inline">
-                    {isRtl ? 'أدوات الذكاء' : 'AI Toolkit'}
-                  </span>
+                  <span className="hidden xl:inline">{dict.nav.aiToolkit}</span>
                 </button>
               </Tooltip>
             </div>
           </>
         )}
 
-        {/* Contextual Primary CTA */}
-        <button
-          type="button"
-          onClick={onPrimaryAction}
-          aria-label={primaryCta}
-          className={`${STUDIO_TOKENS.btnPrimary} px-2.5 sm:px-4 min-h-[38px] sm:min-h-[40px]`}
-        >
-          <Plus
-            className="h-3.5 w-3.5 shrink-0"
-            strokeWidth={ICON_STROKE_WIDTH}
-            aria-hidden="true"
-          />
-          <span className="hidden sm:inline">{primaryCta}</span>
-          <span className="hidden min-[380px]:inline sm:hidden">{mobileCta}</span>
-        </button>
+        {/* Predictable "+ Create" Menu (consistent across every page) */}
+        <DropdownMenu
+          align="end"
+          menuWidthClass="w-72"
+          headerLabel={dict.common.quickCreate}
+          items={quickCreateItems}
+          trigger={({ toggle, buttonProps }) => (
+            <button
+              type="button"
+              onClick={toggle}
+              {...buttonProps}
+              aria-label={primaryCta}
+              className={`${STUDIO_TOKENS.btnPrimary} px-2.5 sm:px-3.5 min-h-[38px] sm:min-h-[40px]`}
+            >
+              <Plus
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={ICON_STROKE_WIDTH}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">{primaryCta}</span>
+              <ChevronDown
+                className="hidden sm:inline h-3.5 w-3.5 opacity-80 shrink-0"
+                strokeWidth={ICON_STROKE_WIDTH}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+        />
 
-        {/* Real Account / Profile Menu (mobile avatar + tablet & desktop) */}
+        {/* Real Account / Profile Menu */}
         {userProfile && accountItems.length > 0 && (
           <div className="inline-flex md:ps-1 md:border-s md:border-[var(--cf-border-subtle)]">
             <DropdownMenu

@@ -58,6 +58,7 @@ import { AiConfigurationSection } from '../components/settings/AiConfigurationSe
 import { StorageManagementSection } from '../components/settings/StorageManagementSection';
 import { NotificationsSection } from '../components/settings/NotificationsSection';
 import { AboutSection } from '../components/settings/AboutSection';
+import { useI18n } from '../i18n';
 
 interface SettingsSectionMeta {
   id: SettingsSectionId;
@@ -162,6 +163,51 @@ const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   },
 ];
 
+type SettingsCategoryId =
+  | 'profile-workspace'
+  | 'appearance-language'
+  | 'ai-privacy'
+  | 'account-sync'
+  | 'backups-about';
+
+const SETTINGS_CATEGORIES: Array<{
+  id: SettingsCategoryId;
+  enLabel: string;
+  arLabel: string;
+  sections: SettingsSectionId[];
+}> = [
+  {
+    id: 'profile-workspace',
+    enLabel: 'Profile & Workspace',
+    arLabel: 'الملف الشخصي والتنبيهات',
+    sections: ['account-profile', 'notifications'],
+  },
+  {
+    id: 'appearance-language',
+    enLabel: 'Appearance & Language',
+    arLabel: 'المظهر واللغة',
+    sections: ['workspace-preferences'],
+  },
+  {
+    id: 'ai-privacy',
+    enLabel: 'AI & Privacy',
+    arLabel: 'الذكاء والخصوصية',
+    sections: ['ai-configuration', 'privacy'],
+  },
+  {
+    id: 'account-sync',
+    enLabel: 'Account, Security & Sync',
+    arLabel: 'الحساب والأمان والمزامنة',
+    sections: ['auth-security', 'cloud-sync'],
+  },
+  {
+    id: 'backups-about',
+    enLabel: 'Backups & Diagnostics',
+    arLabel: 'النسخ الاحتياطي وحول التطبيق',
+    sections: ['data-management', 'storage-management', 'about'],
+  },
+];
+
 const GROUP_ORDER: Array<SettingsSectionMeta['group']> = [
   'Workspace',
   'Security & Cloud',
@@ -262,6 +308,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onRefreshAiStatus,
   initialSection = 'account-profile',
 }) => {
+  const { isRtl, formatNumber, setLocale } = useI18n();
   const normalizedSettings = useMemo(() => normalizeUserSettings(settings), [settings]);
   const [formState, setFormState] = useState<UserSettings>(normalizedSettings);
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(initialSection);
@@ -361,8 +408,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     onUpdateSettings(formState);
     showStatus(
       authUser
-        ? 'Settings saved locally and queued for Appwrite user_settings synchronization.'
-        : 'Settings saved to Guest Mode local workspace (creatorflow_workspace_v2). Changes apply immediately.'
+        ? (isRtl ? 'تم حفظ الإعدادات محلياً ومزامنتها مع السحابة.' : 'Settings saved locally and queued for Appwrite user_settings synchronization.')
+        : (isRtl ? 'تم حفظ الإعدادات في وضع الضيف المحلي وتطبيقها فوراً.' : 'Settings saved to Guest Mode local workspace (creatorflow_workspace_v2). Changes apply immediately.')
     );
     if (pendingSectionSwitch) {
       setActiveSection(pendingSectionSwitch);
@@ -372,11 +419,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const handleCancelChanges = () => {
     setFormState(normalizedSettings);
+    setLocale(normalizedSettings.localization.language);
     if (pendingSectionSwitch) {
       setActiveSection(pendingSectionSwitch);
       setPendingSectionSwitch(null);
     } else {
-      showStatus('Unsaved changes discarded.');
+      showStatus(isRtl ? 'تم التراجع عن التغييرات غير المحفوظة.' : 'Unsaved changes discarded.');
     }
   };
 
@@ -504,13 +552,36 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const themeLabel =
     normalizedSettings.appearance.theme === 'light'
-      ? 'Light'
+      ? (isRtl ? 'فاتح' : 'Light')
       : normalizedSettings.appearance.theme === 'system'
-      ? 'System'
-      : 'Dark';
+      ? (isRtl ? 'تلقائي (النظام)' : 'System')
+      : (isRtl ? 'داكن' : 'Dark');
 
   const directionLabel =
-    normalizedSettings.localization.language === 'ar-SA' ? 'Arabic (RTL)' : 'English (LTR)';
+    normalizedSettings.localization.language === 'ar-SA'
+      ? (isRtl ? 'العربية (RTL)' : 'Arabic (RTL)')
+      : (isRtl ? 'الإنجليزية (LTR)' : 'English (LTR)');
+
+  const activeCategory =
+    SETTINGS_CATEGORIES.find((c) => c.sections.includes(activeSection)) ||
+    SETTINGS_CATEGORIES[0];
+
+  const localizedSectionLabel = (id: SettingsSectionId, fallback: string) => {
+    if (!isRtl) return fallback;
+    const map: Record<SettingsSectionId, string> = {
+      'account-profile': 'الملف الشخصي',
+      'workspace-preferences': 'المظهر واللغة',
+      notifications: 'التنبيهات',
+      'auth-security': 'الأمان والحساب',
+      'cloud-sync': 'المزامنة السحابية',
+      privacy: 'الخصوصية',
+      'data-management': 'النسخ الاحتياطي والتصدير',
+      'storage-management': 'إدارة التخزين',
+      'ai-configuration': 'إعدادات الذكاء',
+      about: 'حول التطبيق',
+    };
+    return map[id] || fallback;
+  };
 
   return (
     <div data-cf-ui="true" className="space-y-5 cf-animate-in">
@@ -520,21 +591,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <>
             <Sliders className="h-3.5 w-3.5" />
             <span>
-              Account, Cloud Settings &amp; Data Control ·{' '}
-              {authUser ? 'Appwrite Authenticated' : 'Guest Mode'}
+              {isRtl ? 'مركز الإعدادات والحساب · ' : 'Account, Cloud Settings & Data Control · '}
+              {authUser
+                ? (isRtl ? 'حساب سحابي متصل' : 'Appwrite Authenticated')
+                : (isRtl ? 'وضع الضيف المحلي' : 'Guest Mode')}
             </span>
           </>
         }
-        title="Settings & Account Center"
-        subtitle="Manage your profile, appearance, language, security, Appwrite Cloud sync, backups, privacy, storage, and AI preferences."
+        title={isRtl ? 'الإعدادات والحساب' : 'Settings & Account Center'}
+        subtitle={
+          isRtl
+            ? 'إدارة ملفك الشخصي، المظهر، اللغة العربية، الخصوصية، المزامنة السحابية، والنسخ الاحتياطية.'
+            : 'Manage your profile, appearance, language, security, Appwrite Cloud sync, backups, privacy, storage, and AI preferences.'
+        }
         actions={
           <div className="w-full sm:w-64">
             <SearchInput
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onClear={() => setSearchQuery('')}
-              placeholder="Search settings..."
-              aria-label="Search settings"
+              placeholder={isRtl ? 'ابحث في الإعدادات...' : 'Search settings...'}
+              aria-label={isRtl ? 'بحث في الإعدادات' : 'Search settings'}
             />
           </div>
         }
@@ -547,26 +624,29 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {authUser ? (
               <>
                 <Cloud className="h-3.5 w-3.5 text-[var(--cf-success)]" />
-                <span>Authenticated Cloud</span>
+                <span>{isRtl ? 'سحابة موثّقة' : 'Authenticated Cloud'}</span>
               </>
             ) : (
               <>
                 <CloudOff className="h-3.5 w-3.5 text-[var(--cf-accent-text)]" />
-                <span>Guest Mode (Local Only)</span>
+                <span>{isRtl ? 'وضع الضيف (محلي فقط)' : 'Guest Mode (Local Only)'}</span>
               </>
             )}
           </span>
           <span className="text-[var(--cf-text-subtle)]">·</span>
           <span>
-            Theme: <strong className="font-medium text-[var(--cf-text-primary)]">{themeLabel}</strong>
+            {isRtl ? 'المظهر:' : 'Theme:'}{' '}
+            <strong className="font-medium text-[var(--cf-text-primary)]">{themeLabel}</strong>
           </span>
           <span className="text-[var(--cf-text-subtle)]">·</span>
           <span>
-            Layout: <strong className="font-medium text-[var(--cf-text-primary)]">{directionLabel}</strong>
+            {isRtl ? 'الاتجاه:' : 'Layout:'}{' '}
+            <strong className="font-medium text-[var(--cf-text-primary)]">{directionLabel}</strong>
           </span>
           <span className="text-[var(--cf-text-subtle)]">·</span>
           <span className="tabular-nums">
-            <strong className="font-medium text-[var(--cf-text-primary)]">{totalTrackedRecords}</strong> records
+            <strong className="font-medium text-[var(--cf-text-primary)]">{formatNumber(totalTrackedRecords)}</strong>{' '}
+            {isRtl ? 'سجلات' : 'records'}
           </span>
         </div>
 
@@ -574,12 +654,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           {hasUnsavedChanges ? (
             <span className="inline-flex items-center gap-1.5 font-medium text-[var(--cf-warning-text)]">
               <AlertTriangle className="h-3.5 w-3.5" />
-              <span>Unsaved changes</span>
+              <span>{isRtl ? 'تعديلات غير محفوظة' : 'Unsaved changes'}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[var(--cf-text-muted)]">
               <CheckCircle2 className="h-3.5 w-3.5 text-[var(--cf-success)]" />
-              <span>Saved</span>
+              <span>{isRtl ? 'محفوظ' : 'Saved'}</span>
             </span>
           )}
         </div>
@@ -607,7 +687,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             type="button"
             onClick={() => setStatusBanner(null)}
             className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--cf-radius-xs)] opacity-75 hover:opacity-100 hover:bg-[var(--cf-bg-surface)] cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
-            aria-label="Dismiss notification"
+            aria-label={isRtl ? 'إغلاق الإشعار' : 'Dismiss notification'}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -623,7 +703,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="h-4 w-4 text-[var(--cf-warning)] shrink-0" />
             <span>
-              You have unsaved preference changes. Save or discard them before switching sections.
+              {isRtl
+                ? 'لديك تعديلات غير محفوظة. احفظها أو تجاهلها قبل الانتقال.'
+                : 'You have unsaved preference changes. Save or discard them before switching sections.'}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -632,111 +714,137 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               onClick={() => handleSave()}
               className={STUDIO_TOKENS.btnPrimary}
             >
-              Save &amp; Switch
+              {isRtl ? 'حفظ والانتقال' : 'Save & Switch'}
             </button>
             <button
               type="button"
               onClick={handleCancelChanges}
               className={STUDIO_TOKENS.btnSecondary}
             >
-              Discard &amp; Switch
+              {isRtl ? 'تجاهل والانتقال' : 'Discard &amp; Switch'}
             </button>
             <button
               type="button"
               onClick={() => setPendingSectionSwitch(null)}
               className={STUDIO_TOKENS.btnGhost}
             >
-              Stay Here
+              {isRtl ? 'البقاء هنا' : 'Stay Here'}
             </button>
           </div>
         </div>
       )}
 
-      {/* Mobile Section Selector */}
-      <div className="lg:hidden space-y-2">
-        <label htmlFor="mobile-settings-section" className={STUDIO_TOKENS.labelField}>
-          Settings Section
-        </label>
-        <select
-          id="mobile-settings-section"
-          value={activeSection}
-          onChange={(e) => handleRequestSectionChange(e.target.value as SettingsSectionId)}
-          className={STUDIO_TOKENS.inputField}
-        >
-          {filteredSections.length > 0 ? (
-            filteredSections.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label} — {s.desc}
-              </option>
-            ))
-          ) : (
-            <option value={activeSection}>No matching sections</option>
-          )}
-        </select>
-      </div>
+      {/* 5 Clear Tabbed Settings Categories */}
+      {!searchQuery.trim() && (
+        <div className="space-y-2.5">
+          <nav
+            aria-label={isRtl ? 'فئات الإعدادات' : 'Settings categories'}
+            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] p-1.5"
+          >
+            {SETTINGS_CATEGORIES.map((cat) => {
+              const isCatActive = activeCategory.id === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleRequestSectionChange(cat.sections[0])}
+                  className={`px-3.5 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    isCatActive
+                      ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-xs'
+                      : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)]'
+                  }`}
+                >
+                  {isRtl ? cat.arLabel : cat.enLabel}
+                </button>
+              );
+            })}
+          </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Desktop Categorized Sidebar */}
-        <aside
-          aria-label="Settings sections"
-          className="hidden lg:block lg:col-span-3 space-y-4 sticky top-20"
-        >
-          {groupedSections.length === 0 ? (
-            <div className={`${STUDIO_TOKENS.surfacePrimary} p-4 text-xs text-[var(--cf-text-muted)] space-y-2.5`}>
-              <p>No settings match &ldquo;{searchQuery}&rdquo;.</p>
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className={STUDIO_TOKENS.btnSecondary}
-              >
-                Clear search
-              </button>
+          {activeCategory.sections.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeCategory.sections.map((secId) => {
+                const secMeta = SETTINGS_SECTIONS.find((s) => s.id === secId);
+                if (!secMeta) return null;
+                const active = activeSection === secId;
+                return (
+                  <button
+                    key={secId}
+                    type="button"
+                    onClick={() => handleRequestSectionChange(secId)}
+                    className={`inline-flex items-center gap-2 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)]'
+                        : 'bg-[var(--cf-bg-inset)] border-[var(--cf-border-subtle)] text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)]'
+                    }`}
+                  >
+                    {secMeta.icon}
+                    <span>{localizedSectionLabel(secMeta.id, secMeta.label)}</span>
+                  </button>
+                );
+              })}
             </div>
-          ) : (
-            groupedSections.map(({ group, items }) => (
-              <div key={group} className="space-y-1">
-                <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cf-text-muted)]">
-                  {group}
-                </p>
-                {items.map((tab) => {
-                  const isActive = activeSection === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-current={isActive ? 'page' : undefined}
-                      onClick={() => handleRequestSectionChange(tab.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--cf-radius-md)] text-start transition-colors duration-150 cursor-pointer border focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
-                        isActive
-                          ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)]'
-                          : 'bg-transparent border-transparent text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)]'
-                      }`}
-                    >
-                      <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-[var(--cf-radius-sm)] shrink-0 ${
+          )}
+        </div>
+      )}
+
+      {/* Search Results Sidebar when Filtering, otherwise Clean Categorized View */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {searchQuery.trim() && (
+          <aside
+            aria-label={isRtl ? 'نتائج البحث في الإعدادات' : 'Settings sections'}
+            className="lg:col-span-3 space-y-3"
+          >
+            {groupedSections.length === 0 ? (
+              <div className={`${STUDIO_TOKENS.surfacePrimary} p-4 text-xs text-[var(--cf-text-muted)] space-y-2.5`}>
+                <p>{isRtl ? `لا توجد إعدادات تطابق "${searchQuery}".` : `No settings match "${searchQuery}".`}</p>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className={STUDIO_TOKENS.btnSecondary}
+                >
+                  {isRtl ? 'مسح البحث' : 'Clear search'}
+                </button>
+              </div>
+            ) : (
+              groupedSections.map(({ group, items }) => (
+                <div key={group} className="space-y-1">
+                  <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cf-text-muted)]">
+                    {group}
+                  </p>
+                  {items.map((tab) => {
+                    const isActive = activeSection === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => handleRequestSectionChange(tab.id)}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--cf-radius-md)] text-start transition-colors duration-150 cursor-pointer border focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
                           isActive
-                            ? 'bg-[var(--cf-bg-elevated)] text-[var(--cf-primary)] border border-[var(--cf-primary-border)]'
-                            : 'bg-[var(--cf-bg-surface)] text-[var(--cf-text-muted)] border border-[var(--cf-border-subtle)]'
+                            ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)]'
+                            : 'bg-transparent border-transparent text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)]'
                         }`}
                       >
-                        {tab.icon}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold truncate">{tab.label}</p>
-                        <p className="text-[11px] text-[var(--cf-text-muted)] truncate">{tab.desc}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ))
-          )}
-        </aside>
+                        <div className="flex h-8 w-8 items-center justify-center rounded-[var(--cf-radius-sm)] shrink-0 bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)]">
+                          {tab.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate">{localizedSectionLabel(tab.id, tab.label)}</p>
+                          <p className="text-[11px] text-[var(--cf-text-muted)] truncate">{tab.desc}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))
+            )}
+          </aside>
+        )}
 
         {/* Active Settings Content Panel */}
         <form
           onSubmit={handleSave}
-          className={`lg:col-span-9 ${STUDIO_TOKENS.surfacePrimary} p-5 sm:p-6 space-y-6`}
+          className={`${searchQuery.trim() ? 'lg:col-span-9' : 'lg:col-span-12'} ${STUDIO_TOKENS.surfacePrimary} p-5 sm:p-6 space-y-6`}
         >
           {activeSection === 'account-profile' && (
             <AccountProfileSection
@@ -851,10 +959,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <div className="text-xs text-[var(--cf-text-muted)]">
                 {hasUnsavedChanges ? (
                   <span className="text-[var(--cf-warning-text)] font-medium">
-                    Unsaved changes pending — click Save Changes to apply.
+                    {isRtl
+                      ? 'توجد تغييرات غير محفوظة — اضغط «حفظ التغييرات» لتطبيقها.'
+                      : 'Unsaved changes pending — click Save Changes to apply.'}
                   </span>
                 ) : (
-                  <span>All preference changes are saved.</span>
+                  <span>{isRtl ? 'جميع التفضيلات محفوظة.' : 'All preference changes are saved.'}</span>
                 )}
               </div>
               <div className="flex items-center gap-2.5 self-end sm:self-auto">
@@ -865,7 +975,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   className={STUDIO_TOKENS.btnSecondary}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Cancel</span>
+                  <span>{isRtl ? 'إلغاء' : 'Cancel'}</span>
                 </button>
                 <button
                   type="submit"
@@ -873,7 +983,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   className={STUDIO_TOKENS.btnPrimary}
                 >
                   <Save className="h-3.5 w-3.5" />
-                  <span>Save Changes</span>
+                  <span>{isRtl ? 'حفظ التغييرات' : 'Save Changes'}</span>
                 </button>
               </div>
             </div>

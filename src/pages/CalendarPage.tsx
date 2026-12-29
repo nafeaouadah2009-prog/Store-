@@ -26,6 +26,7 @@ import type {
 import type { AiModelId, AiProviderStatus, AiUsageRecord } from '../types/ai';
 import { EmptyState, MilestoneBanner } from '../components/ui/StateViews';
 import { STUDIO_TOKENS } from '../styles/designTokens';
+import { useI18n } from '../i18n';
 import { PlannerItemModal } from '../components/planner/PlannerItemModal';
 import { PlannerItemDetailDrawer } from '../components/planner/PlannerItemDetailDrawer';
 import { SmartAiSchedulerModal } from '../components/planner/SmartAiSchedulerModal';
@@ -104,6 +105,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
   initialOpenScheduleModal = false,
   onClearInitialScheduleModal,
 }) => {
+  const { isRtl } = useI18n();
   const todayIso = getTodayIsoDate();
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'day'>('month');
   const [anchorDate, setAnchorDate] = useState<string>(todayIso);
@@ -255,10 +257,12 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div>
           <h1 className={STUDIO_TOKENS.pageTitle}>
-            Content Calendar
+            {isRtl ? 'تقويم النشر والجدولة' : 'Content Calendar'}
           </h1>
           <p className={STUDIO_TOKENS.pageSubtitle}>
-            Interactive Month, Week, and Day calendar synced live with your Content Planner, campaigns, and workflow stages. (Manual publishing only.)
+            {isRtl
+              ? 'تقويم شهري وأسبوعي ويومي متزامن مع مخطط المحتوى ومراحل عمل المشاريع. (تخطيط ومتابعة يدوية للمواعيد.)'
+              : 'Interactive Month, Week, and Day calendar synced live with your Content Planner, campaigns, and workflow stages. (Manual publishing only.)'}
           </p>
         </div>
 
@@ -268,7 +272,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             onClick={() => onNavigate('planner')}
             className={STUDIO_TOKENS.btnSecondary}
           >
-            <span>Open Full Planner</span>
+            <span>{isRtl ? 'فتح المخطط الاستراتيجي' : 'Open Full Planner'}</span>
           </button>
 
           <button
@@ -277,7 +281,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             className={STUDIO_TOKENS.btnTertiary}
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--cf-primary-text)]" />
-            <span>AI Schedule</span>
+            <span>{isRtl ? 'جدولة ذكية' : 'AI Schedule'}</span>
           </button>
 
           <button
@@ -286,7 +290,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             className={STUDIO_TOKENS.btnSecondary}
           >
             <Clock className="h-3.5 w-3.5 text-[var(--cf-accent-text)]" />
-            <span>Best Times</span>
+            <span>{isRtl ? 'أفضل الأوقات' : 'Best Times'}</span>
           </button>
 
           <button
@@ -295,14 +299,14 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             className={STUDIO_TOKENS.btnPrimary}
           >
             <Plus className="h-4 w-4" />
-            <span>Schedule Content</span>
+            <span>{isRtl ? 'جدولة محتوى' : 'Schedule Content'}</span>
           </button>
         </div>
       </div>
 
       {feedback && (
         <MilestoneBanner
-          title="Content Calendar Updated"
+          title={isRtl ? 'تم تحديث تقويم النشر' : 'Content Calendar Updated'}
           message={feedback}
           onDismiss={() => setFeedback(null)}
         />
@@ -316,7 +320,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
           <div
             className="flex items-center gap-1 rounded-xl bg-[var(--cf-bg-inset)] p-1 border border-[var(--cf-border-subtle)]"
             role="group"
-            aria-label="Calendar view mode"
+            aria-label={isRtl ? 'طريقة عرض التقويم' : 'Calendar view mode'}
           >
             {(['month', 'week', 'day'] as const).map((m) => (
               <button
@@ -329,7 +333,17 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                     : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)]'
                 }`}
               >
-                {m === 'month' ? 'Month' : m === 'week' ? 'Week' : 'Day'}
+                {m === 'month'
+                  ? isRtl
+                    ? 'شهري'
+                    : 'Month'
+                  : m === 'week'
+                  ? isRtl
+                    ? 'أسبوعي'
+                    : 'Week'
+                  : isRtl
+                  ? 'يومي'
+                  : 'Day'}
               </button>
             ))}
           </div>
@@ -338,7 +352,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             <button
               type="button"
               onClick={() => navigatePeriod(-1)}
-              aria-label="Previous calendar period"
+              aria-label={isRtl ? 'الفترة السابقة' : 'Previous calendar period'}
               className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] p-1.5 rounded-lg text-[var(--cf-text-secondary)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] transition-colors cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
@@ -348,7 +362,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               onClick={() => setAnchorDate(todayIso)}
               className="inline-flex items-center justify-center min-h-[36px] px-3 py-1 text-xs font-medium text-[var(--cf-accent-text)] hover:text-[var(--cf-text-primary)] transition-colors cursor-pointer"
             >
-              Today
+              {isRtl ? 'اليوم' : 'Today'}
             </button>
             <button
               type="button"

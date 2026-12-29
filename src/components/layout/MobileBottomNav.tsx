@@ -47,7 +47,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
         {/* 5th Tab opens the full 15-destination mobile drawer */}
         <MobileNavItem
-          label={isRtl ? 'الكل' : 'All Tools'}
+          label={isRtl ? 'كل الأدوات' : 'All Tools'}
           icon={LayoutGrid}
           highlighted={drawerOpen || isSecondaryDestinationActive}
           ariaExpanded={drawerOpen}

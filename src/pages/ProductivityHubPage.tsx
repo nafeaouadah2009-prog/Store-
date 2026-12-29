@@ -55,6 +55,7 @@ import {
   STUDIO_TOKENS,
   SURFACE_TOKENS,
 } from '../styles/designTokens';
+import { useI18n } from '../i18n';
 
 export interface ProductivityHubPageProps {
   initialTab?: ProductivityTabId;
@@ -179,6 +180,7 @@ export const ProductivityHubPage: React.FC<ProductivityHubPageProps> = ({
   onMarkAllNotificationsRead,
   onNavigatePage,
 }) => {
+  const { isRtl, formatNumber } = useI18n();
   const [activeTab, setActiveTab] = useState<ProductivityTabId>(initialTab);
 
   // Live overview counts derived strictly from real workspace records
@@ -296,21 +298,81 @@ export const ProductivityHubPage: React.FC<ProductivityHubPageProps> = ({
     ]
   );
 
+  const PRODUCTIVITY_GROUPS: Array<{
+    id: string;
+    label: string;
+    tabs: ProductivityTabId[];
+  }> = [
+    {
+      id: 'today-tasks',
+      label: isRtl ? 'اليوم والمهام' : 'Today & Tasks',
+      tabs: ['command-center', 'tasks'],
+    },
+    {
+      id: 'campaigns-repurpose',
+      label: isRtl ? 'الحملات وإعادة التدوير' : 'Campaigns & Repurposing',
+      tabs: ['campaigns', 'repurposing'],
+    },
+    {
+      id: 'playbooks-notes',
+      label: isRtl ? 'القوالب والملاحظات' : 'Playbooks & Notes',
+      tabs: ['templates', 'knowledge'],
+    },
+    {
+      id: 'insights-auto',
+      label: isRtl ? 'الأتمتة والرؤى الذكية' : 'Insights & Automation',
+      tabs: ['insights', 'automations', 'smart-assistant'],
+    },
+  ];
+
+  const activeGroup =
+    PRODUCTIVITY_GROUPS.find((g) => g.tabs.includes(activeTab)) || PRODUCTIVITY_GROUPS[0];
+
+  const localizedTabLabel = (id: ProductivityTabId) => {
+    if (isRtl) {
+      const arMap: Record<ProductivityTabId, string> = {
+        'command-center': 'مركز القيادة',
+        tasks: 'المهام والمتكررة',
+        automations: 'الأتمتة',
+        repurposing: 'إعادة التدوير',
+        campaigns: 'الحملات',
+        knowledge: 'قاعدة المعرفة',
+        'smart-assistant': 'المساعد الذكي',
+        templates: 'قوالب الإنتاجية',
+        insights: 'مؤشرات الإنجاز',
+      };
+      return arMap[id];
+    }
+    return TABS.find((t) => t.id === id)?.label || id;
+  };
+
   return (
     <div data-cf-ui="true" className="mx-auto max-w-[1440px] space-y-6 pb-8">
       {/* Unified Page Header */}
       <PageHeader
-        eyebrow="Productivity Operations"
-        title="Creator Productivity Hub"
-        subtitle="Manage tasks, recurring routines, workflow automations, content repurposing, campaigns, and reusable knowledge connected across your studios."
+        eyebrow={isRtl ? 'مركز الإنتاجية والتشغيل' : 'Productivity Operations'}
+        title={isRtl ? 'مركز الإنتاجية والحملات' : 'Creator Productivity Hub'}
+        subtitle={
+          isRtl
+            ? 'إدارة مهامك اليومية، الروتين الأسبوعي، الحملات، إعادة تدوير المحتوى، ومكتبة الملاحظات.'
+            : 'Manage tasks, recurring routines, workflow automations, content repurposing, campaigns, and reusable knowledge connected across your studios.'
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge
-              label={`${openTasksCount} open task${openTasksCount === 1 ? '' : 's'}`}
+              label={
+                isRtl
+                  ? `${formatNumber(openTasksCount)} مهام مفتوحة`
+                  : `${openTasksCount} open task${openTasksCount === 1 ? '' : 's'}`
+              }
               tone={openTasksCount > 0 ? 'primary' : 'success'}
             />
             <StatusBadge
-              label={`${activeWorkflowsCount} active rule${activeWorkflowsCount === 1 ? '' : 's'}`}
+              label={
+                isRtl
+                  ? `${formatNumber(activeWorkflowsCount)} قواعد نشطة`
+                  : `${activeWorkflowsCount} active rule${activeWorkflowsCount === 1 ? '' : 's'}`
+              }
               tone={activeWorkflowsCount > 0 ? 'info' : 'neutral'}
             />
             {unreadNotifications > 0 && (
@@ -320,7 +382,11 @@ export const ProductivityHubPage: React.FC<ProductivityHubPageProps> = ({
                 className="cursor-pointer"
               >
                 <StatusBadge
-                  label={`${unreadNotifications} unread alert${unreadNotifications === 1 ? '' : 's'}`}
+                  label={
+                    isRtl
+                      ? `${formatNumber(unreadNotifications)} تنبيهات غير مقروءة`
+                      : `${unreadNotifications} unread alert${unreadNotifications === 1 ? '' : 's'}`
+                  }
                   tone="warning"
                   icon={<Bell className="h-3 w-3" strokeWidth={ICON_STROKE_WIDTH} />}
                 />
@@ -331,11 +397,19 @@ export const ProductivityHubPage: React.FC<ProductivityHubPageProps> = ({
       />
 
       {/* A. Productivity Overview — Live Cross-Module Summary Strip */}
-      <section aria-label="Productivity Overview">
+      <section aria-label={isRtl ? 'ملخص الإنتاجية' : 'Productivity Overview'}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
           {overviewItems.map((item) => {
             const Icon = item.icon;
             const isActiveSection = activeTab === item.tab;
+            const arLabels: Record<string, string> = {
+              tasks: 'مهام مفتوحة',
+              recurring: 'مهام متكررة',
+              campaigns: 'الحملات',
+              automations: 'تشغيل الأتمتة',
+              repurposing: 'إعادة التدوير',
+              knowledge: 'الملاحظات',
+            };
             return (
               <button
                 key={item.id}
@@ -347,7 +421,7 @@ export const ProductivityHubPage: React.FC<ProductivityHubPageProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-medium text-[var(--cf-text-muted)] truncate">
-                    {item.label}
+                    {isRtl ? arLabels[item.id] || item.label : item.label}
                   </span>
                   <Icon
                     className={`h-3.5 w-3.5 shrink-0 ${
@@ -361,7 +435,7 @@ export const ProductivityHubPage: React.FC<ProductivityHubPageProps> = ({
                 </div>
                 <div className="flex items-baseline justify-between gap-2 min-w-0">
                   <span className="text-xl font-bold font-mono tabular-nums text-[var(--cf-text-primary)]">
-                    {item.value}
+                    {formatNumber(item.value)}
                   </span>
                   <span className="text-[11px] text-[var(--cf-text-muted)] truncate">
                     {item.detail}
@@ -373,29 +447,42 @@ export const ProductivityHubPage: React.FC<ProductivityHubPageProps> = ({
         </div>
       </section>
 
-      {/* Navigation: Mobile Select + Desktop Phase 15.1 Underline Tab Bar */}
-      <div className="sm:hidden">
-        <label htmlFor="productivity-tab-select" className="sr-only">
-          Select Productivity Hub section
-        </label>
-        <select
-          id="productivity-tab-select"
-          value={activeTab}
-          onChange={(e) => setActiveTab(e.target.value as ProductivityTabId)}
-          className={`${STUDIO_TOKENS.selectField} w-full text-sm min-h-[44px]`}
+      {/* Consolidated 4-Group Navigation + Contextual Sub-View */}
+      <div className="space-y-2.5">
+        <div
+          role="tablist"
+          aria-label={isRtl ? 'مجموعات الإنتاجية' : 'Productivity Hub Groups'}
+          className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 rounded-2xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] p-1.5"
         >
-          {TABS.map((tab) => (
-            <option key={tab.id} value={tab.id}>
-              {tab.label}
-            </option>
-          ))}
-        </select>
-      </div>
+          {PRODUCTIVITY_GROUPS.map((group) => {
+            const active = activeGroup.id === group.id;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(group.tabs[0])}
+                className={`px-3 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold transition-colors text-center cursor-pointer ${
+                  active
+                    ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-xs'
+                    : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)]'
+                }`}
+              >
+                {group.label}
+              </button>
+            );
+          })}
+        </div>
 
-      <div className="hidden sm:block">
         <Tabs
-          ariaLabel="Productivity Hub Sections"
-          options={tabOptions}
+          ariaLabel={isRtl ? 'أقسام الإنتاجية الفرعية' : 'Productivity Hub Sections'}
+          options={tabOptions
+            .filter((opt) => activeGroup.tabs.includes(opt.value))
+            .map((opt) => ({
+              ...opt,
+              label: localizedTabLabel(opt.value),
+            }))}
           value={activeTab}
           onChange={setActiveTab}
           variant="underline"

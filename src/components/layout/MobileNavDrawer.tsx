@@ -1,10 +1,27 @@
 import React, { useEffect, useRef } from 'react';
-import { LogIn, LogOut, ShieldCheck, X } from 'lucide-react';
+import {
+  Globe,
+  LogIn,
+  LogOut,
+  Moon,
+  ShieldCheck,
+  Sun,
+  UserRound,
+  X,
+} from 'lucide-react';
 import type { AppwriteAuthUser } from '../../lib/appwriteClient';
-import { PageId, UserSettings } from '../../types/creatorflow';
+import {
+  InterfaceLanguage,
+  PageId,
+  UserSettings,
+  WORKFLOW_STAGES,
+  WorkflowStage,
+} from '../../types/creatorflow';
 import { NAVIGATION_GROUPS } from '../../config/navigation';
 import { ICON_STROKE_WIDTH } from '../../styles/designTokens';
 import { useBackLayer } from '../../lib/androidBackHandler';
+import { useI18n } from '../../i18n';
+import { STAGE_TO_PAGE } from '../ui/WorkflowProgressBar';
 import { NavItem } from '../ui/NavigationPrimitives';
 import { Avatar } from '../ui/DataDisplay';
 
@@ -18,6 +35,12 @@ export interface MobileNavDrawerProps {
   openTaskCount?: number;
   userProfile: UserSettings['profile'];
   isRtl: boolean;
+  locale?: InterfaceLanguage;
+  onChangeLocale?: (next: InterfaceLanguage) => void;
+  effectiveTheme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
+  activeStage?: WorkflowStage;
+  onNavigateStage?: (stage: WorkflowStage) => void;
   authUser?: AppwriteAuthUser | null;
   onOpenAuthModal?: () => void;
   onSignOut?: () => Promise<void>;
@@ -36,6 +59,12 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   openTaskCount,
   userProfile,
   isRtl,
+  locale: localeProp,
+  onChangeLocale,
+  effectiveTheme = 'dark',
+  onToggleTheme,
+  activeStage,
+  onNavigateStage,
   authUser,
   onOpenAuthModal,
   onSignOut,
@@ -43,6 +72,9 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const i18n = useI18n();
+  const dict = i18n.dict;
+  const locale: InterfaceLanguage = localeProp ?? (isRtl ? 'ar-SA' : 'en-US');
 
   useBackLayer(isOpen, onClose);
 
@@ -57,7 +89,6 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Move focus cleanly into the drawer once mounted
     const rafId = window.requestAnimationFrame(() => {
       closeButtonRef.current?.focus();
     });
@@ -122,20 +153,18 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
       data-cf-ui="true"
       className="fixed inset-0 z-50 lg:hidden flex"
     >
-      {/* Dimmed backdrop */}
       <div
         className="fixed inset-0 bg-[var(--cf-bg-overlay)] backdrop-blur-[2px] cf-backdrop-enter"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Logical inline-start slide-over panel */}
       <div
         ref={drawerRef}
-        className="relative z-10 flex h-full w-[296px] max-w-[86vw] flex-col justify-between bg-[var(--cf-bg-sidebar)] border-e border-[var(--cf-border-subtle)] shadow-[var(--cf-shadow-lg)] cf-drawer-enter pb-[env(safe-area-inset-bottom)]"
+        className="relative z-10 flex h-full w-[304px] max-w-[88vw] flex-col justify-between bg-[var(--cf-bg-sidebar)] border-e border-[var(--cf-border-subtle)] shadow-[var(--cf-shadow-lg)] cf-drawer-enter pb-[env(safe-area-inset-bottom)]"
       >
         {/* Drawer Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-[var(--cf-border-subtle)]">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--cf-border-subtle)]">
           <button
             type="button"
             onClick={() => handleSelect('dashboard')}
@@ -165,125 +194,183 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label={isRtl ? 'إغلاق قائمة التنقل' : 'Close navigation menu'}
+            aria-label={dict.nav.closeMenu}
             className="inline-flex items-center justify-center rounded-[var(--cf-radius-md)] min-h-[44px] min-w-[44px] text-[var(--cf-text-muted)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
           >
             <X className="h-5 w-5" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Scrollable 15-destination grouped navigation */}
-        <nav
-          aria-label={isRtl ? 'أقسام مساحة العمل' : 'Mobile Workspace Navigation'}
-          className="flex-1 overflow-y-auto px-3 py-3 space-y-5"
-        >
-          {NAVIGATION_GROUPS.map((group) => (
-            <div key={group.id} className="space-y-1">
-              <div className="px-3 pb-1 text-[11px] font-medium text-[var(--cf-text-muted)]">
-                {isRtl ? group.titleAr : group.title}
-              </div>
-              {group.items.map((item) => (
-                <NavItem
-                  key={item.id}
-                  label={isRtl ? item.labelAr : item.label}
-                  icon={item.icon}
-                  active={activePage === item.id}
-                  collapsed={false}
-                  badgeCount={getBadgeCount(item.badgeKey)}
-                  onClick={() => handleSelect(item.id)}
-                  className="min-h-[44px] py-2.5"
-                />
-              ))}
-            </div>
-          ))}
-        </nav>
-
-        {/* Drawer Footer: Account Session + Creator Profile */}
-        <div className="border-t border-[var(--cf-border-subtle)] p-3 space-y-2.5 bg-[var(--cf-bg-sidebar)]">
-          <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] px-3 py-2.5 text-xs space-y-2">
+        {/* Scrollable Content: Account Summary + Quick Language/Theme + 8-Stage Strip + Grouped Tools */}
+        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+          {/* Quick Account & Session Card */}
+          <div className="rounded-[var(--cf-radius-lg)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => handleSelect('settings')}
+                className="flex items-center gap-2.5 min-w-0 text-start cursor-pointer"
+              >
+                <Avatar
+                  name={userProfile.displayName}
+                  src={userProfile.avatarPreviewUrl}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-[var(--cf-text-primary)]">
+                    {userProfile.displayName}
+                  </div>
+                  <div className="truncate text-[11px] text-[var(--cf-text-muted)]">
+                    {authUser ? authUser.email : dict.common.guestMode}
+                  </div>
+                </div>
+              </button>
               {authUser ? (
-                <span className="inline-flex items-center gap-1.5 text-[var(--cf-success-text)] font-medium truncate">
-                  <ShieldCheck
-                    className="h-3.5 w-3.5 shrink-0"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{authUser.email || 'Signed In'}</span>
-                </span>
+                <ShieldCheck
+                  className="h-4 w-4 text-[var(--cf-success)] shrink-0"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
               ) : (
-                <span className="text-[var(--cf-text-secondary)] font-medium truncate">
-                  {isRtl ? 'وضع الضيف · تخزين محلي' : 'Guest Mode · Local Storage'}
-                </span>
+                <UserRound
+                  className="h-4 w-4 text-[var(--cf-text-muted)] shrink-0"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--cf-border-subtle)]">
-              {authUser ? (
-                <>
-                  {onOpenAuthModal && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenAuthModal();
-                      }}
-                      className="text-xs font-medium text-[var(--cf-primary-text)] hover:underline min-h-[36px] inline-flex items-center cursor-pointer"
-                    >
-                      {isRtl ? 'معلومات الجلسة' : 'Session Info'}
-                    </button>
+            <div className="flex items-center gap-2 pt-2 border-t border-[var(--cf-border-subtle)]">
+              {onChangeLocale && (
+                <button
+                  type="button"
+                  onClick={() => onChangeLocale(locale === 'ar-SA' ? 'en-US' : 'ar-SA')}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-md)] border border-[var(--cf-border-default)] bg-[var(--cf-bg-elevated)] px-2.5 min-h-[38px] text-xs font-semibold text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-card)] cursor-pointer"
+                >
+                  <Globe className="h-3.5 w-3.5 text-[var(--cf-primary)] shrink-0" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+                  <span>{locale === 'ar-SA' ? 'English' : 'العربية'}</span>
+                </button>
+              )}
+
+              {onToggleTheme && (
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-md)] border border-[var(--cf-border-default)] bg-[var(--cf-bg-elevated)] px-2.5 min-h-[38px] text-xs font-semibold text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-card)] cursor-pointer"
+                >
+                  {effectiveTheme === 'dark' ? (
+                    <Sun className="h-3.5 w-3.5 text-[var(--cf-accent)] shrink-0" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5 text-[var(--cf-primary)] shrink-0" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
                   )}
-                  {onSignOut && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        void onSignOut();
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--cf-danger-text)] hover:underline min-h-[36px] cursor-pointer"
-                    >
-                      <LogOut className="h-3.5 w-3.5" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                      <span>{isRtl ? 'تسجيل الخروج' : 'Sign Out'}</span>
-                    </button>
-                  )}
-                </>
-              ) : (
-                onOpenAuthModal && (
+                  <span>
+                    {effectiveTheme === 'dark'
+                      ? dict.common.lightMode
+                      : dict.common.darkMode}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {onOpenAuthModal && (
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenAuthModal();
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cf-primary-text)] hover:underline min-h-[36px] cursor-pointer"
+                >
+                  <LogIn className="h-3.5 w-3.5" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+                  <span>
+                    {authUser
+                      ? isRtl
+                        ? 'إدارة الجلسة السحابية'
+                        : 'Manage Cloud Session'
+                      : `${dict.common.signIn} / ${dict.common.createAccount}`}
+                  </span>
+                </button>
+                {authUser && onSignOut && (
                   <button
                     type="button"
                     onClick={() => {
                       onClose();
-                      onOpenAuthModal();
+                      void onSignOut();
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cf-primary-text)] hover:underline min-h-[36px] cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--cf-danger-text)] hover:underline min-h-[36px] cursor-pointer"
                   >
-                    <LogIn className="h-3.5 w-3.5" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                    <span>{isRtl ? 'تسجيل الدخول / إنشاء حساب' : 'Sign In / Create Account'}</span>
+                    <LogOut className="h-3.5 w-3.5" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+                    <span>{dict.common.signOut}</span>
                   </button>
-                )
-              )}
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 8-Stage Creative Pipeline Quick Strip */}
+          <div className="space-y-2">
+            <div className="px-1 text-[11px] font-semibold text-[var(--cf-text-muted)]">
+              {dict.nav.pipelineTitle}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {WORKFLOW_STAGES.map((stage, idx) => {
+                const targetPage = STAGE_TO_PAGE[stage];
+                const isStageCurrent = activeStage === stage || activePage === targetPage;
+                return (
+                  <button
+                    key={stage}
+                    type="button"
+                    onClick={() => {
+                      if (onNavigateStage) {
+                        onNavigateStage(stage);
+                      } else {
+                        handleSelect(targetPage);
+                      }
+                      onClose();
+                    }}
+                    className={`flex items-center gap-1.5 rounded-[var(--cf-radius-md)] border px-2.5 py-2 text-start text-xs font-medium min-h-[40px] transition-colors cursor-pointer ${
+                      isStageCurrent
+                        ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)] font-semibold'
+                        : 'bg-[var(--cf-bg-surface)] border-[var(--cf-border-subtle)] text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)]'
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] opacity-65 shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <span className="truncate">{i18n.getStageLabel(stage, true)}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleSelect('settings')}
-            className="w-full flex items-center gap-2.5 p-2 min-h-[48px] rounded-[var(--cf-radius-md)] text-start hover:bg-[var(--cf-bg-surface)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
+          {/* Full 15-Destination Grouped Navigation */}
+          <nav
+            aria-label={isRtl ? 'أقسام مساحة العمل' : 'Mobile Workspace Navigation'}
+            className="space-y-4"
           >
-            <Avatar
-              name={userProfile.displayName}
-              src={userProfile.avatarPreviewUrl}
-              size="sm"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-semibold text-[var(--cf-text-primary)]">
-                {userProfile.displayName}
+            {NAVIGATION_GROUPS.map((group) => (
+              <div key={group.id} className="space-y-1">
+                <div className="px-2 pb-1 text-[11px] font-semibold text-[var(--cf-text-muted)]">
+                  {isRtl ? group.titleAr : group.title}
+                </div>
+                {group.items.map((item) => (
+                  <NavItem
+                    key={item.id}
+                    label={isRtl ? item.labelAr : item.label}
+                    icon={item.icon}
+                    active={activePage === item.id}
+                    collapsed={false}
+                    badgeCount={getBadgeCount(item.badgeKey)}
+                    stageNumber={item.stageNumber}
+                    onClick={() => handleSelect(item.id)}
+                    className="min-h-[44px] py-2.5"
+                  />
+                ))}
               </div>
-              <div className="truncate text-[11px] text-[var(--cf-text-muted)]">
-                {userProfile.handle}
-              </div>
-            </div>
-          </button>
+            ))}
+          </nav>
         </div>
       </div>
     </div>

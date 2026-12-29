@@ -1,14 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Activity,
-  AlertCircle,
   ArrowRight,
-  BarChart3,
+  Bot,
   CalendarDays,
   CalendarRange,
   Check,
   CheckCircle2,
-  CheckSquare,
   CircleDot,
   Clapperboard,
   Clock,
@@ -18,7 +15,6 @@ import {
   FolderKanban,
   HardDrive,
   Image as ImageIcon,
-  Layers,
   Lightbulb,
   Palette,
   Pin,
@@ -36,23 +32,17 @@ import {
   PlannerItem,
   Project,
   PublishingHistoryRecord,
-  ViewStateMode,
   WorkflowStage,
 } from '../types/creatorflow';
 import type { AppwriteAuthUser } from '../lib/appwriteClient';
-import {
-  DemoDataBanner,
-  EmptyState,
-  ErrorState,
-  LoadingSkeleton,
-} from '../components/ui/StateViews';
+import { useI18n } from '../i18n';
+import { EmptyState } from '../components/ui/StateViews';
 import {
   KpiTile,
   MetadataRow,
   SectionPanel,
 } from '../components/ui/WorkspacePrimitives';
 import {
-  PriorityBadge,
   ProgressBar,
   StatusBadge,
   type PriorityLevel,
@@ -66,7 +56,6 @@ import {
 } from '../styles/designTokens';
 import {
   computeProjectCompletion,
-  deriveWorkspaceActivity,
   evaluateProjectWorkflow,
   getProjectAssociations,
   getTodayIsoDate,
@@ -107,25 +96,6 @@ interface UnifiedUpcomingItem {
   targetPage: PageId;
 }
 
-function getContextualGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
-function formatReadableDate(isoDate: string): string {
-  const parts = isoDate.split('-').map(Number);
-  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return isoDate;
-  const date = new Date(parts[0], parts[1] - 1, parts[2]);
-  return date.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
 function getProjectStatusTone(status: Project['status']): SemanticTone {
   switch (status) {
     case 'Published':
@@ -136,19 +106,6 @@ function getProjectStatusTone(status: Project['status']): SemanticTone {
       return 'info';
     default:
       return 'neutral';
-  }
-}
-
-function mapTaskPriority(priority: CreatorTask['priority']): PriorityLevel {
-  switch (priority) {
-    case 'Urgent':
-      return 'urgent';
-    case 'High':
-      return 'high';
-    case 'Low':
-      return 'low';
-    default:
-      return 'medium';
   }
 }
 
@@ -167,33 +124,25 @@ function mapTaskStatusTone(status: CreatorTask['status']): SemanticTone {
   }
 }
 
-function mapPlannerStatusTone(status: PlannerItem['status']): SemanticTone {
-  return getProjectStatusTone(status);
-}
-
 const ProjectCardThumbnail: React.FC<{
   project: Project;
   coverUrl?: string | null;
 }> = ({ project, coverUrl }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const showImage = Boolean(coverUrl && !imgFailed);
+  if (!coverUrl || imgFailed) return null;
 
-  if (showImage) {
-    return (
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] mb-3">
-        <img
-          src={coverUrl || undefined}
-          alt={`${project.title} thumbnail`}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-        />
-      </div>
-    );
-  }
-
-  return null;
+  return (
+    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] mb-3">
+      <img
+        src={coverUrl}
+        alt={project.title}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+      />
+    </div>
+  );
 };
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
@@ -205,48 +154,56 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   plannerItems,
   mediaAssets,
   analyticsSnapshots = [],
-  publishingHistory = [],
   creatorTasks = [],
-  creatorCampaigns = [],
   authUser,
   onNavigate,
   onSelectActiveProject,
   onInspectProject,
   onStartNewProject,
   onOpenAuthModal,
-  onResetSampleData,
 }) => {
-  const [viewState, setViewState] = useState<ViewStateMode>('populated');
+  const {
+    isRtl,
+    dict,
+    formatDate,
+    formatNumber,
+    getGreeting,
+    getStageLabel,
+    getStatusLabel,
+  } = useI18n();
 
   const todayIso = useMemo(() => getTodayIsoDate(), []);
-  const readableDate = useMemo(() => formatReadableDate(todayIso), [todayIso]);
-  const greeting = useMemo(() => getContextualGreeting(), []);
-  const firstName = creatorName.trim().split(/\s+/)[0] || 'Creator';
+  const readableDate = useMemo(() => formatDate(todayIso), [formatDate, todayIso]);
+  const greeting = getGreeting();
+  const firstName =
+    creatorName.trim().split(/\s+/)[0] || (isRtl ? 'مبدع' : 'Creator');
 
   const evalCtx = useMemo(
     () => ({ ideas, plannerItems, mediaAssets }),
     [ideas, plannerItems, mediaAssets]
   );
 
-  // Derived strictly from real workspace state (zero fabricated metrics)
   const activeProjects = useMemo(
     () => projects.filter((p) => !p.isArchived),
     [projects]
   );
 
-  const archivedCount = projects.length - activeProjects.length;
-
-  const publishedProjectsCount = useMemo(
-    () => activeProjects.filter((p) => p.status === 'Published').length,
+  const publishedOrReadyCount = useMemo(
+    () =>
+      activeProjects.filter(
+        (p) => p.status === 'Published' || p.status === 'Ready to Publish'
+      ).length,
     [activeProjects]
   );
 
-  const readyToPublishCount = useMemo(
-    () => activeProjects.filter((p) => p.status === 'Ready to Publish').length,
-    [activeProjects]
+  const totalRecordedViews = useMemo(
+    () =>
+      analyticsSnapshots.reduce(
+        (sum, snap) => sum + (Number(snap.metrics?.views) || 0),
+        0
+      ),
+    [analyticsSnapshots]
   );
-
-  const completedOrPublishedCount = publishedProjectsCount + readyToPublishCount;
 
   const spotlightProject = useMemo(() => {
     if (activeProject && !activeProject.isArchived) return activeProject;
@@ -270,6 +227,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     [spotlightProject, evalCtx]
   );
 
+  // Recommend the earliest unfinished stage on the active project, or its current stage
+  const recommendedStageEval = useMemo(() => {
+    if (spotlightStages.length === 0) return null;
+    const currentEval = spotlightStages.find((s) => s.isCurrent);
+    if (currentEval && currentEval.readiness !== 'complete') return currentEval;
+    return (
+      spotlightStages.find((s) => s.readiness !== 'complete') ||
+      currentEval ||
+      spotlightStages[0]
+    );
+  }, [spotlightStages]);
+
   const sortedRecentProjects = useMemo(() => {
     return [...activeProjects]
       .sort((a, b) => {
@@ -278,7 +247,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         }
         return (b.updatedAt || '').localeCompare(a.updatedAt || '');
       })
-      .slice(0, 6);
+      .slice(0, 4);
   }, [activeProjects]);
 
   const upcomingPlannerItems = useMemo(() => {
@@ -292,25 +261,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     [creatorTasks]
   );
 
-  const overdueTasks = useMemo(
-    () => openTasks.filter((t) => Boolean(t.dueDate && t.dueDate < todayIso)),
-    [openTasks, todayIso]
-  );
-
-  const dueTodayTasks = useMemo(
-    () => openTasks.filter((t) => t.dueDate === todayIso),
-    [openTasks, todayIso]
-  );
-
-  const activeCampaignsCount = useMemo(
-    () =>
-      creatorCampaigns.filter(
-        (c) => c.status === 'Active' || c.status === 'Planning'
-      ).length,
-    [creatorCampaigns]
-  );
-
-  // Unified Upcoming Work list combining actual open tasks and actual planner items without duplicating records
   const unifiedUpcomingWork = useMemo<UnifiedUpcomingItem[]>(() => {
     const plannerEntries: UnifiedUpcomingItem[] = upcomingPlannerItems.map(
       (item) => ({
@@ -320,8 +270,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         date: item.plannedDate,
         isOverdue: Boolean(item.plannedDate && item.plannedDate < todayIso),
         isToday: item.plannedDate === todayIso,
-        statusLabel: item.status,
-        statusTone: mapPlannerStatusTone(item.status),
+        statusLabel: getStatusLabel(item.status),
+        statusTone: getProjectStatusTone(item.status),
         meta: `${item.platform} · ${item.contentFormat}`,
         targetPage: 'planner',
       })
@@ -338,1017 +288,665 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         isToday: t.dueDate === todayIso,
         statusLabel: t.status,
         statusTone: mapTaskStatusTone(t.status),
-        priority: mapTaskPriority(t.priority),
-        meta: `${t.category}${t.recurrence?.enabled ? ' · Recurring' : ''}`,
+        meta: t.category,
         targetPage: 'productivity',
       }));
 
     return [...taskEntries, ...plannerEntries]
       .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(0, 7);
-  }, [upcomingPlannerItems, openTasks, todayIso]);
+      .slice(0, 5);
+  }, [upcomingPlannerItems, openTasks, todayIso, getStatusLabel]);
 
-  const recentActivity = useMemo(
-    () =>
-      deriveWorkspaceActivity({
-        projects,
-        ideas,
-        plannerItems,
-        mediaAssets,
-        limit: 6,
-      }),
-    [projects, ideas, plannerItems, mediaAssets]
-  );
-
-  // Honest, data-derived workflow stage concentration (for real operational insight only)
-  const stageConcentration = useMemo(() => {
-    if (activeProjects.length === 0) return null;
-    const counts = new Map<WorkflowStage, number>();
-    for (const p of activeProjects) {
-      counts.set(p.workflowStage, (counts.get(p.workflowStage) || 0) + 1);
-    }
-    let topStage: WorkflowStage | null = null;
-    let topCount = 0;
-    counts.forEach((count, stage) => {
-      if (count > topCount) {
-        topStage = stage;
-        topCount = count;
-      }
-    });
-    return topStage ? { stage: topStage as WorkflowStage, count: topCount } : null;
-  }, [activeProjects]);
-
-  const hasSampleRecords = useMemo(
-    () =>
-      projects.some((p) => p.isSampleData) ||
-      ideas.some((i) => i.isSampleData) ||
-      plannerItems.some((pl) => pl.isSampleData),
-    [projects, ideas, plannerItems]
-  );
-
-  const quickActions: {
-    id: string;
+  const creativeTools: {
+    id: PageId;
     title: string;
-    detail: string;
+    desc: string;
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-    onClick: () => void;
-    tone: SemanticTone;
   }[] = [
     {
-      id: 'create-project',
-      title: 'Create Project',
-      detail: 'Start a new production workspace',
-      icon: Plus,
-      onClick: onStartNewProject,
-      tone: 'primary',
-    },
-    {
-      id: 'generate-idea',
-      title: 'Generate Idea',
-      detail: `${ideas.length} saved in Idea Lab`,
+      id: 'idea-lab',
+      title: dict.nav.pages['idea-lab'].title,
+      desc: dict.dashboard.quickTools.ideaLabDesc,
       icon: Lightbulb,
-      onClick: () => onNavigate('idea-lab'),
-      tone: 'warning',
     },
     {
-      id: 'write-script',
-      title: 'Write Script',
-      detail: 'Draft hooks, scenes & narration',
+      id: 'script-studio',
+      title: dict.nav.pages['script-studio'].title,
+      desc: dict.dashboard.quickTools.scriptStudioDesc,
       icon: FileText,
-      onClick: () => onNavigate('script-studio'),
-      tone: 'info',
     },
     {
-      id: 'create-video',
-      title: 'Create Video',
-      detail: 'Timeline, storyboard & voice',
+      id: 'video-studio',
+      title: dict.nav.pages['video-studio'].title,
+      desc: dict.dashboard.quickTools.videoStudioDesc,
       icon: Clapperboard,
-      onClick: () => onNavigate('video-studio'),
-      tone: 'primary',
     },
     {
-      id: 'design-content',
-      title: 'Design Content',
-      detail: 'Thumbnails & visual kits',
+      id: 'design-studio',
+      title: dict.nav.pages['design-studio'].title,
+      desc: dict.dashboard.quickTools.designStudioDesc,
       icon: Palette,
-      onClick: () => onNavigate('design-studio'),
-      tone: 'success',
     },
     {
-      id: 'open-calendar',
-      title: 'Open Content Calendar',
-      detail: `${upcomingPlannerItems.length} scheduled slot${upcomingPlannerItems.length === 1 ? '' : 's'}`,
-      icon: CalendarDays,
-      onClick: () => onNavigate('calendar'),
-      tone: 'neutral',
+      id: 'media-library',
+      title: dict.nav.pages['media-library'].title,
+      desc: dict.dashboard.quickTools.mediaLibraryDesc,
+      icon: ImageIcon,
+    },
+    {
+      id: 'ai-assistant',
+      title: dict.nav.pages['ai-assistant'].title,
+      desc: dict.dashboard.quickTools.aiAssistantDesc,
+      icon: Bot,
     },
   ];
 
-  // Dynamic workspace summary line built strictly from real workspace records
-  const workspaceSummaryLine = useMemo(() => {
-    const segments: string[] = [];
-    if (activeProjects.length > 0) {
-      segments.push(
-        `${activeProjects.length} active project${activeProjects.length === 1 ? '' : 's'}`
-      );
+  const handleResumeRecommended = () => {
+    if (!spotlightProject) {
+      onStartNewProject();
+      return;
     }
-    if (openTasks.length > 0) {
-      segments.push(
-        `${openTasks.length} open task${openTasks.length === 1 ? '' : 's'}${
-          overdueTasks.length > 0 ? ` (${overdueTasks.length} overdue)` : ''
-        }`
-      );
-    }
-    if (upcomingPlannerItems.length > 0) {
-      segments.push(
-        `${upcomingPlannerItems.length} scheduled post${upcomingPlannerItems.length === 1 ? '' : 's'}`
-      );
-    }
-    if (segments.length === 0) {
-      return 'Your studio is ready. Create your first project or capture an idea to start your production pipeline.';
-    }
-    return `You currently have ${segments.join(', ')} in motion.`;
-  }, [activeProjects.length, openTasks.length, overdueTasks.length, upcomingPlannerItems.length]);
-
-  const hasOperationalInsights =
-    activeProjects.length > 0 ||
-    openTasks.length > 0 ||
-    upcomingPlannerItems.length > 0 ||
-    analyticsSnapshots.length > 0 ||
-    publishingHistory.length > 0;
+    const targetStage: WorkflowStage =
+      recommendedStageEval?.stage ?? spotlightProject.workflowStage;
+    onSelectActiveProject(spotlightProject.id, false);
+    onNavigate(STAGE_TO_PAGE[targetStage]);
+  };
 
   return (
-    <div data-cf-ui="true" className="space-y-4 sm:space-y-6">
-      {viewState === 'loading' && <LoadingSkeleton rows={4} />}
-
-      {viewState === 'error' && (
-        <ErrorState
-          title="Unable to load workspace command center"
-          message="We could not read your current studio state. Try reloading your workspace snapshot."
-          onRetry={() => setViewState('populated')}
-        />
-      )}
-
-      {viewState === 'empty' && (
-        <EmptyState
-          title="Your creator studio is ready"
-          description="Create your first video, podcast, or short-form project to unlock the 8-stage workflow tracker, upcoming schedule, and productivity insights."
-          actionLabel="Create First Project"
-          onAction={() => {
-            setViewState('populated');
-            onStartNewProject();
-          }}
-        />
-      )}
-
-      {viewState === 'populated' && (
-        <>
-          {/* A. WELCOME SECTION — Restrained Premium Command Header */}
-          <section
-            aria-label="Workspace Welcome"
-            className={`${SURFACE_TOKENS.card} p-4 sm:p-6 lg:p-7`}
-          >
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
-              <div className="min-w-0 space-y-1.5 sm:space-y-2">
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--cf-text-muted)]">
-                  <span className="font-medium text-[var(--cf-text-secondary)]">
-                    {readableDate}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{creatorRole}</span>
-                  <span aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    onClick={onOpenAuthModal}
-                    className="inline-flex items-center gap-1.5 font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-primary-text)] transition-colors cursor-pointer"
-                  >
-                    {authUser ? (
-                      <>
-                        <Cloud
-                          className="h-3.5 w-3.5 text-[var(--cf-success)]"
-                          strokeWidth={ICON_STROKE_WIDTH}
-                          aria-hidden="true"
-                        />
-                        <span>Cloud synced</span>
-                      </>
-                    ) : (
-                      <>
-                        <HardDrive
-                          className="h-3.5 w-3.5 text-[var(--cf-text-muted)]"
-                          strokeWidth={ICON_STROKE_WIDTH}
-                          aria-hidden="true"
-                        />
-                        <span>Guest Mode · Sign in to sync</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <h1 className="cf-text-page-title">
-                  {greeting}, {firstName}
-                </h1>
-
-                <p className="text-sm text-[var(--cf-text-secondary)] leading-relaxed max-w-2xl">
-                  {workspaceSummaryLine}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={onStartNewProject}
-                  className={STUDIO_TOKENS.btnPrimary}
-                >
-                  <Plus
-                    className="h-4 w-4 shrink-0"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                    aria-hidden="true"
-                  />
-                  <span>Create Project</span>
-                </button>
-
-                {spotlightProject && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSelectActiveProject(spotlightProject.id, true)
-                    }
-                    className={STUDIO_TOKENS.btnSecondary}
-                  >
-                    <span>Continue {spotlightProject.workflowStage}</span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 shrink-0 rtl:rotate-180"
+    <div data-cf-ui="true" className="space-y-5 sm:space-y-6">
+      {/* A. PERSONALIZED GREETING & SINGLE RECOMMENDED NEXT STEP HERO */}
+      <section
+        aria-label="Workspace Welcome"
+        className={`${SURFACE_TOKENS.cardElevated} p-4 sm:p-6 lg:p-7 space-y-5`}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--cf-text-muted)]">
+              <span className="font-medium text-[var(--cf-text-secondary)]">
+                {readableDate}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{creatorRole}</span>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={onOpenAuthModal}
+                className="inline-flex items-center gap-1.5 font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-primary-text)] transition-colors cursor-pointer"
+              >
+                {authUser ? (
+                  <>
+                    <Cloud
+                      className="h-3.5 w-3.5 text-[var(--cf-success)]"
                       strokeWidth={ICON_STROKE_WIDTH}
                       aria-hidden="true"
                     />
-                  </button>
+                    <span>{dict.common.cloudSynced}</span>
+                  </>
+                ) : (
+                  <>
+                    <HardDrive
+                      className="h-3.5 w-3.5 text-[var(--cf-text-muted)]"
+                      strokeWidth={ICON_STROKE_WIDTH}
+                      aria-hidden="true"
+                    />
+                    <span>{dict.dashboard.syncPrompt}</span>
+                  </>
                 )}
+              </button>
+            </div>
+
+            <h1 className="cf-text-page-title">
+              {greeting}، {firstName}
+            </h1>
+
+            <p className="text-sm text-[var(--cf-text-secondary)] leading-relaxed max-w-2xl">
+              {authUser
+                ? dict.dashboard.heroSublineCloud
+                : dict.dashboard.heroSublineGuest}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onStartNewProject}
+              className={`${STUDIO_TOKENS.btnSecondary} min-h-[42px]`}
+            >
+              <Plus
+                className="h-4 w-4 shrink-0"
+                strokeWidth={ICON_STROKE_WIDTH}
+                aria-hidden="true"
+              />
+              <span>{dict.common.newProject}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResumeRecommended}
+              className={`${STUDIO_TOKENS.btnPrimary} min-h-[42px]`}
+            >
+              <Sparkles
+                className="h-4 w-4 shrink-0"
+                strokeWidth={ICON_STROKE_WIDTH}
+                aria-hidden="true"
+              />
+              <span>
+                {spotlightProject && recommendedStageEval
+                  ? `${dict.dashboard.nextActionResumeLabel} ${getStageLabel(recommendedStageEval.stage, true)}`
+                  : dict.common.newProject}
+              </span>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 rtl:rotate-180"
+                strokeWidth={ICON_STROKE_WIDTH}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* Highlighted Recommended Next Step Card */}
+        {spotlightProject && recommendedStageEval ? (
+          <div className="rounded-[var(--cf-radius-md)] border border-[var(--cf-primary-border)] bg-[var(--cf-primary-soft)] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="text-[11px] font-semibold text-[var(--cf-primary-text)]">
+                {dict.dashboard.nextActionEyebrow} · {spotlightProject.title}
+              </div>
+              <div className="text-sm font-semibold text-[var(--cf-text-primary)]">
+                {getStageLabel(recommendedStageEval.stage)} —{' '}
+                <span className="font-normal text-[var(--cf-text-secondary)]">
+                  {dict.stages[recommendedStageEval.stage].description}
+                </span>
               </div>
             </div>
-          </section>
-
-          {/* B. WORKSPACE OVERVIEW — Honest Data-Backed KPI Strip */}
-          <section aria-label="Workspace Overview">
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
-              <KpiTile
-                label="Total Projects"
-                value={projects.length}
-                caption={
-                  archivedCount > 0 ? `${archivedCount} archived` : 'All active'
-                }
-                tone="muted"
-                icon={
-                  <FolderKanban
-                    className="h-4 w-4"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                  />
-                }
-              />
-              <KpiTile
-                label="Active Projects"
-                value={activeProjects.length}
-                caption={
-                  spotlightProject
-                    ? `Focus: ${spotlightProject.workflowStage}`
-                    : 'None yet'
-                }
-                tone="progress"
-                icon={
-                  <Layers
-                    className="h-4 w-4"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                  />
-                }
-              />
-              <KpiTile
-                label="Completed / Ready"
-                value={completedOrPublishedCount}
-                caption={`${publishedProjectsCount} published · ${readyToPublishCount} ready`}
-                tone={completedOrPublishedCount > 0 ? 'nominal' : 'muted'}
-                icon={
-                  <CheckCircle2
-                    className="h-4 w-4"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                  />
-                }
-              />
-              <KpiTile
-                label="Planned Content"
-                value={upcomingPlannerItems.length}
-                caption={
-                  upcomingPlannerItems[0]
-                    ? `Next: ${upcomingPlannerItems[0].plannedDate}`
-                    : 'Schedule open'
-                }
-                tone={upcomingPlannerItems.length > 0 ? 'active' : 'muted'}
-                icon={
-                  <CalendarRange
-                    className="h-4 w-4"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                  />
-                }
-              />
-              <KpiTile
-                label="Pending Tasks"
-                value={openTasks.length}
-                caption={
-                  overdueTasks.length > 0
-                    ? `${overdueTasks.length} overdue`
-                    : dueTodayTasks.length > 0
-                    ? `${dueTodayTasks.length} due today`
-                    : openTasks.length > 0
-                    ? 'On schedule'
-                    : 'All caught up'
-                }
-                tone={
-                  overdueTasks.length > 0
-                    ? 'danger'
-                    : dueTodayTasks.length > 0
-                    ? 'warning'
-                    : 'nominal'
-                }
-                icon={
-                  <CheckSquare
-                    className="h-4 w-4"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                  />
-                }
-                className="col-span-2 sm:col-span-1"
-              />
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="text-xs font-mono tabular-nums font-semibold text-[var(--cf-primary-text)]">
+                {formatNumber(spotlightCompletionPct)}%
+              </span>
+              <button
+                type="button"
+                onClick={handleResumeRecommended}
+                className={`${STUDIO_TOKENS.btnSecondary} min-h-[38px] px-3.5`}
+              >
+                <span>{dict.common.resume}</span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 rtl:rotate-180"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
-          </section>
+          </div>
+        ) : (
+          <div className="rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-[var(--cf-text-primary)]">
+                {dict.dashboard.nextActionNoProjectTitle}
+              </div>
+              <p className="text-xs text-[var(--cf-text-muted)]">
+                {dict.dashboard.nextActionNoProjectDesc}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onStartNewProject}
+              className={`${STUDIO_TOKENS.btnPrimary} shrink-0`}
+            >
+              <Plus className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+              <span>{dict.common.newProject}</span>
+            </button>
+          </div>
+        )}
+      </section>
 
-          {/* F. QUICK ACTIONS — 6 Primary Creator Shortcuts */}
-          <section aria-label="Quick Actions">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-              {quickActions.map((action) => {
-                const Icon = action.icon;
+      {/* B. 4 MEANINGFUL WORKSPACE KPIS */}
+      <section aria-label={isRtl ? 'ملخص الأداء' : 'Workspace Metrics'}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <KpiTile
+            label={dict.dashboard.kpiActiveProjects}
+            value={formatNumber(activeProjects.length)}
+            caption={
+              spotlightProject
+                ? getStageLabel(spotlightProject.workflowStage, true)
+                : dict.dashboard.kpiActiveProjectsSub
+            }
+            tone="progress"
+            icon={<FolderKanban className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
+          />
+          <KpiTile
+            label={dict.dashboard.kpiScheduledWeek}
+            value={formatNumber(upcomingPlannerItems.length)}
+            caption={
+              upcomingPlannerItems[0]
+                ? formatDate(upcomingPlannerItems[0].plannedDate, {
+                    month: 'short',
+                    day: 'numeric',
+                  })
+                : dict.dashboard.kpiScheduledWeekSub
+            }
+            tone={upcomingPlannerItems.length > 0 ? 'active' : 'muted'}
+            icon={<CalendarRange className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
+          />
+          <KpiTile
+            label={dict.dashboard.kpiReadyPublish}
+            value={formatNumber(publishedOrReadyCount)}
+            caption={dict.dashboard.kpiReadyPublishSub}
+            tone={publishedOrReadyCount > 0 ? 'nominal' : 'muted'}
+            icon={<Send className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
+          />
+          <KpiTile
+            label={dict.dashboard.kpiRecordedViews}
+            value={
+              analyticsSnapshots.length > 0
+                ? formatNumber(totalRecordedViews)
+                : '—'
+            }
+            caption={
+              analyticsSnapshots.length > 0
+                ? dict.dashboard.kpiRecordedViewsSub
+                : dict.dashboard.kpiNoViewsYet
+            }
+            tone={analyticsSnapshots.length > 0 ? 'nominal' : 'muted'}
+            icon={<CheckCircle2 className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
+          />
+        </div>
+      </section>
+
+      {/* C. 8-STAGE INTERACTIVE CREATIVE JOURNEY FOR ACTIVE PROJECT */}
+      <SectionPanel
+        title={dict.dashboard.journeyTitle}
+        subtitle={
+          spotlightProject
+            ? `${spotlightProject.title} — ${dict.dashboard.journeySubtitle}`
+            : dict.dashboard.nextActionNoProjectDesc
+        }
+        headerAction={
+          spotlightProject ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge
+                label={`${formatNumber(spotlightCompletedCount)}/8 ${dict.workflowBar.verifiedStages}`}
+                tone={spotlightCompletedCount === 8 ? 'success' : 'primary'}
+              />
+              <button
+                type="button"
+                onClick={() => onInspectProject(spotlightProject.id)}
+                className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
+              >
+                <Eye
+                  className="h-3.5 w-3.5"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
+                <span>{isRtl ? 'التفاصيل' : 'Details'}</span>
+              </button>
+            </div>
+          ) : undefined
+        }
+      >
+        {spotlightProject ? (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-semibold text-[var(--cf-text-primary)] truncate">
+                    {spotlightProject.title}
+                  </h2>
+                  <StatusBadge
+                    label={getStatusLabel(spotlightProject.status)}
+                    tone={getProjectStatusTone(spotlightProject.status)}
+                  />
+                </div>
+                <MetadataRow
+                  highlightFirst
+                  items={[
+                    spotlightProject.primaryPlatform,
+                    spotlightProject.projectType,
+                    spotlightProject.aspectRatio,
+                  ]}
+                />
+              </div>
+              <div className="w-full sm:w-44 shrink-0">
+                <ProgressBar
+                  value={spotlightCompletionPct}
+                  label={isRtl ? 'تقدم المشروع' : 'Verified progress'}
+                  showValue
+                  size="sm"
+                  tone={spotlightCompletionPct === 100 ? 'success' : 'primary'}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
+              {spotlightStages.map((ev, idx) => {
+                const isComplete = ev.readiness === 'complete';
+                const isCurrent = ev.isCurrent;
+                const isInProgress = ev.readiness === 'in-progress';
+                const stageTitle = getStageLabel(ev.stage, true);
+                const stateLabel = isComplete
+                  ? dict.dashboard.stageDone
+                  : isCurrent || isInProgress
+                  ? dict.dashboard.stageCurrent
+                  : dict.dashboard.stageUpcoming;
+
                 return (
                   <button
-                    key={action.id}
+                    key={ev.stage}
                     type="button"
-                    onClick={action.onClick}
-                    className={`${SURFACE_TOKENS.cardInteractive} p-3.5 text-start flex flex-col justify-between gap-2.5 min-h-[88px] cursor-pointer group focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]`}
+                    onClick={() => {
+                      onSelectActiveProject(spotlightProject.id, false);
+                      onNavigate(STAGE_TO_PAGE[ev.stage]);
+                    }}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    title={`${stageTitle}: ${ev.evidence}`}
+                    className={`rounded-[var(--cf-radius-md)] border p-3 text-start transition-colors cursor-pointer flex flex-col justify-between gap-2 min-w-0 min-h-[76px] focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
+                      isCurrent
+                        ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)]'
+                        : isComplete
+                        ? 'bg-[var(--cf-bg-elevated)] border-[var(--cf-success-border)] hover:bg-[var(--cf-bg-surface)]'
+                        : 'bg-[var(--cf-bg-inset)] border-[var(--cf-border-subtle)] hover:bg-[var(--cf-bg-surface)] hover:border-[var(--cf-border-default)]'
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--cf-radius-sm)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] text-[var(--cf-primary)] group-hover:border-[var(--cf-primary-border)] group-hover:bg-[var(--cf-primary-soft)] transition-colors">
-                        <Icon
-                          className="h-4 w-4"
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-[10px] font-medium text-[var(--cf-text-muted)]">
+                        0{idx + 1}
+                      </span>
+                      {isComplete ? (
+                        <Check
+                          className="h-3.5 w-3.5 text-[var(--cf-success)] shrink-0"
                           strokeWidth={ICON_STROKE_WIDTH}
+                          aria-label={dict.dashboard.stageDone}
+                        />
+                      ) : isCurrent ? (
+                        <CircleDot
+                          className="h-3.5 w-3.5 text-[var(--cf-primary)] shrink-0"
+                          strokeWidth={ICON_STROKE_WIDTH}
+                          aria-label={dict.dashboard.stageCurrent}
+                        />
+                      ) : isInProgress ? (
+                        <Clock
+                          className="h-3.5 w-3.5 text-[var(--cf-warning)] shrink-0"
+                          strokeWidth={ICON_STROKE_WIDTH}
+                          aria-label={dict.dashboard.stageCurrent}
+                        />
+                      ) : (
+                        <span
+                          className="h-2 w-2 rounded-full bg-[var(--cf-border-strong)] shrink-0"
                           aria-hidden="true"
                         />
-                      </span>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 text-[var(--cf-text-muted)] opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180"
-                        strokeWidth={ICON_STROKE_WIDTH}
-                        aria-hidden="true"
-                      />
+                      )}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--cf-text-primary)] truncate">
-                        {action.title}
+                      <div
+                        className={`text-xs font-semibold truncate ${
+                          isCurrent
+                            ? 'text-[var(--cf-primary-text)]'
+                            : 'text-[var(--cf-text-primary)]'
+                        }`}
+                      >
+                        {stageTitle}
                       </div>
                       <div className="mt-0.5 text-[11px] text-[var(--cf-text-muted)] truncate">
-                        {action.detail}
+                        {stateLabel}
                       </div>
                     </div>
                   </button>
                 );
               })}
             </div>
-          </section>
+          </div>
+        ) : (
+          <EmptyState
+            title={dict.dashboard.nextActionNoProjectTitle}
+            description={dict.dashboard.nextActionNoProjectDesc}
+            actionLabel={dict.common.newProject}
+            onAction={onStartNewProject}
+          />
+        )}
+      </SectionPanel>
 
-          {/* C. CREATOR WORKFLOW OVERVIEW — 8-Stage Pipeline for Spotlight Project */}
+      {/* D. RECENT PROJECTS + UPCOMING SCHEDULE */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
+        <div className="xl:col-span-7">
           <SectionPanel
-            title="Creator Workflow Overview"
-            subtitle={
-              spotlightProject
-                ? `Active pipeline for "${spotlightProject.title}" — click any stage to jump directly into its studio.`
-                : 'Select or create a project to inspect its 8-stage creative pipeline.'
-            }
+            title={dict.dashboard.recentProjectsTitle}
             headerAction={
-              spotlightProject ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge
-                    label={`${spotlightCompletedCount}/8 stages verified`}
-                    tone={spotlightCompletedCount === 8 ? 'success' : 'primary'}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => onInspectProject(spotlightProject.id)}
-                    className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
-                  >
-                    <Eye
-                      className="h-3.5 w-3.5"
-                      strokeWidth={ICON_STROKE_WIDTH}
-                      aria-hidden="true"
-                    />
-                    <span>Inspect</span>
-                  </button>
-                </div>
-              ) : undefined
+              <button
+                type="button"
+                onClick={() => onNavigate('projects')}
+                className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
+              >
+                <span>{dict.dashboard.recentProjectsAll}</span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 rtl:rotate-180"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
+              </button>
             }
           >
-            {spotlightProject ? (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm sm:text-base font-semibold text-[var(--cf-text-primary)] truncate">
-                        {spotlightProject.title}
-                      </h3>
-                      <StatusBadge
-                        label={spotlightProject.status}
-                        tone={getProjectStatusTone(spotlightProject.status)}
-                      />
-                    </div>
-                    <MetadataRow
-                      highlightFirst
-                      items={[
-                        spotlightProject.primaryPlatform,
-                        spotlightProject.projectType,
-                        spotlightProject.aspectRatio,
-                        `Updated ${spotlightProject.updatedAt}`,
-                      ]}
-                    />
-                  </div>
-                  <div className="w-full sm:w-44 shrink-0">
-                    <ProgressBar
-                      value={spotlightCompletionPct}
-                      label="Verified progress"
-                      showValue
-                      size="sm"
-                      tone={
-                        spotlightCompletionPct === 100 ? 'success' : 'primary'
-                      }
-                    />
-                  </div>
-                </div>
-
-                {/* 8 Connected Workflow Stages */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
-                  {spotlightStages.map((ev, idx) => {
-                    const isComplete = ev.readiness === 'complete';
-                    const isCurrent = ev.isCurrent;
-                    const isInProgress = ev.readiness === 'in-progress';
-                    const stateLabel = isComplete
-                      ? 'Done'
-                      : isCurrent
-                      ? 'Current'
-                      : isInProgress
-                      ? 'Active'
-                      : 'Upcoming';
-
-                    return (
-                      <button
-                        key={ev.stage}
-                        type="button"
-                        onClick={() => {
-                          onSelectActiveProject(spotlightProject.id, false);
-                          onNavigate(STAGE_TO_PAGE[ev.stage]);
-                        }}
-                        aria-current={isCurrent ? 'step' : undefined}
-                        title={`${ev.stage}: ${ev.evidence}`}
-                        className={`rounded-[var(--cf-radius-md)] border p-3 text-start transition-colors cursor-pointer flex flex-col justify-between gap-2 min-w-0 focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
-                          isCurrent
-                            ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)]'
-                            : isComplete
-                            ? 'bg-[var(--cf-bg-elevated)] border-[var(--cf-success-border)] hover:bg-[var(--cf-bg-surface)]'
-                            : 'bg-[var(--cf-bg-inset)] border-[var(--cf-border-subtle)] hover:bg-[var(--cf-bg-surface)] hover:border-[var(--cf-border-default)]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-mono text-[10px] font-medium text-[var(--cf-text-muted)]">
-                            0{idx + 1}
-                          </span>
-                          {isComplete ? (
-                            <Check
-                              className="h-3.5 w-3.5 text-[var(--cf-success)] shrink-0"
-                              strokeWidth={ICON_STROKE_WIDTH}
-                              aria-label="Completed"
-                            />
-                          ) : isCurrent ? (
-                            <CircleDot
-                              className="h-3.5 w-3.5 text-[var(--cf-primary)] shrink-0"
-                              strokeWidth={ICON_STROKE_WIDTH}
-                              aria-label="Current stage"
-                            />
-                          ) : isInProgress ? (
-                            <Clock
-                              className="h-3.5 w-3.5 text-[var(--cf-warning)] shrink-0"
-                              strokeWidth={ICON_STROKE_WIDTH}
-                              aria-label="In progress"
-                            />
-                          ) : (
-                            <span
-                              className="h-2 w-2 rounded-full bg-[var(--cf-border-strong)] shrink-0"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div
-                            className={`text-xs font-semibold truncate ${
-                              isCurrent
-                                ? 'text-[var(--cf-primary-text)]'
-                                : 'text-[var(--cf-text-primary)]'
-                            }`}
-                          >
-                            {ev.stage}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-[var(--cf-text-muted)] truncate">
-                            {stateLabel}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
+            {sortedRecentProjects.length === 0 ? (
               <EmptyState
-                title="No active project pipeline yet"
-                description="Create a project to track progress across all 8 stages from Idea to Analytics."
-                actionLabel="Create Project"
+                title={dict.common.noProjectsYet}
+                description={dict.dashboard.nextActionNoProjectDesc}
+                actionLabel={dict.common.newProject}
                 onAction={onStartNewProject}
               />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {sortedRecentProjects.map((project) => {
+                  const isSpotlight = spotlightProject?.id === project.id;
+                  const assoc = getProjectAssociations(project, evalCtx);
+                  const pct = computeProjectCompletion(project, evalCtx);
+
+                  return (
+                    <article
+                      key={project.id}
+                      className={`group rounded-[var(--cf-radius-md)] border p-4 flex flex-col justify-between transition-colors ${
+                        isSpotlight
+                          ? 'border-[var(--cf-primary-border)] bg-[var(--cf-bg-elevated)]'
+                          : 'border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:border-[var(--cf-border-default)] hover:bg-[var(--cf-bg-surface)]'
+                      }`}
+                    >
+                      <div>
+                        <ProjectCardThumbnail
+                          project={project}
+                          coverUrl={assoc.coverAsset?.previewUrl}
+                        />
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start gap-1.5 min-w-0">
+                              {project.isPinned && (
+                                <Pin
+                                  className="mt-0.5 h-3.5 w-3.5 text-[var(--cf-primary)] shrink-0"
+                                  strokeWidth={ICON_STROKE_WIDTH}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <h3 className="text-sm font-semibold leading-snug text-[var(--cf-text-primary)] line-clamp-2">
+                                {project.title}
+                              </h3>
+                            </div>
+                            <MetadataRow
+                              className="mt-1"
+                              items={[
+                                project.primaryPlatform,
+                                getStageLabel(project.workflowStage, true),
+                              ]}
+                            />
+                          </div>
+                          <StatusBadge
+                            label={getStatusLabel(project.status)}
+                            tone={getProjectStatusTone(project.status)}
+                            showDefaultIcon={false}
+                          />
+                        </div>
+
+                        <div className="mt-3.5">
+                          <ProgressBar
+                            value={pct}
+                            showValue
+                            size="sm"
+                            tone={pct === 100 ? 'success' : 'primary'}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-[var(--cf-border-subtle)] flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onInspectProject(project.id)}
+                          className={`${STUDIO_TOKENS.btnGhost} min-h-[36px] px-2.5 py-1`}
+                        >
+                          <Eye
+                            className="h-3.5 w-3.5"
+                            strokeWidth={ICON_STROKE_WIDTH}
+                            aria-hidden="true"
+                          />
+                          <span>{isRtl ? 'تفاصيل' : 'Details'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectActiveProject(project.id, true)}
+                          className={`${STUDIO_TOKENS.btnSecondary} min-h-[36px] px-3 py-1`}
+                        >
+                          <span>{dict.common.resume}</span>
+                          <ArrowRight
+                            className="h-3.5 w-3.5 rtl:rotate-180"
+                            strokeWidth={ICON_STROKE_WIDTH}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             )}
           </SectionPanel>
+        </div>
 
-          {/* MAIN WORKSPACE SPLIT: Recent Projects + Upcoming Work & Operational Insights */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-            {/* D. RECENT PROJECTS (7 cols on xl) */}
-            <div className="xl:col-span-7 space-y-6">
-              <SectionPanel
-                title="Recent Projects"
-                subtitle="Your active content workspaces ordered by pinned priority and latest update."
-                headerAction={
+        <div className="xl:col-span-5">
+          <SectionPanel
+            title={dict.dashboard.upcomingScheduleTitle}
+            headerAction={
+              <button
+                type="button"
+                onClick={() => onNavigate('calendar')}
+                className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
+              >
+                <CalendarDays
+                  className="h-3.5 w-3.5"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
+                <span>{dict.dashboard.openCalendar}</span>
+              </button>
+            }
+          >
+            {unifiedUpcomingWork.length === 0 ? (
+              <div className="py-8 text-center space-y-3">
+                <p className="text-xs sm:text-sm text-[var(--cf-text-muted)]">
+                  {dict.dashboard.upcomingScheduleEmpty}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
-                    onClick={() => onNavigate('projects')}
-                    className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
+                    onClick={() => onNavigate('planner')}
+                    className={STUDIO_TOKENS.btnSecondary}
                   >
-                    <span>View All Projects</span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 rtl:rotate-180"
-                      strokeWidth={ICON_STROKE_WIDTH}
-                      aria-hidden="true"
-                    />
+                    {dict.nav.pages.planner.shortTitle}
                   </button>
-                }
-              >
-                {sortedRecentProjects.length === 0 ? (
-                  <EmptyState
-                    title="No projects created yet"
-                    description="Start your first project to organize scripts, media assets, designs, and publishing checklists in one workspace."
-                    actionLabel="Create Project"
-                    onAction={onStartNewProject}
-                  />
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {sortedRecentProjects.map((project) => {
-                      const isSpotlight = spotlightProject?.id === project.id;
-                      const assoc = getProjectAssociations(project, evalCtx);
-                      const stages = evaluateProjectWorkflow(project, evalCtx);
-                      const verifiedCount = stages.filter(
-                        (s) => s.readiness === 'complete'
-                      ).length;
-                      const pct = computeProjectCompletion(project, evalCtx);
-
-                      return (
-                        <article
-                          key={project.id}
-                          className={`group rounded-[var(--cf-radius-md)] border p-4 flex flex-col justify-between transition-colors ${
-                            isSpotlight
-                              ? 'border-[var(--cf-primary-border)] bg-[var(--cf-bg-elevated)]'
-                              : 'border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:border-[var(--cf-border-default)] hover:bg-[var(--cf-bg-surface)]'
-                          }`}
-                        >
-                          <div>
-                            <ProjectCardThumbnail
-                              project={project}
-                              coverUrl={assoc.coverAsset?.previewUrl}
-                            />
-
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-start gap-1.5 min-w-0">
-                                  {project.isPinned && (
-                                    <Pin
-                                      className="mt-0.5 h-3.5 w-3.5 text-[var(--cf-primary)] shrink-0"
-                                      strokeWidth={ICON_STROKE_WIDTH}
-                                      aria-label="Pinned project"
-                                    />
-                                  )}
-                                  <h3 className="text-sm font-semibold leading-snug text-[var(--cf-text-primary)] line-clamp-2">
-                                    {project.title}
-                                  </h3>
-                                </div>
-                                <MetadataRow
-                                  className="mt-1"
-                                  items={[
-                                    project.projectType,
-                                    project.primaryPlatform,
-                                    project.workflowStage,
-                                  ]}
-                                />
-                              </div>
-                              <StatusBadge
-                                label={project.status}
-                                tone={getProjectStatusTone(project.status)}
-                                showDefaultIcon={false}
-                              />
-                            </div>
-
-                            <div className="mt-3.5 space-y-1.5">
-                              <ProgressBar
-                                value={pct}
-                                label={`${verifiedCount}/8 stages verified`}
-                                showValue
-                                size="sm"
-                                tone={pct === 100 ? 'success' : 'primary'}
-                              />
-                              <div className="text-[11px] text-[var(--cf-text-muted)]">
-                                Updated {project.updatedAt}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="mt-4 pt-3 border-t border-[var(--cf-border-subtle)] flex items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onInspectProject(project.id)}
-                              className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
-                            >
-                              <Eye
-                                className="h-3.5 w-3.5"
-                                strokeWidth={ICON_STROKE_WIDTH}
-                                aria-hidden="true"
-                              />
-                              <span>Details</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onSelectActiveProject(project.id, true)
-                              }
-                              className={`${STUDIO_TOKENS.btnSecondary} min-h-[34px] px-3 py-1`}
-                            >
-                              <span>Continue</span>
-                              <ArrowRight
-                                className="h-3.5 w-3.5 rtl:rotate-180"
-                                strokeWidth={ICON_STROKE_WIDTH}
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </SectionPanel>
-
-              {/* RECENT ACTIVITY — Real Workspace Activity Feed */}
-              <SectionPanel
-                title="Recent Workspace Activity"
-                subtitle="Latest updates derived directly from your projects, scripts, planner, ideas, and media."
-                headerAction={
                   <button
                     type="button"
                     onClick={() => onNavigate('productivity')}
-                    className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
+                    className={STUDIO_TOKENS.btnGhost}
                   >
-                    <span>Productivity Hub</span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 rtl:rotate-180"
-                      strokeWidth={ICON_STROKE_WIDTH}
-                      aria-hidden="true"
-                    />
+                    {dict.nav.pages.productivity.shortTitle}
                   </button>
-                }
-              >
-                {recentActivity.length === 0 ? (
-                  <p className="text-xs text-[var(--cf-text-muted)] py-4 text-center">
-                    No recorded activity yet. Create a project, save a script, or upload a media asset to begin.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-[var(--cf-border-subtle)]">
-                    {recentActivity.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          if (item.projectId) {
-                            onSelectActiveProject(item.projectId, false);
-                          }
-                          onNavigate(item.targetPage);
-                        }}
-                        className="w-full py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-start hover:bg-[var(--cf-bg-surface)]/70 rounded-[var(--cf-radius-sm)] px-2 -mx-2 transition-colors cursor-pointer"
-                      >
-                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                          <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--cf-radius-xs)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] text-[var(--cf-text-muted)]">
-                            {item.kind === 'media' ? (
-                              <ImageIcon
-                                className="h-3.5 w-3.5"
-                                strokeWidth={ICON_STROKE_WIDTH}
-                              />
-                            ) : item.kind === 'planner' ? (
-                              <CalendarRange
-                                className="h-3.5 w-3.5"
-                                strokeWidth={ICON_STROKE_WIDTH}
-                              />
-                            ) : item.kind === 'idea' ? (
-                              <Lightbulb
-                                className="h-3.5 w-3.5"
-                                strokeWidth={ICON_STROKE_WIDTH}
-                              />
-                            ) : item.kind === 'script-version' ? (
-                              <FileText
-                                className="h-3.5 w-3.5"
-                                strokeWidth={ICON_STROKE_WIDTH}
-                              />
-                            ) : (
-                              <Activity
-                                className="h-3.5 w-3.5"
-                                strokeWidth={ICON_STROKE_WIDTH}
-                              />
-                            )}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs sm:text-sm font-medium text-[var(--cf-text-primary)] truncate">
-                              {item.title}
-                            </div>
-                            <div className="text-xs text-[var(--cf-text-muted)] truncate">
-                              {item.detail}
-                            </div>
-                          </div>
-                        </div>
-                        <span className="text-[11px] font-mono tabular-nums text-[var(--cf-text-muted)] shrink-0">
-                          {item.dateLabel}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </SectionPanel>
-            </div>
-
-            {/* RIGHT COLUMN (5 cols on xl): E. Upcoming Work + G. Honest Productivity Insights */}
-            <div className="xl:col-span-5 space-y-6">
-              {/* E. UPCOMING WORK — Unified Planner Items & Open Tasks */}
-              <SectionPanel
-                title="Upcoming Work"
-                subtitle="Deadlines across your open tasks and scheduled planner items."
-                headerAction={
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('productivity')}
-                      className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
-                    >
-                      Tasks
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('planner')}
-                      className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
-                    >
-                      Planner
-                    </button>
-                  </div>
-                }
-              >
-                {unifiedUpcomingWork.length === 0 ? (
-                  <div className="py-6 text-center space-y-3">
-                    <p className="text-xs text-[var(--cf-text-muted)]">
-                      No upcoming tasks or scheduled content slots right now.
-                    </p>
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('productivity')}
-                        className={`${STUDIO_TOKENS.btnSecondary} min-h-[34px] px-3 py-1`}
-                      >
-                        Add Task
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('planner')}
-                        className={`${STUDIO_TOKENS.btnSecondary} min-h-[34px] px-3 py-1`}
-                      >
-                        Schedule Content
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[var(--cf-border-subtle)]">
-                    {unifiedUpcomingWork.map((entry) => (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        onClick={() => onNavigate(entry.targetPage)}
-                        className="w-full py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3 text-start hover:bg-[var(--cf-bg-surface)]/70 rounded-[var(--cf-radius-sm)] px-2 -mx-2 transition-colors cursor-pointer"
-                      >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-xs sm:text-sm font-medium text-[var(--cf-text-primary)] truncate">
-                              {entry.title}
-                            </span>
-                          </div>
-                          <MetadataRow
-                            items={[
-                              entry.source === 'task' ? 'Task' : 'Planner',
-                              entry.meta,
-                            ]}
-                          />
-                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            <StatusBadge
-                              label={entry.statusLabel}
-                              tone={entry.statusTone}
-                              showDefaultIcon={false}
-                            />
-                            {entry.priority && (
-                              <PriorityBadge priority={entry.priority} />
-                            )}
-                          </div>
-                        </div>
-                        <div className="text-end shrink-0">
-                          <div
-                            className={`text-xs font-mono tabular-nums font-medium ${
-                              entry.isOverdue
-                                ? 'text-[var(--cf-danger-text)]'
-                                : entry.isToday
-                                ? 'text-[var(--cf-warning-text)]'
-                                : 'text-[var(--cf-text-secondary)]'
-                            }`}
-                          >
-                            {entry.date}
-                          </div>
-                          <div className="text-[11px] text-[var(--cf-text-muted)]">
-                            {entry.isOverdue
-                              ? 'Overdue'
-                              : entry.isToday
-                              ? 'Today'
-                              : 'Upcoming'}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </SectionPanel>
-
-              {/* G. HONEST PRODUCTIVITY INSIGHTS — Strictly Data-Backed */}
-              <SectionPanel
-                title="Productivity Insights"
-                subtitle="Operational signals derived directly from your workspace data."
-                headerAction={
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--cf-border-subtle)]">
+                {unifiedUpcomingWork.map((entry) => (
                   <button
+                    key={entry.id}
                     type="button"
-                    onClick={() => onNavigate('analytics')}
-                    className={`${STUDIO_TOKENS.btnGhost} min-h-[34px] px-2.5 py-1`}
+                    onClick={() => onNavigate(entry.targetPage)}
+                    className="w-full py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3 text-start hover:bg-[var(--cf-bg-surface)] rounded-[var(--cf-radius-sm)] px-2 transition-colors cursor-pointer"
                   >
-                    <BarChart3
-                      className="h-3.5 w-3.5"
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-xs sm:text-sm font-medium text-[var(--cf-text-primary)] truncate">
+                        {entry.title}
+                      </div>
+                      <MetadataRow items={[entry.meta]} />
+                    </div>
+                    <div className="text-end shrink-0 space-y-1">
+                      <div
+                        className={`text-xs font-mono tabular-nums font-medium ${
+                          entry.isOverdue
+                            ? 'text-[var(--cf-danger-text)]'
+                            : entry.isToday
+                            ? 'text-[var(--cf-primary-text)]'
+                            : 'text-[var(--cf-text-muted)]'
+                        }`}
+                      >
+                        {formatDate(entry.date, { month: 'short', day: 'numeric' })}
+                      </div>
+                      <StatusBadge
+                        label={entry.statusLabel}
+                        tone={entry.statusTone}
+                        showDefaultIcon={false}
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </SectionPanel>
+        </div>
+      </div>
+
+      {/* E. CREATIVE TOOLS LAUNCHPAD */}
+      <SectionPanel
+        title={dict.dashboard.toolsTitle}
+        subtitle={dict.dashboard.toolsSubtitle}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {creativeTools.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => onNavigate(tool.id)}
+                className={`${SURFACE_TOKENS.cardInteractive} p-4 text-start flex items-start gap-3.5 min-h-[78px] cursor-pointer group focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]`}
+              >
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] text-[var(--cf-primary)] group-hover:border-[var(--cf-primary-border)] group-hover:bg-[var(--cf-primary-soft)] transition-colors">
+                  <Icon
+                    className="h-5 w-5"
+                    strokeWidth={ICON_STROKE_WIDTH}
+                    aria-hidden="true"
+                  />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-[var(--cf-text-primary)] truncate">
+                      {tool.title}
+                    </span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 text-[var(--cf-text-muted)] opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180 shrink-0"
                       strokeWidth={ICON_STROKE_WIDTH}
                       aria-hidden="true"
                     />
-                    <span>Analytics Lab</span>
-                  </button>
-                }
-              >
-                {!hasOperationalInsights ? (
-                  <div className="py-5 text-center space-y-2">
-                    <p className="text-xs text-[var(--cf-text-muted)]">
-                      Operational insights appear automatically as you add projects, tasks, publishing records, or analytics snapshots.
-                    </p>
                   </div>
-                ) : (
-                  <div className="space-y-3">
-                    {/* Deadline Health Insight */}
-                    <div className="rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] p-3.5 flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        {overdueTasks.length > 0 ? (
-                          <AlertCircle
-                            className="h-4 w-4 text-[var(--cf-danger)] mt-0.5 shrink-0"
-                            strokeWidth={ICON_STROKE_WIDTH}
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <CheckCircle2
-                            className="h-4 w-4 text-[var(--cf-success)] mt-0.5 shrink-0"
-                            strokeWidth={ICON_STROKE_WIDTH}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-[var(--cf-text-primary)]">
-                            {overdueTasks.length > 0
-                              ? `${overdueTasks.length} overdue task${overdueTasks.length === 1 ? '' : 's'} need attention`
-                              : openTasks.length > 0
-                              ? 'All open tasks are on schedule'
-                              : 'Task queue is clear'}
-                          </div>
-                          <p className="mt-0.5 text-xs text-[var(--cf-text-muted)]">
-                            {overdueTasks.length > 0
-                              ? 'Review overdue items in Task Manager to keep your publishing dates intact.'
-                              : dueTodayTasks.length > 0
-                              ? `${dueTodayTasks.length} task${dueTodayTasks.length === 1 ? '' : 's'} scheduled for completion today.`
-                              : `${openTasks.length} open task${openTasks.length === 1 ? '' : 's'} across ${activeCampaignsCount} active campaign${activeCampaignsCount === 1 ? '' : 's'}.`}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('productivity')}
-                        className="text-xs font-medium text-[var(--cf-primary-text)] hover:underline shrink-0 cursor-pointer"
-                      >
-                        Open
-                      </button>
-                    </div>
-
-                    {/* Pipeline Concentration Insight */}
-                    {stageConcentration && (
-                      <div className="rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] p-3.5 flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <Sparkles
-                            className="h-4 w-4 text-[var(--cf-primary)] mt-0.5 shrink-0"
-                            strokeWidth={ICON_STROKE_WIDTH}
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold text-[var(--cf-text-primary)]">
-                              Pipeline focus: {stageConcentration.stage} stage
-                            </div>
-                            <p className="mt-0.5 text-xs text-[var(--cf-text-muted)]">
-                              {stageConcentration.count} of {activeProjects.length} active project
-                              {activeProjects.length === 1 ? '' : 's'} currently sit in{' '}
-                              {stageConcentration.stage}.
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onNavigate(STAGE_TO_PAGE[stageConcentration.stage])
-                          }
-                          className="text-xs font-medium text-[var(--cf-primary-text)] hover:underline shrink-0 cursor-pointer"
-                        >
-                          Go
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Publishing & Analytics Data Coverage */}
-                    <div className="rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] p-3.5 flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <Send
-                          className="h-4 w-4 text-[var(--cf-info)] mt-0.5 shrink-0"
-                          strokeWidth={ICON_STROKE_WIDTH}
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-[var(--cf-text-primary)]">
-                            Publishing &amp; Analytics records
-                          </div>
-                          <p className="mt-0.5 text-xs text-[var(--cf-text-muted)]">
-                            {publishingHistory.length} publish log
-                            {publishingHistory.length === 1 ? '' : 's'} ·{' '}
-                            {analyticsSnapshots.length} recorded analytics snapshot
-                            {analyticsSnapshots.length === 1 ? '' : 's'} ·{' '}
-                            {mediaAssets.length} media asset
-                            {mediaAssets.length === 1 ? '' : 's'}.
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('publish-center')}
-                        className="text-xs font-medium text-[var(--cf-primary-text)] hover:underline shrink-0 cursor-pointer"
-                      >
-                        Publish
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </SectionPanel>
-            </div>
-          </div>
-        </>
-      )}
-
-      <DemoDataBanner
-        label={hasSampleRecords ? 'Local Sample Workspace' : 'Live Workspace'}
-        description={
-          hasSampleRecords
-            ? 'Workspace includes sample projects stored locally in your browser (creatorflow_workspace_v2). Every metric below is calculated live from your real workspace records.'
-            : 'All metrics, workflow stages, upcoming work, and activity below reflect your live workspace records.'
-        }
-        viewState={viewState}
-        onChangeViewState={setViewState}
-        onResetSampleData={onResetSampleData}
-      />
+                  <p className="mt-1 text-xs text-[var(--cf-text-muted)] line-clamp-2 leading-relaxed">
+                    {tool.desc}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </SectionPanel>
     </div>
   );
 };

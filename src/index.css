@@ -46,6 +46,7 @@
 
     /* ---------------- Semantic Surfaces — Light Mode ---------------- */
     --cf-bg-canvas: #F8FAFC;
+    --cf-bg-app: var(--cf-bg-canvas);
     --cf-bg-sidebar: #FFFFFF;
     --cf-bg-header: rgba(255, 255, 255, 0.92);
     --cf-bg-elevated: #FFFFFF;
@@ -60,6 +61,7 @@
     --cf-border-default: #CBD5E1;
     --cf-border-strong: #94A3B8;
     --cf-border-focus: #4F46E5;
+    --cf-focus-ring: var(--cf-border-focus);
 
     /* ---------------- Semantic Text — Light Mode ---------------- */
     --cf-text-primary: #0F172A;
@@ -129,6 +131,7 @@
   :root.dark,
   .dark {
     --cf-bg-canvas: #0B1120;
+    --cf-bg-app: var(--cf-bg-canvas);
     --cf-bg-sidebar: #090E1B;
     --cf-bg-header: rgba(11, 17, 32, 0.92);
     --cf-bg-elevated: #111827;
@@ -142,6 +145,7 @@
     --cf-border-default: rgba(148, 163, 184, 0.22);
     --cf-border-strong: rgba(148, 163, 184, 0.34);
     --cf-border-focus: #818CF8;
+    --cf-focus-ring: var(--cf-border-focus);
 
     --cf-text-primary: #F1F5F9;
     --cf-text-secondary: #CBD5E1;
@@ -310,6 +314,11 @@ html[dir="rtl"] .cf-text-page-title {
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--cf-text-primary);
+}
+
+html[dir="rtl"] .cf-text-section-title {
+  font-family: var(--font-sans-ar);
+  letter-spacing: 0;
 }
 
 .cf-text-card-title {

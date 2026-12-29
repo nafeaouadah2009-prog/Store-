@@ -43,6 +43,7 @@ export interface NavDestination {
   mobileCta: string;
   mobileCtaAr: string;
   badgeKey?: 'projects' | 'media' | 'tasks';
+  stageNumber?: number;
 }
 
 export interface NavGroupDefinition {
@@ -136,6 +137,7 @@ export const NAVIGATION_GROUPS: NavGroupDefinition[] = [
         primaryCtaAr: 'مشروع من فكرة',
         mobileCta: 'To Project',
         mobileCtaAr: 'لمشروع',
+        stageNumber: 1,
       },
       {
         id: 'script-studio',
@@ -149,6 +151,7 @@ export const NAVIGATION_GROUPS: NavGroupDefinition[] = [
         primaryCtaAr: 'إرسال لاستوديو الفيديو',
         mobileCta: 'Video',
         mobileCtaAr: 'فيديو',
+        stageNumber: 3,
       },
       {
         id: 'video-studio',
@@ -162,6 +165,7 @@ export const NAVIGATION_GROUPS: NavGroupDefinition[] = [
         primaryCtaAr: 'فتح استوديو التصميم',
         mobileCta: 'Design',
         mobileCtaAr: 'تصميم',
+        stageNumber: 4,
       },
       {
         id: 'design-studio',
@@ -175,6 +179,7 @@ export const NAVIGATION_GROUPS: NavGroupDefinition[] = [
         primaryCtaAr: 'فتح مركز النشر',
         mobileCta: 'Publish',
         mobileCtaAr: 'نشر',
+        stageNumber: 5,
       },
     ],
   },
@@ -195,6 +200,7 @@ export const NAVIGATION_GROUPS: NavGroupDefinition[] = [
         primaryCtaAr: 'فتح التقويم',
         mobileCta: 'Calendar',
         mobileCtaAr: 'التقويم',
+        stageNumber: 2,
       },
       {
         id: 'calendar',
@@ -221,6 +227,7 @@ export const NAVIGATION_GROUPS: NavGroupDefinition[] = [
         primaryCtaAr: 'عرض التحليلات',
         mobileCta: 'Analytics',
         mobileCtaAr: 'تحليلات',
+        stageNumber: 6,
       },
     ],
   },
@@ -241,6 +248,7 @@ export const NAVIGATION_GROUPS: NavGroupDefinition[] = [
         primaryCtaAr: 'مشروع جديد',
         mobileCta: 'New',
         mobileCtaAr: 'جديد',
+        stageNumber: 8,
       },
       {
         id: 'media-library',
@@ -319,7 +327,7 @@ export const MOBILE_PRIMARY_TAB_IDS: PageId[] = [
   'dashboard',
   'projects',
   'script-studio',
-  'video-studio',
+  'planner',
 ];
 
 export function isValidPageId(value: string | null | undefined): value is PageId {

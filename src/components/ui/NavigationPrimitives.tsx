@@ -9,6 +9,7 @@ export interface NavItemProps {
   active?: boolean;
   collapsed?: boolean;
   badgeCount?: number;
+  stageNumber?: number;
   tooltipPlacement?: 'left' | 'right' | 'top' | 'bottom' | 'start' | 'end';
   onClick: () => void;
   className?: string;
@@ -25,6 +26,7 @@ export const NavItem: React.FC<NavItemProps> = ({
   active = false,
   collapsed = false,
   badgeCount,
+  stageNumber,
   tooltipPlacement = 'end',
   onClick,
   className = '',
@@ -65,7 +67,7 @@ export const NavItem: React.FC<NavItemProps> = ({
         {!collapsed && <span className="truncate">{label}</span>}
       </span>
 
-      {!collapsed && typeof badgeCount === 'number' && (
+      {!collapsed && (typeof badgeCount === 'number' || typeof stageNumber === 'number') && (
         <span
           className={`text-[11px] font-mono tabular-nums ms-2 shrink-0 ${
             active
@@ -73,7 +75,7 @@ export const NavItem: React.FC<NavItemProps> = ({
               : 'text-[var(--cf-text-muted)]'
           }`}
         >
-          {badgeCount}
+          {typeof badgeCount === 'number' ? badgeCount : `0${stageNumber}`}
         </span>
       )}
     </button>

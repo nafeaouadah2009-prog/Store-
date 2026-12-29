@@ -47,19 +47,26 @@ describe('Phase 15.3 — Dashboard & Productivity Hub Redesign Integrity', () =>
     }
   });
 
-  it('DashboardPage preserves all required Command Center sections and 6 real Quick Actions', () => {
+  it('DashboardPage preserves all required Command Center sections and 6 Creative Studio Launchers via i18n', () => {
     const src = readRel('src/pages/DashboardPage.tsx');
-    expect(src).toContain('Create Project');
-    expect(src).toContain('Generate Idea');
-    expect(src).toContain('Write Script');
-    expect(src).toContain('Create Video');
-    expect(src).toContain('Design Content');
-    expect(src).toContain('Open Content Calendar');
-    expect(src).toContain('Creator Workflow Overview');
-    expect(src).toContain('Recent Projects');
-    expect(src).toContain('Upcoming Work');
-    expect(src).toContain('Productivity Insights');
-    expect(src).toContain('creatorflow_workspace_v2');
+    expect(src).toContain('useI18n');
+    expect(src).toContain('dict.common.newProject');
+    expect(src).toContain('dict.dashboard.nextActionEyebrow');
+    expect(src).toContain('dict.dashboard.journeyTitle');
+    expect(src).toContain('dict.dashboard.recentProjectsTitle');
+    expect(src).toContain('dict.dashboard.upcomingScheduleTitle');
+    expect(src).toContain('dict.dashboard.toolsTitle');
+    for (const toolId of [
+      'idea-lab',
+      'script-studio',
+      'video-studio',
+      'design-studio',
+      'media-library',
+      'ai-assistant',
+    ]) {
+      expect(src).toContain(`'${toolId}'`);
+    }
+    expect(readRel('src/App.tsx')).toContain("'creatorflow_workspace_v2'");
   });
 
   it('ProductivityHubPage exposes the live Productivity Overview summary strip and all 9 workspace tabs', () => {

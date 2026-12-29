@@ -45,6 +45,7 @@ import type {
 import type { ExtendedMediaAsset } from '../services/appwriteDatabaseService';
 import { WorkflowProgressBar } from '../components/ui/WorkflowProgressBar';
 import { MilestoneBanner } from '../components/ui/StateViews';
+import { useI18n } from '../i18n';
 import { ContentPreviewFrame } from '../components/review-publish/ContentPreviewFrame';
 import { ReviewChecklistPanel } from '../components/review-publish/ReviewChecklistPanel';
 import { ReviewAiAssistantPanel } from '../components/review-publish/ReviewAiAssistantPanel';
@@ -157,6 +158,7 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
   onChangeStage,
   onNavigate,
 }) => {
+  const { isRtl, formatNumber } = useI18n();
   const [mainTab, setMainTab] = useState<PublishCenterMainTab>(initialMainTab);
   const [workspaceSubTab, setWorkspaceSubTab] = useState<ReviewWorkspaceSubTab>('overview');
   const [selectedReviewId, setSelectedReviewId] = useState<string>(() => {
@@ -340,11 +342,18 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
       {/* Page Header & Top-Level Workspace Switcher */}
       <header className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className={STUDIO_TOKENS.eyebrow}>Release Preparation · Manual Handoff Workflow</div>
-          <h1 className={STUDIO_TOKENS.pageTitle}>Review Center & Publishing Workspace</h1>
+          <div className={STUDIO_TOKENS.eyebrow}>
+            {isRtl
+              ? 'المرحلة ٦ (المراجعة والتحقق) · المرحلة ٧ (حزمة النشر اليدوي)'
+              : 'Stage 6 Review Checklist · Stage 7 Manual Publish Handoff'}
+          </div>
+          <h1 className={STUDIO_TOKENS.pageTitle}>
+            {isRtl ? 'مركز المراجعة والنشر اليدوي' : 'Review Center & Publishing Workspace'}
+          </h1>
           <p className={STUDIO_TOKENS.pageSubtitle}>
-            Inspect saved content quality, complete customizable checklists, tailor captions for 8
-            platforms, approve releases, and export manual publishing packages.
+            {isRtl
+              ? 'افحص جودة المحتوى وأكمل قوائم التحقق (المرحلة ٦)، ثم جهّز النصوص والوسوم وحزمة النشر اليدوي لكل منصة (المرحلة ٧).'
+              : 'Stage 6: inspect content quality and finish checklists. Stage 7: tailor captions for 8 platforms, approve releases, and export manual publishing packages.'}
           </p>
         </div>
 
@@ -355,7 +364,7 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
             className={STUDIO_TOKENS.btnSecondary}
           >
             <FolderOpen className="h-3.5 w-3.5 text-[var(--cf-info-text)]" />
-            <span>Media Library</span>
+            <span>{isRtl ? 'مكتبة الوسائط' : 'Media Library'}</span>
           </button>
           <button
             type="button"
@@ -363,68 +372,80 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
             className={STUDIO_TOKENS.btnSecondary}
           >
             <BarChart3 className="h-3.5 w-3.5 text-[var(--cf-primary-text)]" />
-            <span>Analytics Lab</span>
+            <span>{isRtl ? 'مختبر التحليلات' : 'Analytics Lab'}</span>
           </button>
         </div>
       </header>
 
       {/* Publishing Dashboard KPI Strip (Real Workspace Counts Only) */}
-      <section aria-label="Publishing overview metrics" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <section aria-label={isRtl ? 'ملخص النشر والمراجعة' : 'Publishing overview metrics'} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div className={`${STUDIO_TOKENS.surfacePrimary} p-3.5`}>
-          <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">Total Queued</div>
-          <div className="mt-1 text-xl font-semibold font-mono text-[var(--cf-text-primary)]">
-            {queueCounts.all}
+          <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">
+            {isRtl ? 'في قائمة المراجعة' : 'Total Queued'}
           </div>
-          <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5">
-            {queueCounts.awaiting} awaiting review
+          <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-[var(--cf-text-primary)]">
+            {formatNumber(queueCounts.all)}
+          </div>
+          <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5 tabular-nums">
+            {isRtl ? `${formatNumber(queueCounts.awaiting)} بانتظار المراجعة` : `${queueCounts.awaiting} awaiting review`}
           </div>
         </div>
 
         <div className={`${STUDIO_TOKENS.surfacePrimary} p-3.5`}>
-          <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">Target Dated</div>
-          <div className="mt-1 text-xl font-semibold font-mono text-[var(--cf-info-text)]">
-            {queueCounts.scheduled}
+          <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">
+            {isRtl ? 'بموعد مستهدف' : 'Target Dated'}
+          </div>
+          <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-[var(--cf-info-text)]">
+            {formatNumber(queueCounts.scheduled)}
           </div>
           <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5">
-            Workspace target dates
+            {isRtl ? 'مواعيد في مساحة العمل' : 'Workspace target dates'}
           </div>
         </div>
 
         <div className={`${STUDIO_TOKENS.surfacePrimary} p-3.5`}>
-          <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">Ready to Publish</div>
-          <div className="mt-1 text-xl font-semibold font-mono text-[var(--cf-success-text)]">
-            {queueCounts.ready}
+          <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">
+            {isRtl ? 'جاهز للنشر' : 'Ready to Publish'}
           </div>
-          <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5">
-            {queueCounts.approved} approved
+          <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-[var(--cf-success-text)]">
+            {formatNumber(queueCounts.ready)}
+          </div>
+          <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5 tabular-nums">
+            {isRtl ? `${formatNumber(queueCounts.approved)} معتمد` : `${queueCounts.approved} approved`}
           </div>
         </div>
 
         <div className={`${STUDIO_TOKENS.surfacePrimary} p-3.5`}>
-          <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">Logged Published</div>
-          <div className="mt-1 text-xl font-semibold font-mono text-[var(--cf-primary-text)]">
-            {queueCounts.published}
+          <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">
+            {isRtl ? 'تم نشره يدوياً' : 'Logged Published'}
           </div>
-          <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5">
-            {publishingHistory.length} ledger record{publishingHistory.length === 1 ? '' : 's'}
+          <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-[var(--cf-primary-text)]">
+            {formatNumber(queueCounts.published)}
+          </div>
+          <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5 tabular-nums">
+            {isRtl
+              ? `${formatNumber(publishingHistory.length)} سجل نشر`
+              : `${publishingHistory.length} ledger record${publishingHistory.length === 1 ? '' : 's'}`}
           </div>
         </div>
 
         <div className={`${STUDIO_TOKENS.surfacePrimary} p-3.5 col-span-2 sm:col-span-1`}>
           <div className="text-[11px] font-medium text-[var(--cf-text-muted)]">
-            Attention Needed
+            {isRtl ? 'يتطلب انتباهاً' : 'Attention Needed'}
           </div>
           <div
-            className={`mt-1 text-xl font-semibold font-mono ${
+            className={`mt-1 text-xl font-semibold font-mono tabular-nums ${
               queueCounts.attention > 0
                 ? 'text-[var(--cf-warning-text)]'
                 : 'text-[var(--cf-success-text)]'
             }`}
           >
-            {queueCounts.attention}
+            {formatNumber(queueCounts.attention)}
           </div>
-          <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5">
-            {queueCounts.changesRequested} changes requested
+          <div className="text-[10px] text-[var(--cf-text-muted)] mt-0.5 tabular-nums">
+            {isRtl
+              ? `${formatNumber(queueCounts.changesRequested)} يتطلب تعديلات`
+              : `${queueCounts.changesRequested} changes requested`}
           </div>
         </div>
       </section>
@@ -432,31 +453,31 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
       {/* 4 Main Workspace Tabs */}
       <div
         role="tablist"
-        aria-label="Review and Publishing workspace sections"
+        aria-label={isRtl ? 'أقسام المراجعة والنشر' : 'Review and Publishing workspace sections'}
         className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] p-1.5"
       >
         {(
           [
             {
               id: 'review-center' as const,
-              label: 'Review Center',
+              label: isRtl ? '٦. قائمة المراجعة' : 'Review Center',
               icon: ClipboardCheck,
               badge: reviewItems.length,
             },
             {
               id: 'review-workspace' as const,
-              label: 'Review Workspace',
+              label: isRtl ? 'فحص الجودة والقائمة' : 'Review Workspace',
               icon: Eye,
             },
             {
               id: 'publish-center' as const,
-              label: 'Publish Center',
+              label: isRtl ? '٧. حزمة النشر اليدوي' : 'Publish Center',
               icon: Send,
               badge: queueCounts.ready,
             },
             {
               id: 'history' as const,
-              label: 'Publishing History',
+              label: isRtl ? 'سجل النشر' : 'Publishing History',
               icon: History,
               badge: publishingHistory.length,
             },
@@ -471,7 +492,7 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
               aria-selected={active}
               type="button"
               onClick={() => setMainTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 min-h-[38px] text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 min-h-[40px] text-xs font-medium transition-colors cursor-pointer ${
                 active
                   ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-xs'
                   : 'text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)]'
@@ -481,13 +502,13 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
               <span>{tab.label}</span>
               {'badge' in tab && typeof tab.badge === 'number' && (
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-mono tabular-nums ${
                     active
                       ? 'bg-white/20 text-[var(--cf-primary-foreground)]'
                       : 'bg-[var(--cf-bg-surface)] text-[var(--cf-text-muted)] border border-[var(--cf-border-subtle)]'
                   }`}
                 >
-                  {tab.badge}
+                  {formatNumber(tab.badge)}
                 </span>
               )}
             </button>
@@ -497,7 +518,7 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
 
       {bannerMsg && (
         <MilestoneBanner
-          title="Review & Publish Updated"
+          title={isRtl ? 'تم تحديث المراجعة والنشر' : 'Review & Publish Updated'}
           message={bannerMsg}
           onDismiss={() => setBannerMsg(null)}
         />
@@ -514,21 +535,21 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
-                    { id: 'all' as const, label: 'All Content', count: queueCounts.all },
-                    { id: 'awaiting' as const, label: 'Awaiting Review', count: queueCounts.awaiting },
+                    { id: 'all' as const, label: isRtl ? 'الكل' : 'All Content', count: queueCounts.all },
+                    { id: 'awaiting' as const, label: isRtl ? 'بانتظار المراجعة' : 'Awaiting Review', count: queueCounts.awaiting },
                     {
                       id: 'recently-reviewed' as const,
-                      label: 'Recently Reviewed',
+                      label: isRtl ? 'تمت مراجعتها حديثاً' : 'Recently Reviewed',
                       count: queueCounts.recentlyReviewed,
                     },
-                    { id: 'approved' as const, label: 'Approved', count: queueCounts.approved },
+                    { id: 'approved' as const, label: isRtl ? 'معتمد' : 'Approved', count: queueCounts.approved },
                     {
                       id: 'changes-requested' as const,
-                      label: 'Changes Requested',
+                      label: isRtl ? 'تعديلات مطلوبة' : 'Changes Requested',
                       count: queueCounts.changesRequested,
                     },
-                    { id: 'ready' as const, label: 'Ready to Publish', count: queueCounts.ready },
-                    { id: 'published' as const, label: 'Published', count: queueCounts.published },
+                    { id: 'ready' as const, label: isRtl ? 'جاهز للنشر' : 'Ready to Publish', count: queueCounts.ready },
+                    { id: 'published' as const, label: isRtl ? 'منشور' : 'Published', count: queueCounts.published },
                   ] as const
                 ).map((bucket) => (
                   <button
@@ -542,8 +563,8 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
                     }`}
                   >
                     <span>{bucket.label}</span>
-                    <span className="ms-1.5 font-mono text-[10px] opacity-80">
-                      ({bucket.count})
+                    <span className="ms-1.5 font-mono text-[10px] opacity-80 tabular-nums">
+                      ({formatNumber(bucket.count)})
                     </span>
                   </button>
                 ))}
@@ -551,12 +572,12 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
 
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0 shrink-0">
                 <select
-                  aria-label="Select project to add to Review Center"
+                  aria-label={isRtl ? 'اختر مشروعاً لإضافته إلى المراجعة' : 'Select project to add to Review Center'}
                   value={addProjectId}
                   onChange={(e) => setAddProjectId(e.target.value)}
                   className={`${STUDIO_TOKENS.selectField} w-full sm:w-auto max-w-full min-w-0`}
                 >
-                  <option value="">Add project to review…</option>
+                  <option value="">{isRtl ? 'إضافة مشروع للمراجعة…' : 'Add project to review…'}</option>
                   {projects
                     .filter((p) => !p.isArchived)
                     .map((p) => (
@@ -571,7 +592,7 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
                   className={STUDIO_TOKENS.btnPrimary}
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Add to Review</span>
+                  <span>{isRtl ? 'إضافة للمراجعة' : 'Add to Review'}</span>
                 </button>
               </div>
             </div>
@@ -584,7 +605,7 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search content or project..."
+                  placeholder={isRtl ? 'ابحث في المحتوى أو المشروع...' : 'Search content or project...'}
                   className="w-full rounded-xl border border-[var(--cf-border-default)] bg-[var(--cf-bg-inset)] ps-8 pe-3 py-2 text-xs text-[var(--cf-text-primary)] placeholder:text-[var(--cf-text-muted)] focus:border-[var(--cf-primary-border)] focus:outline-none min-h-[38px]"
                 />
               </div>
@@ -592,10 +613,10 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
               <select
                 value={projectFilter}
                 onChange={(e) => setProjectFilter(e.target.value)}
-                aria-label="Filter by project"
+                aria-label={isRtl ? 'تصفية حسب المشروع' : 'Filter by project'}
                 className={STUDIO_TOKENS.selectField}
               >
-                <option value="all">All Projects</option>
+                <option value="all">{isRtl ? 'كل المشاريع' : 'All Projects'}</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.title}
@@ -606,10 +627,10 @@ export const PublishCenterPage: React.FC<PublishCenterPageProps> = ({
               <select
                 value={formatFilter}
                 onChange={(e) => setFormatFilter(e.target.value as ContentFormat | 'all')}
-                aria-label="Filter by content format"
+                aria-label={isRtl ? 'تصفية حسب النمط' : 'Filter by content format'}
                 className={STUDIO_TOKENS.selectField}
               >
-                <option value="all">All Formats</option>
+                <option value="all">{isRtl ? 'كل الأنماط' : 'All Formats'}</option>
                 {CONTENT_FORMAT_FILTERS.map((f) => (
                   <option key={f} value={f}>
                     {f}

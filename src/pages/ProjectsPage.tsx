@@ -35,11 +35,11 @@ import {
   WorkflowStage,
 } from '../types/creatorflow';
 import {
-  DemoDataBanner,
   EmptyState,
   ErrorState,
   LoadingSkeleton,
 } from '../components/ui/StateViews';
+import { useI18n } from '../i18n';
 import { ModalDialog } from '../components/ui/ModalDialog';
 import { DropdownMenu } from '../components/ui/DropdownMenu';
 import {
@@ -193,6 +193,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   onClearInitialInspectProject,
   onOpenAiTool,
 }) => {
+  const { isRtl, getStageLabel, getStatusLabel, formatNumber } = useI18n();
   const toast = useToast();
   const [viewState, setViewState] = useState<ViewStateMode>('populated');
   const [layoutMode, setLayoutMode] = useState<'grid' | 'list'>('grid');
@@ -603,30 +604,41 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       <PageHeader
         eyebrow={
           <span className="inline-flex items-center gap-2">
-            <span>Project Library</span>
+            <span>{isRtl ? 'مكتبة المشاريع' : 'Project Library'}</span>
             <StatusBadge
               tone="neutral"
               showDefaultIcon={false}
-              label={`${overviewStats.total} ${overviewStats.total === 1 ? 'project' : 'projects'}`}
+              label={`${formatNumber(overviewStats.total)} ${isRtl ? 'مشروع' : overviewStats.total === 1 ? 'project' : 'projects'}`}
             />
           </span>
         }
-        title="My Projects"
-        subtitle="Create, organize, inspect, pin, archive, and track every multi-stage content project across all CreatorFlow studios."
+        title={isRtl ? 'مشاريعي' : 'My Projects'}
+        subtitle={
+          isRtl
+            ? 'أنشئ ونظّم وتابع تقدم كل مشروع إبداعي عبر مراحل CreatorFlow الثماني.'
+            : 'Create, organize, inspect, pin, archive, and track every multi-stage content project across all CreatorFlow studios.'
+        }
         actions={
           <>
             <SegmentedControl
-              ariaLabel="Filter active or archived projects"
+              ariaLabel={isRtl ? 'تصفية المشاريع النشطة أو المؤرشفة' : 'Filter active or archived projects'}
               value={archiveTab}
               onChange={(val) => {
                 setArchiveTab(val);
                 if (val === 'archived') setAttentionOnly(false);
               }}
               options={[
-                { value: 'active', label: `Active (${overviewStats.activeCount})` },
+                {
+                  value: 'active',
+                  label: isRtl
+                    ? `نشطة (${formatNumber(overviewStats.activeCount)})`
+                    : `Active (${overviewStats.activeCount})`,
+                },
                 {
                   value: 'archived',
-                  label: `Archived (${overviewStats.archivedCount})`,
+                  label: isRtl
+                    ? `مؤرشفة (${formatNumber(overviewStats.archivedCount)})`
+                    : `Archived (${overviewStats.archivedCount})`,
                 },
               ]}
             />
@@ -670,14 +682,14 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               className={STUDIO_TOKENS.btnPrimary}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Create Project</span>
+              <span>{isRtl ? 'مشروع جديد' : 'Create Project'}</span>
             </button>
           </>
         }
       />
 
       {/* Project Overview KPI Strip (Real Project Data Only) */}
-      <section aria-label="Project overview">
+      <section aria-label={isRtl ? 'ملخص المشاريع' : 'Project overview'}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
           <button
             type="button"
@@ -685,12 +697,16 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               setArchiveTab('active');
               clearAllFilters();
             }}
-            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
           >
             <KpiTile
-              label="Total Projects"
-              value={overviewStats.total}
-              caption={`${overviewStats.activeCount} active · ${overviewStats.archivedCount} archived`}
+              label={isRtl ? 'إجمالي المشاريع' : 'Total Projects'}
+              value={formatNumber(overviewStats.total)}
+              caption={
+                isRtl
+                  ? `${formatNumber(overviewStats.activeCount)} نشط · ${formatNumber(overviewStats.archivedCount)} مؤرشف`
+                  : `${overviewStats.activeCount} active · ${overviewStats.archivedCount} archived`
+              }
               icon={<FolderKanban className="h-4 w-4" />}
               tone="muted"
               className="h-full hover:border-[var(--cf-border-strong)]"
@@ -703,14 +719,18 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               setStatusFilter('In Progress');
               setAttentionOnly(false);
             }}
-            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
           >
             <KpiTile
-              label="Active Projects"
-              value={overviewStats.activeInFlightCount}
+              label={isRtl ? 'قيد العمل' : 'Active Projects'}
+              value={formatNumber(overviewStats.activeInFlightCount)}
               caption={
                 overviewStats.pinnedActiveCount > 0
-                  ? `${overviewStats.pinnedActiveCount} pinned to top`
+                  ? isRtl
+                    ? `${formatNumber(overviewStats.pinnedActiveCount)} مثبت بالأعلى`
+                    : `${overviewStats.pinnedActiveCount} pinned to top`
+                  : isRtl
+                  ? 'مشاريع قيد الإنتاج'
                   : 'In-flight workspace items'
               }
               icon={<PlayCircle className="h-4 w-4" />}
@@ -725,14 +745,18 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               setStatusFilter('Published');
               setAttentionOnly(false);
             }}
-            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
           >
             <KpiTile
-              label="Published"
-              value={overviewStats.publishedCount}
+              label={isRtl ? 'منشورة' : 'Published'}
+              value={formatNumber(overviewStats.publishedCount)}
               caption={
                 overviewStats.readyToPublishCount > 0
-                  ? `${overviewStats.readyToPublishCount} ready to publish`
+                  ? isRtl
+                    ? `${formatNumber(overviewStats.readyToPublishCount)} جاهز للنشر`
+                    : `${overviewStats.readyToPublishCount} ready to publish`
+                  : isRtl
+                  ? 'تم تسليمها ونشرها'
                   : 'Completed deliveries'
               }
               icon={<CheckCircle2 className="h-4 w-4" />}
@@ -747,12 +771,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               setStatusFilter('Draft');
               setAttentionOnly(false);
             }}
-            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
           >
             <KpiTile
-              label="Draft Projects"
-              value={overviewStats.draftCount}
-              caption="Early-stage blueprints"
+              label={isRtl ? 'مسودات' : 'Draft Projects'}
+              value={formatNumber(overviewStats.draftCount)}
+              caption={isRtl ? 'مشاريع في مرحلة البداية' : 'Early-stage blueprints'}
               icon={<FileEdit className="h-4 w-4" />}
               tone="progress"
               className="h-full hover:border-[var(--cf-border-strong)]"
@@ -765,14 +789,18 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                 setArchiveTab('active');
                 setAttentionOnly((prev) => !prev);
               }}
-              className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+              className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
             >
               <KpiTile
-                label="Needs Attention"
-                value={overviewStats.attentionCount}
+                label={isRtl ? 'تحتاج متابعة' : 'Needs Attention'}
+                value={formatNumber(overviewStats.attentionCount)}
                 caption={
                   overviewStats.overdueCount > 0
-                    ? `${overviewStats.overdueCount} past target date`
+                    ? isRtl
+                      ? `${formatNumber(overviewStats.overdueCount)} متجاوز للموعد`
+                      : `${overviewStats.overdueCount} past target date`
+                    : isRtl
+                    ? 'متوقف منذ أكثر من 7 أيام'
                     : 'Inactive over 7 days'
                 }
                 icon={<AlertTriangle className="h-4 w-4" />}
@@ -782,9 +810,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
             </button>
           ) : (
             <KpiTile
-              label="Needs Attention"
+              label={isRtl ? 'تحتاج متابعة' : 'Needs Attention'}
               value={0}
-              caption="All on schedule"
+              caption={isRtl ? 'الكل ضمن الجدول' : 'All on schedule'}
               icon={<AlertTriangle className="h-4 w-4" />}
               tone="nominal"
               className="h-full"
@@ -792,22 +820,6 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
           )}
         </div>
       </section>
-
-      <DemoDataBanner
-        label={
-          authUser
-            ? `Appwrite Cloud Ready · ${authUser.email}`
-            : 'Guest Mode · Local Storage'
-        }
-        description={
-          authUser
-            ? 'Projects save instantly to your browser workspace and sync safely to Appwrite Cloud from Account & Sync or Settings.'
-            : 'Projects persist locally in creatorflow_workspace_v2. Sign in anytime to sync your projects to Appwrite Cloud.'
-        }
-        viewState={viewState}
-        onChangeViewState={setViewState}
-        onResetSampleData={onResetSampleData}
-      />
 
       {/* Search, Filters & Sorting Bar */}
       <div className="rounded-[14px] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] p-4 space-y-3 shadow-[var(--cf-shadow-xs)]">
@@ -821,8 +833,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by title, audience, platform, or tag..."
-              aria-label="Search projects"
+              placeholder={
+                isRtl
+                  ? 'ابحث بالعنوان أو المنصة أو الجمهور أو الوسم...'
+                  : 'Search by title, audience, platform, or tag...'
+              }
+              aria-label={isRtl ? 'البحث في المشاريع' : 'Search projects'}
               className="w-full rounded-[10px] border border-[var(--cf-border-default)] bg-[var(--cf-bg-inset)] ps-10 pe-4 py-2 text-xs text-[var(--cf-text-primary)] placeholder:text-[var(--cf-text-muted)] focus:border-[var(--cf-primary)] focus:outline-none min-h-[40px] transition-colors"
             />
           </div>
@@ -1293,20 +1309,24 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => handleInspectProject(project)}
+                        onClick={() => onOpenProjectStage(project.id, project.workflowStage)}
                         className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--cf-primary)] hover:bg-[var(--cf-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white transition-colors min-h-[36px] cursor-pointer whitespace-nowrap"
                       >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Details</span>
+                        <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {isRtl
+                            ? `متابعة: ${getStageLabel(project.workflowStage, true)}`
+                            : `Resume ${project.workflowStage}`}
+                        </span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => onOpenProject(project.id)}
+                        onClick={() => handleInspectProject(project)}
                         className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--cf-bg-surface)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-default)] px-3 py-2 text-xs font-medium text-[var(--cf-text-primary)] transition-colors min-h-[36px] cursor-pointer whitespace-nowrap"
                       >
-                        <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Open Studio</span>
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{isRtl ? 'التفاصيل' : 'Details'}</span>
                       </button>
                     </div>
 

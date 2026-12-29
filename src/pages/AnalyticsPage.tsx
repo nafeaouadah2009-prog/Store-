@@ -45,6 +45,7 @@ import type {
 } from '../types/creatorflow';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/ui/StateViews';
 import { WorkflowProgressBar } from '../components/ui/WorkflowProgressBar';
+import { useI18n } from '../i18n';
 import { STUDIO_TOKENS } from '../styles/designTokens';
 import {
   ANALYTICS_SOURCE_LABELS,
@@ -194,7 +195,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   viewState,
   onResetViewState,
 }) => {
-  const isArabic = language === 'Arabic';
+  const { isRtl } = useI18n();
+  const isArabic = isRtl || language === 'Arabic';
   const [activeTab, setActiveTab] = useState<AnalyticsTabId>('overview');
   const [selectedContentId, setSelectedContentId] = useState<string | null>(null);
 
@@ -698,34 +700,100 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         </div>
       </div>
 
-      {/* Workspace Section Tabs */}
-      <div
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[var(--cf-border-subtle)]"
-        role="tablist"
-        aria-label="Analytics Lab sections"
-      >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[40px] text-xs font-semibold rounded-t-xl border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                isActive
-                  ? 'border-[var(--cf-info-text)] text-[var(--cf-text-primary)] bg-[var(--cf-info-soft)]'
-                  : 'border-transparent text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-inset)]'
-              }`}
+      {/* Consolidated 4-Group Analytics Navigation + Contextual Sub-View */}
+      {(() => {
+        const analyticsGroups: Array<{
+          id: string;
+          label: string;
+          icon: React.ComponentType<{ className?: string }>;
+          tabIds: AnalyticsTabId[];
+        }> = [
+          {
+            id: 'overview-group',
+            label: isArabic ? 'نظرة عامة وأفضل المحتوى' : 'Overview & Top Content',
+            icon: LayoutDashboard,
+            tabIds: ['overview', 'content'],
+          },
+          {
+            id: 'platforms-group',
+            label: isArabic ? 'المنصات (٨)' : 'Platforms (8)',
+            icon: Globe,
+            tabIds: ['platforms'],
+          },
+          {
+            id: 'ai-group',
+            label: isArabic ? 'المحلل الذكي والمقارنة' : 'AI Analyst & Insights',
+            icon: Sparkles,
+            tabIds: ['ai-analyst', 'compare'],
+          },
+          {
+            id: 'tools-group',
+            label: isArabic ? 'الاستيراد والأهداف والتقارير' : 'Import, Goals & Reports',
+            icon: FlaskConical,
+            tabIds: ['import', 'experiments-goals-reports'],
+          },
+        ];
+        const activeGroup =
+          analyticsGroups.find((g) => g.tabIds.includes(activeTab)) || analyticsGroups[0];
+
+        return (
+          <div className="space-y-2">
+            <div
+              className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[var(--cf-border-subtle)]"
+              role="tablist"
+              aria-label={isArabic ? 'أقسام مختبر التحليلات' : 'Analytics Lab sections'}
             >
-              <Icon className="w-3.5 h-3.5" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+              {analyticsGroups.map((group) => {
+                const Icon = group.icon;
+                const isActive = activeGroup.id === group.id;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(group.tabIds[0])}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[40px] text-xs font-semibold rounded-t-xl border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isActive
+                        ? 'border-[var(--cf-info-text)] text-[var(--cf-text-primary)] bg-[var(--cf-info-soft)]'
+                        : 'border-transparent text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-inset)]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {group.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeGroup.tabIds.length > 1 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto">
+                {activeGroup.tabIds.map((subId) => {
+                  const subTab = tabs.find((t) => t.id === subId);
+                  if (!subTab) return null;
+                  const SubIcon = subTab.icon;
+                  const activeSub = activeTab === subTab.id;
+                  return (
+                    <button
+                      key={subTab.id}
+                      type="button"
+                      onClick={() => setActiveTab(subTab.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        activeSub
+                          ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)]'
+                          : 'bg-[var(--cf-bg-inset)] border-[var(--cf-border-subtle)] text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)]'
+                      }`}
+                    >
+                      <SubIcon className="w-3.5 h-3.5" />
+                      <span>{subTab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Active Workspace Panel */}
       {activeTab === 'overview' && (

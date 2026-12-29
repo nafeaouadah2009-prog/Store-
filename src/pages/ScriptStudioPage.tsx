@@ -34,6 +34,7 @@ import type {
 } from '../types/creatorflow';
 import type { AiModelId, AiProjectContextPayload } from '../types/ai';
 import { useToast } from '../components/ui/ToastProvider';
+import { useI18n } from '../i18n';
 import { LoadingSkeleton, ErrorState } from '../components/ui/StateViews';
 import { ModalDialog } from '../components/ui/ModalDialog';
 import { useFlushPendingSave } from '../lib/androidBackHandler';
@@ -119,6 +120,7 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
   onResetViewState,
 }) => {
   const toast = useToast();
+  const { isRtl, formatNumber } = useI18n();
 
   // Default to the script linked to the active project if present, else library view
   const defaultLinkedScript = useMemo(
@@ -576,19 +578,48 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
     });
   };
 
-  const STUDIO_TABS: Array<{
-    id: StudioWorkspaceTab;
+  const STUDIO_GROUPS: Array<{
+    id: 'write' | 'ai' | 'history';
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-    badge?: string | number;
+    tabs: Array<{
+      id: StudioWorkspaceTab;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badge?: string | number;
+    }>;
   }> = [
-    { id: 'editor', label: 'Script Editor', icon: FileEdit, badge: draft?.sections.length },
-    { id: 'scenes', label: 'Scene Builder', icon: Film, badge: draft?.scenes.length },
-    { id: 'hook-lab', label: 'Hook Lab', icon: Flame },
-    { id: 'ai-refine', label: 'AI Refine (21)', icon: Wand2 },
-    { id: 'analyzer', label: 'Analyzer', icon: ClipboardCheck },
-    { id: 'versions', label: 'Versions', icon: History, badge: draft?.versions.length },
+    {
+      id: 'write',
+      label: isRtl ? 'الكتابة والمشاهد' : 'Write & Structure',
+      icon: FileEdit,
+      tabs: [
+        { id: 'editor', label: isRtl ? 'محرر النص' : 'Script Editor', icon: FileEdit, badge: draft?.sections.length },
+        { id: 'scenes', label: isRtl ? 'تقسيم المشاهد' : 'Scene Builder', icon: Film, badge: draft?.scenes.length },
+      ],
+    },
+    {
+      id: 'ai',
+      label: isRtl ? 'الذكاء والتحليل' : 'AI & Analysis',
+      icon: Wand2,
+      tabs: [
+        { id: 'hook-lab', label: isRtl ? 'مختبر الافتتاحيات' : 'Hook Lab', icon: Flame },
+        { id: 'ai-refine', label: isRtl ? 'تحسين بالذكاء' : 'AI Refine (21)', icon: Wand2 },
+        { id: 'analyzer', label: isRtl ? 'تحليل النص' : 'Analyzer', icon: ClipboardCheck },
+      ],
+    },
+    {
+      id: 'history',
+      label: isRtl ? 'الملقن والإصدارات' : 'Teleprompter & Versions',
+      icon: History,
+      tabs: [
+        { id: 'versions', label: isRtl ? 'سجل الإصدارات' : 'Versions', icon: History, badge: draft?.versions.length },
+      ],
+    },
   ];
+
+  const activeGroup =
+    STUDIO_GROUPS.find((g) => g.tabs.some((t) => t.id === studioTab)) || STUDIO_GROUPS[0];
 
   const linkedProject = useMemo(
     () => (draft?.projectId ? projects.find((p) => p.id === draft.projectId) || null : null),
@@ -628,17 +659,17 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setMode('library')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-subtle)] text-xs font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] transition shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-subtle)] text-xs font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] transition shrink-0 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
-                  All Scripts
+                  {isRtl ? 'كل النصوص' : 'All Scripts'}
                 </button>
 
                 <select
-                  aria-label="Switch active script"
+                  aria-label={isRtl ? 'تبديل النص النشط' : 'Switch active script'}
                   value={draft.id}
                   onChange={(e) => handleOpenScript(e.target.value)}
-                  className="rounded-xl bg-[var(--cf-bg-inset)] border border-[var(--cf-border-subtle)] px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[var(--cf-text-primary)] max-w-[260px] truncate focus:outline-none focus:border-[var(--cf-primary)]"
+                  className="rounded-xl bg-[var(--cf-bg-inset)] border border-[var(--cf-border-subtle)] px-3 py-1.5 min-h-[38px] text-xs font-semibold text-[var(--cf-text-primary)] max-w-[260px] truncate focus:outline-none focus:border-[var(--cf-primary)]"
                 >
                   {scripts.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -657,8 +688,8 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('projects', linkedProject.id)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 min-h-[32px] rounded-md bg-[var(--cf-primary-soft)] text-[var(--cf-primary-text)] border border-[var(--cf-primary-border)] hover:opacity-85 transition max-w-[210px] truncate cursor-pointer"
-                    title={`Open project: ${linkedProject.title}`}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 min-h-[34px] rounded-md bg-[var(--cf-primary-soft)] text-[var(--cf-primary-text)] border border-[var(--cf-primary-border)] hover:opacity-85 transition max-w-[210px] truncate cursor-pointer"
+                    title={isRtl ? `فتح المشروع: ${linkedProject.title}` : `Open project: ${linkedProject.title}`}
                   >
                     <BookOpen className="w-3 h-3 shrink-0" />
                     <span className="truncate">{linkedProject.title}</span>
@@ -666,17 +697,17 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
                 )}
 
                 <span
-                  className={`text-[11px] px-2 py-0.5 rounded-md border font-medium ${
+                  className={`text-[11px] px-2 py-0.5 rounded-md border font-medium tabular-nums ${
                     saveStatus === 'dirty'
                       ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25'
                       : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
                   }`}
                 >
                   {saveStatus === 'dirty'
-                    ? 'Unsaved edits…'
+                    ? (isRtl ? 'تعديلات غير محفوظة…' : 'Unsaved edits…')
                     : saveStatus === 'autosaved'
-                      ? `Auto-saved · ${lastSavedTime}`
-                      : `Saved · ${lastSavedTime}`}
+                      ? (isRtl ? `حفظ تلقائي · ${lastSavedTime}` : `Auto-saved · ${lastSavedTime}`)
+                      : (isRtl ? `محفوظ · ${lastSavedTime}` : `Saved · ${lastSavedTime}`)}
                 </span>
               </div>
 
@@ -684,26 +715,26 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAiGenOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[var(--cf-primary)] hover:bg-[var(--cf-primary-hover)] text-xs font-semibold text-[var(--cf-primary-foreground)] shadow-sm transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-[var(--cf-primary)] hover:bg-[var(--cf-primary-hover)] text-xs font-semibold text-[var(--cf-primary-foreground)] shadow-sm transition cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  AI Generate
+                  {isRtl ? 'توليد بالذكاء' : 'AI Generate'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsTeleprompterOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-subtle)] text-xs font-medium text-[var(--cf-text-primary)] transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-subtle)] text-xs font-medium text-[var(--cf-text-primary)] transition cursor-pointer"
                 >
                   <MonitorPlay className="w-3.5 h-3.5 text-[var(--cf-primary-text)]" />
-                  Teleprompter
+                  {isRtl ? 'الملقن' : 'Teleprompter'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsExportOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-subtle)] text-xs font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-subtle)] text-xs font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] transition cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Export
+                  {isRtl ? 'تصدير' : 'Export'}
                 </button>
                 <button
                   type="button"
@@ -712,62 +743,88 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
                     setTemplateDescInput(draft.description || '');
                     setIsSaveTemplateOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-subtle)] text-xs font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] transition cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] border border-[var(--cf-border-subtle)] text-xs font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)] transition cursor-pointer"
                 >
                   <BookTemplate className="w-3.5 h-3.5" />
-                  Save Template
+                  {isRtl ? 'حفظ كقالب' : 'Save Template'}
                 </button>
                 <button
                   type="button"
                   onClick={handleSendToReview}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-xs font-medium text-amber-700 dark:text-amber-200 transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-xs font-medium text-amber-700 dark:text-amber-200 transition cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Send to Review
+                  {isRtl ? 'للمراجعة' : 'Send to Review'}
                 </button>
                 <button
                   type="button"
                   onClick={handleSendToVideoStudio}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-200 transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-200 transition cursor-pointer"
                 >
-                  <Video className="w-3.5 w-3.5" />
-                  Video Studio
+                  <Video className="w-3.5 h-3.5" />
+                  {isRtl ? 'إلى استوديو الفيديو' : 'Video Studio'}
                 </button>
               </div>
             </div>
 
-            {/* Studio Mode Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 border-t border-[var(--cf-border-subtle)]">
-              {STUDIO_TABS.map((t) => {
-                const Icon = t.icon;
-                const active = studioTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setStudioTab(t.id)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                      active
-                        ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)]'
-                        : 'bg-transparent border-transparent text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{t.label}</span>
-                    {t.badge !== undefined && (
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
+            {/* Simplified 3 Primary Studio Mode Tabs + Contextual Sub-View */}
+            <div className="pt-2.5 border-t border-[var(--cf-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto">
+                {STUDIO_GROUPS.map((group) => {
+                  const Icon = group.icon;
+                  const active = activeGroup.id === group.id;
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      onClick={() => setStudioTab(group.tabs[0].id)}
+                      className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                        active
+                          ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)]'
+                          : 'bg-transparent border-transparent text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{group.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeGroup.tabs.length > 1 && (
+                <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-[var(--cf-bg-inset)] p-1 border border-[var(--cf-border-subtle)]">
+                  {activeGroup.tabs.map((t) => {
+                    const SubIcon = t.icon;
+                    const active = studioTab === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setStudioTab(t.id)}
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[32px] rounded-lg text-xs font-semibold transition cursor-pointer ${
                           active
-                            ? 'bg-[var(--cf-primary)]/15 text-[var(--cf-primary-text)]'
-                            : 'bg-[var(--cf-bg-inset)] text-[var(--cf-text-muted)]'
+                            ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-xs'
+                            : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)]'
                         }`}
                       >
-                        {t.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                        <SubIcon className="w-3 h-3" />
+                        <span>{t.label}</span>
+                        {t.badge !== undefined && (
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold tabular-nums ${
+                              active
+                                ? 'bg-white/20 text-[var(--cf-primary-foreground)]'
+                                : 'bg-[var(--cf-bg-elevated)] text-[var(--cf-text-muted)]'
+                            }`}
+                          >
+                            {typeof t.badge === 'number' ? formatNumber(t.badge) : t.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 

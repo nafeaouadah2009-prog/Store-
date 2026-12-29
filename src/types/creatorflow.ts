@@ -735,6 +735,11 @@ export interface UserSettings {
     workspaceName: string;
     planTier: string;
   };
+  onboarding?: {
+    completed: boolean;
+    mode?: 'fresh' | 'sample';
+    completedAt?: string;
+  };
   ai?: AiSettingsConfig;
 }
 

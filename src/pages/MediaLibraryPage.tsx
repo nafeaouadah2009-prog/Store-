@@ -71,11 +71,11 @@ import {
   validateMediaUploadFull,
 } from '../utils/mediaLibraryUtils';
 import {
-  DemoDataBanner,
   EmptyState,
   ErrorState,
   LoadingSkeleton,
 } from '../components/ui/StateViews';
+import { useI18n } from '../i18n';
 import { STUDIO_TOKENS } from '../styles/designTokens';
 import {
   MediaUploadQueue,
@@ -194,7 +194,7 @@ function CategoryIcon({
     if (category === 'video') return <Film className={`${className} text-violet-300`} />;
     if (category === 'audio') return <Music className={`${className} text-emerald-300`} />;
     if (category === 'document') return <FileText className={`${className} text-amber-300`} />;
-    if (category === 'other') return <FileCode2 className={`${className} text-slate-200`} />;
+    if (category === 'other') return <FileCode2 className={`${className} text-white/80`} />;
     return <ImageIcon className={`${className} text-cyan-300`} />;
   }
   if (category === 'video') {
@@ -245,6 +245,7 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({
   onGetCloudViewUrl,
   onGetCloudDownloadUrl,
 }) => {
+  const { isRtl } = useI18n();
   const [activeSection, setActiveSection] = useState<MediaLibrarySectionId>('all');
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
@@ -994,28 +995,23 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({
 
   return (
     <div data-cf-ui="true" className="space-y-5 cf-animate-in min-w-0">
-      <DemoDataBanner
-        label={authUser ? 'Appwrite Private DAM Storage' : 'Guest Mode IndexedDB DAM Storage'}
-        description={
-          authUser
-            ? 'Signed-in uploads are stored in private Appwrite Storage (creatorflow_media) with owner-only permissions. Existing local Guest Mode files are preserved and can be upgraded to cloud anytime.'
-            : 'Guest Mode stores real uploaded binary files in browser IndexedDB (never base64 in localStorage) with full preview, download, folders, collections, and ZIP export.'
-        }
-      />
-
       {/* Page Header & Top Action Tools */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div className="min-w-0">
           <span className={STUDIO_TOKENS.eyebrow}>
             <FolderOpen className="w-3.5 h-3.5 text-[var(--cf-info)]" />
-            Digital Asset Management ·{' '}
-            {authUser ? 'Appwrite Private Storage' : 'Local IndexedDB'}
+            {isRtl ? 'إدارة الأصول الرقمية · ' : 'Digital Asset Management · '}
+            {authUser
+              ? (isRtl ? 'تخزين Appwrite الخاص' : 'Appwrite Private Storage')
+              : (isRtl ? 'تخزين المتصفح المحلي' : 'Local IndexedDB')}
           </span>
           <h2 className={`${STUDIO_TOKENS.pageTitle} mt-1`}>
-            Media Library
+            {isRtl ? 'مكتبة الوسائط' : 'Media Library'}
           </h2>
           <p className={STUDIO_TOKENS.pageSubtitle}>
-            Upload, organize, preview, search, package, and link production assets across Projects, Script Studio, Video Studio, Design Studio, Planner, and Publish Center.
+            {isRtl
+              ? 'ارفع الملفات ونظّمها في مجلدات وربطها بمشاريعك في النصوص والفيديو والتصميم والنشر.'
+              : 'Upload, organize, preview, search, package, and link production assets across Projects, Script Studio, Video Studio, Design Studio, Planner, and Publish Center.'}
           </p>
         </div>
 
@@ -1026,7 +1022,7 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({
             className={STUDIO_TOKENS.btnSecondary}
           >
             <HardDrive className="w-3.5 h-3.5 text-[var(--cf-info)]" />
-            <span>Storage</span>
+            <span>{isRtl ? 'التخزين' : 'Storage'}</span>
           </button>
 
           <button
@@ -1942,7 +1938,7 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({
                       {/* Preview Banner (Protected Dark Media Stage) */}
                       <div
                         data-design-canvas-stage="true"
-                        className={`h-24 rounded-[var(--cf-radius-md)] bg-slate-900 bg-gradient-to-br ${
+                        className={`h-24 rounded-[var(--cf-radius-md)] bg-neutral-900 bg-gradient-to-br ${
                           asset.previewTint || getPreviewTintForCategory(asset.category)
                         } border border-white/10 flex flex-col items-center justify-center p-2.5 mb-3 relative`}
                       >
@@ -1954,12 +1950,12 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({
                             toggleBulkSelect(asset.id);
                           }}
                           aria-label={`Select ${asset.name}`}
-                          className="absolute top-2 start-2 p-1 rounded-lg bg-slate-950/75 hover:bg-slate-900 text-slate-200 cursor-pointer"
+                          className="absolute top-2 start-2 p-1 rounded-lg bg-black/70 hover:bg-black/90 text-white/90 cursor-pointer"
                         >
                           {isChecked ? (
                             <CheckSquare className="w-3.5 h-3.5 text-cyan-400" />
                           ) : (
-                            <Square className="w-3.5 h-3.5 text-slate-300" />
+                            <Square className="w-3.5 h-3.5 text-white/75" />
                           )}
                         </button>
 
@@ -1974,19 +1970,19 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({
                             });
                           }}
                           aria-label={`Toggle favorite for ${asset.name}`}
-                          className="absolute top-2 end-2 p-1 rounded-lg bg-slate-950/75 hover:bg-slate-900 cursor-pointer"
+                          className="absolute top-2 end-2 p-1 rounded-lg bg-black/70 hover:bg-black/90 cursor-pointer"
                         >
                           <Heart
                             className={`w-3.5 h-3.5 ${
                               asset.isFavorite
                                 ? 'text-rose-400 fill-rose-400'
-                                : 'text-slate-300'
+                                : 'text-white/75'
                             }`}
                           />
                         </button>
 
                         <CategoryIcon category={asset.category} className="w-6 h-6" onDarkStage />
-                        <span className="mt-1 text-[10px] font-mono uppercase tracking-wider text-slate-100 truncate max-w-full px-2">
+                        <span className="mt-1 text-[10px] font-mono uppercase tracking-wider text-white/90 truncate max-w-full px-2">
                           {asset.category} · {asset.durationOrDimensions || asset.sizeLabel}
                         </span>
                       </div>

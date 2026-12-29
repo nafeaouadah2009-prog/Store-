@@ -75,7 +75,15 @@ import {
   INITIAL_USER_SETTINGS,
 } from './data/demoData';
 import { Sidebar } from './components/layout/Sidebar';
-import { TopHeader } from './components/layout/TopHeader';
+import type {
+  InterfaceLanguage,
+} from './types/creatorflow';
+import { LocaleProvider } from './i18n';
+import {
+  WelcomeOnboardingView,
+  type OnboardingResult,
+} from './components/onboarding/WelcomeOnboardingView';
+import { TopHeader, type QuickCreateAction } from './components/layout/TopHeader';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import {
   buildPageHistoryUrl,
@@ -667,6 +675,7 @@ export default function App() {
   const [viewState, setViewState] = useState<ViewStateMode>('populated');
   const [authUser, setAuthUser] = useState<AppwriteAuthUser | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup' | 'recovery'>('signin');
   const [settingsInitialSection, setSettingsInitialSection] =
     useState<SettingsSectionId | undefined>(undefined);
   const [cloudHealth, setCloudHealth] = useState<CloudHealthReport | null>(null);
@@ -2918,6 +2927,185 @@ export default function App() {
     }));
   };
 
+  const handleChangeLocale = (nextLocale: InterfaceLanguage) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        localization: {
+          ...prev.settings.localization,
+          language: nextLocale,
+          dateFormat: nextLocale === 'ar-SA' ? 'DD/MM/YYYY' : 'MMM DD, YYYY',
+        },
+        defaults: {
+          ...prev.settings.defaults,
+          defaultLanguage: nextLocale === 'ar-SA' ? 'Arabic' : 'English',
+        },
+      },
+    }));
+  };
+
+  const handleCompleteOnboarding = (result: OnboardingResult) => {
+    const nowStamp = getNowIsoTimestamp();
+    const todayDate = getTodayIsoDate();
+    setWorkspace((prev) => {
+      const currentIsRtl = prev.settings.localization.language === 'ar-SA';
+      const nextSettings: UserSettings = {
+        ...prev.settings,
+        profile: {
+          ...prev.settings.profile,
+          displayName: result.creatorName.trim() || prev.settings.profile.displayName,
+        },
+        defaults: {
+          ...prev.settings.defaults,
+          defaultPlatform: result.primaryPlatform,
+        },
+        onboarding: {
+          completed: true,
+          mode: result.mode,
+          completedAt: nowStamp,
+        },
+      };
+
+      if (result.mode === 'sample') {
+        return {
+          ...prev,
+          settings: nextSettings,
+        };
+      }
+
+      const customProjects = prev.projects.filter((p) => !p.isSampleData);
+      if (customProjects.length > 0) {
+        return {
+          ...prev,
+          projects: customProjects,
+          activeProjectId: customProjects[0].id,
+          ideas: prev.ideas.filter((i) => !i.isSampleData),
+          plannerItems: prev.plannerItems.filter((p) => !p.isSampleData),
+          mediaAssets: prev.mediaAssets.filter((m) => !m.isSampleData),
+          settings: nextSettings,
+        };
+      }
+
+      const starterProject: Project = {
+        id: `proj-starter-${Date.now()}`,
+        title: currentIsRtl
+          ? `أول محتوى على ${result.primaryPlatform}`
+          : `First ${result.primaryPlatform} Production`,
+        description: currentIsRtl
+          ? 'مشروع بداية نظيف لمسار عملك الإبداعي عبر مراحل CreatorFlow الثماني.'
+          : 'Clean starter project ready for your 8-stage creative production workflow.',
+        projectType:
+          result.primaryPlatform === 'TikTok'
+            ? 'Shorts / Reels'
+            : result.primaryPlatform === 'LinkedIn' || result.primaryPlatform === 'X / Twitter'
+            ? 'Social Post'
+            : 'Long-form',
+        targetAudience: currentIsRtl ? 'الجمهور المستهدف' : 'Target audience',
+        objective: currentIsRtl
+          ? 'بناء خط إنتاج محتوى متكامل من الفكرة حتى النشر'
+          : 'Ship a complete piece of content from Idea to Publish',
+        primaryPlatform: result.primaryPlatform,
+        contentFormat:
+          result.primaryPlatform === 'TikTok'
+            ? 'Short-form Vertical'
+            : result.primaryPlatform === 'Podcast'
+            ? 'Audio Episode'
+            : result.primaryPlatform === 'Newsletter'
+            ? 'Editorial Article'
+            : 'Long-form Video',
+        language: currentIsRtl ? 'Arabic' : 'English',
+        tone: currentIsRtl ? 'واضح وعملي' : 'Clear, engaging',
+        targetDuration: result.primaryPlatform === 'TikTok' ? '00:60' : '08:00',
+        aspectRatio:
+          result.primaryPlatform === 'TikTok'
+            ? '9:16'
+            : result.primaryPlatform === 'Instagram'
+            ? '1:1'
+            : '16:9',
+        status: 'Draft',
+        workflowStage: 'Idea',
+        targetDate: addDaysToIsoDate(todayDate, 5),
+        createdAt: todayDate,
+        updatedAt: todayDate,
+        draftCount: 0,
+        completionPercent: 15,
+        thumbnailGradient: 'from-indigo-600/35 via-slate-900/50 to-cyan-600/25',
+        tags: [],
+        lastAccessedAt: nowStamp,
+        isPinned: true,
+        isArchived: false,
+        isSampleData: false,
+        script: {
+          hook: '',
+          intro: '',
+          mainBody: '',
+          outro: '',
+          versions: [],
+        },
+        scenes: [],
+        captionStyle: {
+          fontSize: 'md',
+          position: 'bottom',
+          highContrastBg: true,
+        },
+        design: {
+          templateId: 'tpl-social-1',
+          headline: currentIsRtl ? 'عنوان التصميم الرئيسي' : 'Main Design Headline',
+          subheadline: currentIsRtl ? 'وصف بصري مختصر' : 'Supporting visual subtitle',
+          ctaLabel: currentIsRtl ? 'شاهد الآن' : 'Watch Now',
+          aspectRatio: result.primaryPlatform === 'TikTok' ? '9:16' : '16:9',
+          bgGradient: 'midnight',
+          accentColor: '#22D3EE',
+          textAlign: 'center',
+          fontStyle: 'sans',
+          paddingScale: 'balanced',
+        },
+        publish: {
+          caption: '',
+          hashtags: [],
+          scheduledDate: addDaysToIsoDate(todayDate, 5),
+          scheduledTime: '18:00',
+          isConfirmedDate: false,
+          publicationStatus: 'Draft',
+          checklist: {
+            hookVerified: false,
+            captionsReviewed: false,
+            aspectRatioChecked: false,
+            thumbnailSelected: false,
+            metadataComplete: false,
+          },
+        },
+      };
+
+      const derivedScripts = deriveInitialScriptsFromProjects([starterProject]);
+      const derivedVideos = deriveInitialVideoProjectsFromProjects([starterProject], derivedScripts);
+      const derivedDesigns = deriveInitialDesignsFromProjects([starterProject]);
+      const derivedReviews = deriveInitialReviewItems([starterProject], {
+        scripts: derivedScripts,
+        videoProjects: derivedVideos,
+        designs: derivedDesigns,
+        plannerItems: [],
+        mediaAssets: [],
+      });
+
+      return {
+        ...prev,
+        projects: [starterProject],
+        activeProjectId: starterProject.id,
+        ideas: [],
+        plannerItems: [],
+        mediaAssets: [],
+        scripts: derivedScripts,
+        videoProjects: derivedVideos,
+        designs: derivedDesigns,
+        reviewItems: derivedReviews,
+        publishingHistory: [],
+        settings: nextSettings,
+      };
+    });
+  };
+
   const syncLinkedProjectScriptToCloudBestEffort = (
     updatedProject: Project | null,
     syncScenes?: boolean
@@ -3812,12 +4000,28 @@ export default function App() {
       aiConversations: initialConvs.conversations,
       activeConversationId: initialConvs.activeId,
       aiUsageRecords: [],
-      settings: INITIAL_USER_SETTINGS,
+      settings: {
+        ...INITIAL_USER_SETTINGS,
+        localization: {
+          ...INITIAL_USER_SETTINGS.localization,
+          language: settings.localization.language,
+          dateFormat: settings.localization.language === 'ar-SA' ? 'DD/MM/YYYY' : 'MMM DD, YYYY',
+        },
+        defaults: {
+          ...INITIAL_USER_SETTINGS.defaults,
+          defaultLanguage: settings.localization.language === 'ar-SA' ? 'Arabic' : 'English',
+        },
+        onboarding: {
+          completed: true,
+          mode: 'sample',
+          completedAt: getNowIsoTimestamp(),
+        },
+      },
     };
     setWorkspace(fresh);
     setViewState('populated');
     toast.notify({
-      title: 'Sample Workspace Restored',
+      title: isRtl ? 'تمت استعادة البيانات التجريبية' : 'Sample Workspace Restored',
       message: 'Default sample projects, scripts, and studio fixtures are ready.',
       tone: 'info',
     });
@@ -5600,113 +5804,169 @@ export default function App() {
     }
   };
 
+  const handleQuickCreate = (action: QuickCreateAction) => {
+    switch (action) {
+      case 'project':
+        setOpenCreateProjectModal(true);
+        handleNavigate('projects');
+        break;
+      case 'idea':
+        handleNavigate('idea-lab');
+        break;
+      case 'script':
+        handleNavigate('script-studio');
+        break;
+      case 'media':
+        handleNavigate('media-library');
+        break;
+    }
+  };
+
   const desktopSidebarOffsetClass = sidebarCollapsed
     ? 'lg:ps-[76px]'
     : 'lg:ps-[256px]';
 
+  const shouldShowOnboarding =
+    settings.onboarding?.completed === false && !authUser;
+
+  const openAuthModalInMode = (mode: 'signin' | 'signup' | 'recovery' = 'signin') => {
+    setAuthModalMode(mode);
+    setIsAuthModalOpen(true);
+  };
+
   return (
-    <div
-      dir={isRtl ? 'rtl' : 'ltr'}
-      className={`min-h-screen bg-[var(--cf-bg-canvas)] text-[var(--cf-text-primary)] flex flex-col lg:flex-row selection:bg-[var(--cf-primary-soft)] selection:text-[var(--cf-text-primary)] ${
-        effectiveTheme === 'light' ? 'cf-theme-light' : ''
-      } ${settings.appearance.reducedMotion ? 'motion-reduce' : ''} ${
-        settings.appearance.highContrastFocus ? 'cf-high-contrast-focus' : ''
-      } ${settings.appearance.largerText ? 'cf-larger-text' : ''}`}
+    <LocaleProvider
+      locale={settings.localization.language}
+      onChangeLocale={handleChangeLocale}
     >
-      <a href="#main-content" className="cf-skip-link">
-        {isRtl ? 'تخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
-      </a>
-
-      {/* Restrained Ambient Surface Light (Dark Mode only, ultra-subtle for long sessions) */}
-      {effectiveTheme === 'dark' && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden z-0"
-        >
-          <div
-            className={`absolute -top-48 -start-40 w-[26rem] h-[26rem] rounded-full bg-indigo-500/6 blur-3xl transition-opacity ${
-              settings.appearance.glowIntensity === 'subtle'
-                ? 'opacity-30'
-                : settings.appearance.glowIntensity === 'vibrant'
-                ? 'opacity-75'
-                : 'opacity-50'
-            }`}
-          />
-          <div
-            className={`absolute top-1/3 -end-48 w-[24rem] h-[24rem] rounded-full bg-cyan-500/5 blur-3xl transition-opacity ${
-              settings.appearance.glowIntensity === 'subtle'
-                ? 'opacity-25'
-                : settings.appearance.glowIntensity === 'vibrant'
-                ? 'opacity-70'
-                : 'opacity-45'
-            }`}
-          />
-        </div>
-      )}
-
-      {/* Navigation Sidebar */}
-      <Sidebar
-        activePage={activePage}
-        onSelectPage={handleNavigate}
-        collapsed={sidebarCollapsed}
-        onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-        projectCount={projects.length}
-        mediaCount={mediaAssets.length}
-        openTaskCount={creatorTasks.filter((t) => t.status !== 'Completed').length}
-        userProfile={settings.profile}
-        isRtl={isRtl}
-        authUser={authUser}
-        onOpenAuthModal={() => setIsAuthModalOpen(true)}
-        onSignOut={handleSignOut}
-      />
-
-      {/* Screen-reader live route change announcer */}
-      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {isRtl
-          ? `الصفحة الحالية: ${getLocalizedPageTitle(activePage, true)}`
-          : `Current page: ${getLocalizedPageTitle(activePage, false)}`}
-      </div>
-
-      {/* Main Content Column (Offset cleanly beside fixed desktop Sidebar in LTR & RTL) */}
-      <div
-        className={`flex-1 flex flex-col min-w-0 w-full relative z-10 pb-20 lg:pb-0 transition-[padding] duration-200 ease-out ${desktopSidebarOffsetClass}`}
-      >
-        <TopHeader
-          activePage={activePage}
-          activeProjectTitle={activeProject?.title}
-          projects={projects.filter((p) => !p.isArchived || p.id === activeProject?.id)}
-          activeProjectId={activeProject?.id}
-          onSelectProject={(projectId) => {
-            const nextProj = projects.find((p) => p.id === projectId);
-            handleSelectActiveProject(projectId, false);
-            if (nextProj) {
-              toast.notify({
-                title: 'Active Project Switched',
-                message: `${nextProj.title} (${nextProj.workflowStage})`,
-                tone: 'info',
-                durationMs: 3000,
-              });
-            }
-          }}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          mobileMenuOpen={mobileMenuOpen}
-          onPrimaryAction={handleTopPrimaryAction}
-          onOpenAiToolkit={() =>
-            handleOpenAiTool(PAGE_DEFAULT_AI_TOOL[activePage], activeProject?.id ?? null)
-          }
-          onNavigate={handleNavigate}
-          isRtl={isRtl}
+      {shouldShowOnboarding ? (
+        <WelcomeOnboardingView
+          initialName={settings.profile.displayName}
+          initialPlatform={settings.defaults.defaultPlatform}
           effectiveTheme={effectiveTheme}
           onToggleTheme={handleToggleWorkspaceTheme}
-          notifications={creatorNotifications}
-          onMarkAllNotificationsRead={handleMarkAllCreatorNotificationsRead}
-          userProfile={settings.profile}
-          authUser={authUser}
-          onOpenAuthModal={() => setIsAuthModalOpen(true)}
-          onSignOut={handleSignOut}
+          onChangeLocale={handleChangeLocale}
+          onOpenAuth={(mode) => openAuthModalInMode(mode)}
+          onCompleteOnboarding={handleCompleteOnboarding}
         />
+      ) : (
+        <>
+        <div
+          dir={isRtl ? 'rtl' : 'ltr'}
+          className={`min-h-screen bg-[var(--cf-bg-canvas)] text-[var(--cf-text-primary)] flex flex-col lg:flex-row selection:bg-[var(--cf-primary-soft)] selection:text-[var(--cf-text-primary)] ${
+            effectiveTheme === 'light' ? 'cf-theme-light' : ''
+          } ${settings.appearance.reducedMotion ? 'motion-reduce' : ''} ${
+            settings.appearance.highContrastFocus ? 'cf-high-contrast-focus' : ''
+          } ${settings.appearance.largerText ? 'cf-larger-text' : ''}`}
+        >
+          <a href="#main-content" className="cf-skip-link">
+            {isRtl ? 'تخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
+          </a>
+
+          {/* Restrained Ambient Surface Light (Dark Mode only, ultra-subtle for long sessions) */}
+          {effectiveTheme === 'dark' && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed inset-0 overflow-hidden z-0"
+            >
+              <div
+                className={`absolute -top-48 -start-40 w-[26rem] h-[26rem] rounded-full bg-indigo-500/6 blur-3xl transition-opacity ${
+                  settings.appearance.glowIntensity === 'subtle'
+                    ? 'opacity-30'
+                    : settings.appearance.glowIntensity === 'vibrant'
+                    ? 'opacity-75'
+                    : 'opacity-50'
+                }`}
+              />
+              <div
+                className={`absolute top-1/3 -end-48 w-[24rem] h-[24rem] rounded-full bg-cyan-500/5 blur-3xl transition-opacity ${
+                  settings.appearance.glowIntensity === 'subtle'
+                    ? 'opacity-25'
+                    : settings.appearance.glowIntensity === 'vibrant'
+                    ? 'opacity-70'
+                    : 'opacity-45'
+                }`}
+              />
+            </div>
+          )}
+
+          {/* Navigation Sidebar */}
+          <Sidebar
+            activePage={activePage}
+            onSelectPage={handleNavigate}
+            collapsed={sidebarCollapsed}
+            onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+            projectCount={projects.length}
+            mediaCount={mediaAssets.length}
+            openTaskCount={creatorTasks.filter((t) => t.status !== 'Completed').length}
+            userProfile={settings.profile}
+            isRtl={isRtl}
+            locale={settings.localization.language}
+            onChangeLocale={handleChangeLocale}
+            effectiveTheme={effectiveTheme}
+            onToggleTheme={handleToggleWorkspaceTheme}
+            activeStage={activeProject?.workflowStage}
+            onNavigateStage={(stage) => {
+              if (activeProject) {
+                handleAdvanceProjectStage(activeProject.id, stage);
+              }
+              handleNavigate(STAGE_TO_PAGE[stage]);
+            }}
+            authUser={authUser}
+            onOpenAuthModal={() => openAuthModalInMode('signin')}
+            onSignOut={handleSignOut}
+          />
+
+          {/* Screen-reader live route change announcer */}
+          <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+            {isRtl
+              ? `الصفحة الحالية: ${getLocalizedPageTitle(activePage, true)}`
+              : `Current page: ${getLocalizedPageTitle(activePage, false)}`}
+          </div>
+
+          {/* Main Content Column (Offset cleanly beside fixed desktop Sidebar in LTR & RTL) */}
+          <div
+            className={`flex-1 flex flex-col min-w-0 w-full relative z-10 pb-20 lg:pb-0 transition-[padding] duration-200 ease-out ${desktopSidebarOffsetClass}`}
+          >
+            <TopHeader
+              activePage={activePage}
+              activeProjectTitle={activeProject?.title}
+              projects={projects.filter((p) => !p.isArchived || p.id === activeProject?.id)}
+              activeProjectId={activeProject?.id}
+              onSelectProject={(projectId) => {
+                const nextProj = projects.find((p) => p.id === projectId);
+                handleSelectActiveProject(projectId, false);
+                if (nextProj) {
+                  toast.notify({
+                    title: isRtl ? 'تم تبديل المشروع النشط' : 'Active Project Switched',
+                    message: `${nextProj.title} (${nextProj.workflowStage})`,
+                    tone: 'info',
+                    durationMs: 3000,
+                  });
+                }
+              }}
+              onOpenMobileMenu={() => setMobileMenuOpen(true)}
+              mobileMenuOpen={mobileMenuOpen}
+              onPrimaryAction={handleTopPrimaryAction}
+              onQuickCreate={handleQuickCreate}
+              onOpenAiToolkit={() =>
+                handleOpenAiTool(PAGE_DEFAULT_AI_TOOL[activePage], activeProject?.id ?? null)
+              }
+              onNavigate={handleNavigate}
+              isRtl={isRtl}
+              locale={settings.localization.language}
+              onChangeLocale={handleChangeLocale}
+              effectiveTheme={effectiveTheme}
+              onToggleTheme={handleToggleWorkspaceTheme}
+              notifications={creatorNotifications}
+              onMarkAllNotificationsRead={handleMarkAllCreatorNotificationsRead}
+              userProfile={settings.profile}
+              authUser={authUser}
+              onOpenAuthModal={() => openAuthModalInMode('signin')}
+              onSignOut={handleSignOut}
+            />
 
         {!isOnline && (
           <div
@@ -6345,6 +6605,7 @@ export default function App() {
           </div>
         </main>
       </div>
+      </div>
 
       {/* Centralized AI Toolkit Drawer (accessible from every CreatorFlow page) */}
       <AiToolDrawer
@@ -6366,12 +6627,47 @@ export default function App() {
         onNavigate={handleNavigate}
       />
 
-      {/* Authentication Modal */}
+      <MobileBottomNav
+        activePage={activePage}
+        onSelectPage={handleNavigate}
+        onOpenDrawer={() => setMobileMenuOpen(true)}
+        drawerOpen={mobileMenuOpen}
+        isRtl={isRtl}
+      />
+      </>
+      )}
+
+      {/* Authentication Modal (accessible both during onboarding and inside workspace) */}
       <AuthModal
         isOpen={isAuthModalOpen}
+        initialMode={authModalMode}
         onClose={() => setIsAuthModalOpen(false)}
         currentUser={authUser}
-        onAuthSuccess={(user) => setAuthUser(user)}
+        onAuthSuccess={(user) => {
+          setAuthUser(user);
+          if (settings.onboarding?.completed === false) {
+            setWorkspace((prev) => ({
+              ...prev,
+              settings: {
+                ...prev.settings,
+                profile: {
+                  ...prev.settings.profile,
+                  displayName:
+                    user.name &&
+                    (prev.settings.profile.displayName === 'مبدع جديد' ||
+                      prev.settings.profile.displayName === 'Elena Vance')
+                      ? user.name
+                      : prev.settings.profile.displayName,
+                },
+                onboarding: {
+                  completed: true,
+                  mode: 'sample',
+                  completedAt: getNowIsoTimestamp(),
+                },
+              },
+            }));
+          }
+        }}
         onSignOut={handleSignOut}
         onSyncWorkspaceToCloud={handleSyncWorkspaceToCloud}
         onLoadCloudWorkspace={handleLoadCloudWorkspace}
@@ -6382,15 +6678,6 @@ export default function App() {
           handleNavigate('settings');
         }}
       />
-
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav
-        activePage={activePage}
-        onSelectPage={handleNavigate}
-        onOpenDrawer={() => setMobileMenuOpen(true)}
-        drawerOpen={mobileMenuOpen}
-        isRtl={isRtl}
-      />
-    </div>
+    </LocaleProvider>
   );
 }

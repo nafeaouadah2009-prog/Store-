@@ -27,6 +27,12 @@ export interface SidebarProps {
   openTaskCount?: number;
   userProfile: UserSettings['profile'];
   isRtl: boolean;
+  locale?: import('../../types/creatorflow').InterfaceLanguage;
+  onChangeLocale?: (next: import('../../types/creatorflow').InterfaceLanguage) => void;
+  effectiveTheme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
+  activeStage?: import('../../types/creatorflow').WorkflowStage;
+  onNavigateStage?: (stage: import('../../types/creatorflow').WorkflowStage) => void;
   authUser?: AppwriteAuthUser | null;
   onOpenAuthModal?: () => void;
   onSignOut?: () => Promise<void>;
@@ -44,6 +50,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   openTaskCount,
   userProfile,
   isRtl,
+  locale,
+  onChangeLocale,
+  effectiveTheme,
+  onToggleTheme,
+  activeStage,
+  onNavigateStage,
   authUser,
   onOpenAuthModal,
   onSignOut,
@@ -178,6 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     active={activePage === item.id}
                     collapsed={collapsed}
                     badgeCount={getBadgeCount(item.badgeKey)}
+                    stageNumber={item.stageNumber}
                     tooltipPlacement="end"
                     onClick={() => handleNavClick(item.id)}
                   />
@@ -355,6 +368,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         openTaskCount={openTaskCount}
         userProfile={userProfile}
         isRtl={isRtl}
+        locale={locale}
+        onChangeLocale={onChangeLocale}
+        effectiveTheme={effectiveTheme}
+        onToggleTheme={onToggleTheme}
+        activeStage={activeStage}
+        onNavigateStage={onNavigateStage}
         authUser={authUser}
         onOpenAuthModal={onOpenAuthModal}
         onSignOut={onSignOut}

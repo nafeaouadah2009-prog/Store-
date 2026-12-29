@@ -48,6 +48,7 @@ import { useFlushPendingSave } from '../lib/androidBackHandler';
 import { renderDesignThumbnailDataUrl } from '../utils/designCanvasRenderer';
 import { ModalDialog } from '../components/ui/ModalDialog';
 import { useToast } from '../components/ui/ToastProvider';
+import { useI18n } from '../i18n';
 import { DesignHomeWorkspace } from '../components/design-studio/DesignHomeWorkspace';
 import { DesignCanvasViewport } from '../components/design-studio/DesignCanvasViewport';
 import {
@@ -134,6 +135,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   onNavigate,
 }) => {
   const toast = useToast();
+  const { isRtl } = useI18n();
 
   // Mode: Home Workspace vs Active Visual Editor
   const [activeDesignId, setActiveDesignId] = useState<string | null>(null);
@@ -806,7 +808,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   return (
     <div
       data-cf-ui="true"
-      className="flex flex-col h-[calc(100vh-5.5rem)] min-h-[600px] -mx-4 sm:-mx-6 lg:-mx-8 -mt-2 border-t border-[var(--cf-border-subtle)] bg-[var(--cf-bg-app)] overflow-hidden"
+      className="flex flex-col h-[calc(100vh-5.5rem)] min-h-[600px] -mx-4 sm:-mx-6 lg:-mx-8 -mt-2 border-t border-[var(--cf-border-subtle)] bg-[var(--cf-bg-canvas)] overflow-hidden"
     >
       {/* Top Studio Editor Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] shrink-0">
@@ -814,10 +816,10 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
           <button
             type="button"
             onClick={handleBackToHome}
-            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] text-xs font-medium text-[var(--cf-text-primary)] shrink-0 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[38px] rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] text-xs font-medium text-[var(--cf-text-primary)] shrink-0 cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
-            <span className="hidden sm:inline">Designs</span>
+            <span className="hidden sm:inline">{isRtl ? 'التصاميم' : 'Designs'}</span>
           </button>
 
           <input
@@ -826,11 +828,11 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             onChange={(e) =>
               mutateDraft((prev) => ({ ...prev, title: e.target.value }), false)
             }
-            aria-label="Design title"
+            aria-label={isRtl ? 'عنوان التصميم' : 'Design title'}
             className="min-w-[120px] max-w-xs flex-1 px-2.5 py-1.5 rounded-lg bg-transparent hover:bg-[var(--cf-bg-hover)] focus:bg-[var(--cf-bg-inset)] border border-transparent focus:border-[var(--cf-primary)] text-sm font-semibold text-[var(--cf-text-primary)] focus:outline-none truncate"
           />
 
-          <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] text-[11px] font-mono text-[var(--cf-text-secondary)] shrink-0">
+          <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] text-[11px] font-mono text-[var(--cf-text-secondary)] shrink-0 tabular-nums">
             {draft.width}×{draft.height}px
           </span>
 
@@ -841,7 +843,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                 onSelectProject(linkedProject.id);
                 onNavigate('projects');
               }}
-              title={`Open linked project: ${linkedProject.title}`}
+              title={isRtl ? `فتح المشروع المرتبط: ${linkedProject.title}` : `Open linked project: ${linkedProject.title}`}
               className="hidden 2xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-cyan-500/35 bg-cyan-500/10 text-[11px] font-medium text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 max-w-[160px] truncate shrink-0 cursor-pointer transition-colors"
             >
               <Link2 className="w-3 h-3 shrink-0" />
@@ -860,10 +862,10 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
               }`}
             />
             {saveStatus === 'saved'
-              ? 'Saved locally'
+              ? (isRtl ? 'محفوظ محلياً' : 'Saved locally')
               : saveStatus === 'saving'
-                ? 'Saving...'
-                : 'Unsaved'}
+                ? (isRtl ? 'جارٍ الحفظ...' : 'Saving...')
+                : (isRtl ? 'غير محفوظ' : 'Unsaved')}
           </span>
         </div>
 
@@ -873,9 +875,9 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             type="button"
             onClick={handleUndo}
             disabled={past.length === 0}
-            title="Undo (Ctrl+Z)"
-            aria-label="Undo"
-            className="p-2 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)] disabled:opacity-40 cursor-pointer transition-colors"
+            title={isRtl ? 'تراجع' : 'Undo (Ctrl+Z)'}
+            aria-label={isRtl ? 'تراجع' : 'Undo'}
+            className="p-2 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)] disabled:opacity-40 cursor-pointer transition-colors"
           >
             <Undo2 className="w-4 h-4" />
           </button>
@@ -883,9 +885,9 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             type="button"
             onClick={handleRedo}
             disabled={future.length === 0}
-            title="Redo (Ctrl+Shift+Z)"
-            aria-label="Redo"
-            className="p-2 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)] disabled:opacity-40 cursor-pointer transition-colors"
+            title={isRtl ? 'إعادة' : 'Redo (Ctrl+Shift+Z)'}
+            aria-label={isRtl ? 'إعادة' : 'Redo'}
+            className="p-2 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)] disabled:opacity-40 cursor-pointer transition-colors"
           >
             <Redo2 className="w-4 h-4" />
           </button>
@@ -893,49 +895,49 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
           <button
             type="button"
             onClick={() => setHistoryLinksModal({ open: true, tab: 'history' })}
-            title="Snapshots & Version History"
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] text-xs text-[var(--cf-text-primary)] cursor-pointer transition-colors"
+            title={isRtl ? 'النسخ وسجل التعديلات' : 'Snapshots & Version History'}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[38px] rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] text-xs text-[var(--cf-text-primary)] cursor-pointer transition-colors"
           >
             <History className="w-3.5 h-3.5 text-[var(--cf-text-muted)]" />
-            <span className="hidden xl:inline">History</span>
+            <span className="hidden xl:inline">{isRtl ? 'السجل' : 'History'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setHistoryLinksModal({ open: true, tab: 'links' })}
-            title="Link to Project, Video, Script, or Planner"
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] text-xs text-[var(--cf-text-primary)] cursor-pointer transition-colors"
+            title={isRtl ? 'ربط بمشروع أو فيديو أو نص' : 'Link to Project, Video, Script, or Planner'}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[38px] rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] text-xs text-[var(--cf-text-primary)] cursor-pointer transition-colors"
           >
             <Link2 className="w-3.5 h-3.5 text-[var(--cf-text-muted)]" />
-            <span className="hidden xl:inline">Links</span>
+            <span className="hidden xl:inline">{isRtl ? 'الروابط' : 'Links'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowAiModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-xs font-semibold text-cyan-700 dark:text-cyan-300 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-xs font-semibold text-cyan-700 dark:text-cyan-300 cursor-pointer transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">AI Assist</span>
+            <span className="hidden sm:inline">{isRtl ? 'مساعد الذكاء' : 'AI Assist'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => void persistDraftNow(draft, true)}
             title={lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleTimeString()}` : 'Save design'}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] text-xs font-medium text-[var(--cf-text-primary)] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] text-xs font-medium text-[var(--cf-text-primary)] cursor-pointer transition-colors"
           >
             <Save className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="hidden md:inline">Save</span>
+            <span className="hidden md:inline">{isRtl ? 'حفظ' : 'Save'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowExportModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--cf-primary)] hover:bg-[var(--cf-primary-hover)] text-xs font-semibold text-white cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[var(--cf-primary)] hover:bg-[var(--cf-primary-hover)] text-xs font-semibold text-[var(--cf-primary-foreground)] cursor-pointer transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Export</span>
+            <span>{isRtl ? 'تصدير' : 'Export'}</span>
           </button>
         </div>
       </div>
@@ -944,10 +946,10 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
       <div className="lg:hidden grid grid-cols-4 border-b border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] p-1 gap-1 shrink-0">
         {(
           [
-            { id: 'canvas', label: 'Canvas', icon: Palette },
-            { id: 'add', label: 'Add', icon: Sparkles },
-            { id: 'layers', label: 'Layers', icon: Layers },
-            { id: 'inspector', label: 'Style', icon: SlidersHorizontal },
+            { id: 'canvas', label: isRtl ? 'اللوحة' : 'Canvas', icon: Palette },
+            { id: 'add', label: isRtl ? 'إضافة' : 'Add', icon: Sparkles },
+            { id: 'layers', label: isRtl ? 'الطبقات' : 'Layers', icon: Layers },
+            { id: 'inspector', label: isRtl ? 'التنسيق' : 'Style', icon: SlidersHorizontal },
           ] as const
         ).map((m) => {
           const Icon = m.icon;
@@ -961,9 +963,9 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                 if (m.id === 'add') setLeftTab('elements');
                 if (m.id === 'layers') setLeftTab('layers');
               }}
-              className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+              className={`flex items-center justify-center gap-1.5 py-2.5 min-h-[42px] rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                 active
-                  ? 'bg-[var(--cf-primary)] text-white'
+                  ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)]'
                   : 'text-[var(--cf-text-secondary)] hover:bg-[var(--cf-bg-hover)]'
               }`}
             >

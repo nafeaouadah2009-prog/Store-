@@ -50,6 +50,7 @@ import { buildScopedProjectContext } from '../services/aiContextBuilder';
 import { AiClientError, streamAiChat } from '../services/aiClientService';
 import { STUDIO_TOKENS } from '../styles/designTokens';
 import type { AppwriteAuthUser } from '../lib/appwriteClient';
+import { useI18n } from '../i18n';
 
 interface AiAssistantPageProps {
   projects: Project[];
@@ -116,6 +117,7 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
   initialTab = 'chat',
   initialToolId = 'idea-generation',
 }) => {
+  const { isRtl } = useI18n();
   const [activeTab, setActiveTab] = useState<'chat' | 'toolkit'>(initialTab);
   const [sidebarOpenMobile, setSidebarOpenMobile] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -176,20 +178,34 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
 
   const starterPrompts = useMemo(() => {
     if (contextProject) {
-      return [
-        `Draft 3 high-retention opening hooks for "${contextProject.title}"`,
-        `Audit the current script & scenes and identify the top 3 improvements`,
-        `Break "${contextProject.title}" into 5 visual storyboard scenes with captions`,
-        `Repurpose this project into a ${contextProject.primaryPlatform === 'LinkedIn' ? 'YouTube Short' : 'LinkedIn post'} and social caption`,
-      ];
+      return isRtl
+        ? [
+            `اقترح 3 افتتاحيات عالية التفاعل لمشروع "${contextProject.title}"`,
+            'راجع النص والمشاهد الحالية واقترح أهم 3 تحسينات',
+            `قسّم "${contextProject.title}" إلى 5 مشاهد مصورة مع تعليق مناسب`,
+            `أعد صياغة هذا المشروع لمنصة ${contextProject.primaryPlatform === 'LinkedIn' ? 'YouTube Shorts' : 'LinkedIn'}`,
+          ]
+        : [
+            `Draft 3 high-retention opening hooks for "${contextProject.title}"`,
+            `Audit the current script & scenes and identify the top 3 improvements`,
+            `Break "${contextProject.title}" into 5 visual storyboard scenes with captions`,
+            `Repurpose this project into a ${contextProject.primaryPlatform === 'LinkedIn' ? 'YouTube Short' : 'LinkedIn post'} and social caption`,
+          ];
     }
-    return [
-      'Brainstorm 5 evergreen educational video ideas for creator productivity',
-      'Design a 2-week publishing calendar balancing 1 long-form and 3 short-form posts',
-      'Compare three hook structures for a 60-second vertical tutorial',
-      'Write a clean creator production checklist from Idea to Publish',
-    ];
-  }, [contextProject]);
+    return isRtl
+      ? [
+          'اقترح 5 أفكار فيديو تعليمية دائمة التفاعل لزيادة إنتاجية الصناع',
+          'صمم جدول نشر لأسبوعين يجمع بين فيديو طويل و3 مقاطع قصيرة',
+          'قارن بين 3 هياكل افتتاحية لفيديو تعليمي مدته 60 ثانية',
+          'اكتب قائمة تحقق عملية من الفكرة حتى النشر النهائي',
+        ]
+      : [
+          'Brainstorm 5 evergreen educational video ideas for creator productivity',
+          'Design a 2-week publishing calendar balancing 1 long-form and 3 short-form posts',
+          'Compare three hook structures for a 60-second vertical tutorial',
+          'Write a clean creator production checklist from Idea to Publish',
+        ];
+  }, [contextProject, isRtl]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -501,18 +517,21 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
           <span className={STUDIO_TOKENS.eyebrow}>
             <Sparkles className="h-3.5 w-3.5 text-[var(--cf-accent-text)]" aria-hidden="true" />
             <span>
-              Centralized AI Infrastructure ·{' '}
+              {isRtl ? 'مساعد الذكاء المرتبط بمشروعك · ' : 'Centralized AI Infrastructure · '}
               {providerStatus?.configured
                 ? `Google Gemini (${preferredModel})`
-                : 'Provider Configuration Required'}
+                : isRtl
+                  ? 'يتطلب إعداد المزوّد على الخادم'
+                  : 'Provider Configuration Required'}
             </span>
           </span>
           <h1 className={`mt-1 ${STUDIO_TOKENS.pageTitle}`}>
-            AI Studio Assistant &amp; Creator Toolkit
+            {isRtl ? 'مساعد الذكاء وأدوات الصانع' : 'AI Studio Assistant & Creator Toolkit'}
           </h1>
           <p className={STUDIO_TOKENS.pageSubtitle}>
-            Project-aware conversational workspace and 20 structured creator AI tools
-            powered by CreatorFlow&apos;s centralized server-side Gemini service.
+            {isRtl
+              ? 'محادثة مرتبطة بسياق مشروعك مع ٢٠ أداة متخصصة لتوليد الأفكار والنصوص والخطط.'
+              : "Project-aware conversational workspace and 20 structured creator AI tools powered by CreatorFlow's centralized server-side Gemini service."}
           </p>
         </div>
 

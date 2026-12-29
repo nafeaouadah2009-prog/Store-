@@ -1154,28 +1154,30 @@ export const DEMO_DAILY_TRAJECTORY: DailyMetricPoint[] = [
 
 export const INITIAL_USER_SETTINGS: UserSettings = {
   profile: {
-    displayName: 'Elena Vance',
-    handle: '@elenavance.studio',
-    roleTitle: 'Creative Director & Technical Producer',
-    primaryNiche: 'Design Systems, Creator Operations & Digital Media',
-    bio: 'Building frameworks and documentaries for independent creators and modern product teams.',
-    contactEmail: 'elena@creatorflow.example',
+    displayName: 'مبدع جديد',
+    handle: '@creator.studio',
+    roleTitle: 'صانع محتوى رقمي',
+    primaryNiche: 'المحتوى المرئي، التعليم، والنشر متعدد المنصات',
+    bio: 'أخطط وأكتب وأنتج المحتوى الإبداعي من الفكرة إلى النشر في مساحة عمل موحدة.',
+    contactEmail: '',
   },
   appearance: {
     glowIntensity: 'balanced',
     density: 'comfortable',
     reducedMotion: false,
+    theme: 'dark',
   },
   defaults: {
     defaultPlatform: 'YouTube',
     defaultAspectRatio: '16:9',
-    defaultLanguage: 'English',
+    defaultLanguage: 'Arabic',
   },
   localization: {
-    language: 'en-US',
-    timezone: 'UTC-07:00 (Pacific Time)',
+    language: 'ar-SA',
+    timezone: 'UTC+03:00 (Riyadh / AST)',
     dateFormat: 'YYYY-MM-DD',
-    startWeekOnMonday: true,
+    timeFormat: '24h',
+    startWeekOnMonday: false,
   },
   notifications: {
     emailDigest: true,
@@ -1183,7 +1185,10 @@ export const INITIAL_USER_SETTINGS: UserSettings = {
     stageMilestoneAlerts: true,
   },
   account: {
-    workspaceName: 'Vance Media Studio',
-    planTier: 'Creator Pro (Frontend Preview)',
+    workspaceName: 'استوديو الإبداع',
+    planTier: 'مساحة العمل الإبداعية',
+  },
+  onboarding: {
+    completed: false,
   },
 };

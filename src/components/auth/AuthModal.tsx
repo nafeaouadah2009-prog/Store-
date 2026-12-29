@@ -6,6 +6,7 @@ import {
   CloudUpload,
   Copy,
   DownloadCloud,
+  Globe,
   Info,
   KeyRound,
   Loader2,
@@ -33,10 +34,12 @@ import {
 } from '../../services/appwriteAuthService';
 import type { SyncReport } from '../../services/workspaceSyncService';
 import type { GuestCloudMergePreview } from '../../types/creatorflow';
+import { useI18n } from '../../i18n';
 import { STUDIO_TOKENS } from '../../styles/designTokens';
 
 interface AuthModalProps {
   isOpen: boolean;
+  initialMode?: 'signin' | 'signup' | 'recovery';
   onClose: () => void;
   currentUser: AppwriteAuthUser | null;
   onAuthSuccess: (user: AppwriteAuthUser) => void;
@@ -49,6 +52,7 @@ interface AuthModalProps {
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
+  initialMode = 'signin',
   onClose,
   currentUser,
   onAuthSuccess,
@@ -58,7 +62,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onPreviewCloudMerge,
   onOpenCloudSyncSettings,
 }) => {
-  const [mode, setMode] = useState<'signin' | 'signup' | 'recovery' | 'complete-recovery'>('signin');
+  const { locale, isRtl, dict, setLocale } = useI18n();
+  const [mode, setMode] = useState<'signin' | 'signup' | 'recovery' | 'complete-recovery'>(initialMode);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -79,6 +84,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const inEmbeddedIframe = isRunningInEmbeddedIframe();
 
   useEffect(() => {
+    if (isOpen && mode !== 'complete-recovery') {
+      setMode(initialMode);
+      setErrorMsg(null);
+      setSuccessMsg(null);
+    }
+  }, [isOpen, initialMode]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const authError = params.get('auth_error');
@@ -90,7 +103,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (authError) {
       setErrorMsg(
-        'Appwrite OAuth sign-in did not complete. Please try again or use Email/Password.'
+        isRtl
+          ? 'لم يكتمل تسجيل الدخول عبر Google. يمكنك المحاولة مجدداً أو استخدام البريد وكلمة المرور.'
+          : 'Google sign-in did not complete. Please try again or use Email & Password.'
       );
       setAutoOpenedForCallback(true);
       params.delete('auth_error');
@@ -114,13 +129,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       void completeEmailVerification(userId, secret)
         .then(() => {
           setSuccessMsg(
-            'Your email address has been verified with Appwrite Authentication.'
+            isRtl
+              ? 'تم توثيق بريدك الإلكتروني بنجاح.'
+              : 'Your email address has been verified successfully.'
           );
         })
         .catch((err) => {
           setErrorMsg(
             err instanceof Error
               ? err.message
+              : isRtl
+              ? 'تعذر إكمال توثيق البريد الإلكتروني. قد يكون الرابط منتهي الصلاحية.'
               : 'Unable to complete email verification. The link may have expired.'
           );
         });
@@ -134,7 +153,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         window.location.hash;
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [isOpen]);
+  }, [isOpen, isRtl]);
 
   const effectiveIsOpen = isOpen || autoOpenedForCallback;
 
@@ -164,7 +183,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 3000);
     } catch {
-      setErrorMsg(`Copy this URL to open in a standalone tab: ${configStatus.redirectUrl}`);
+      setErrorMsg(configStatus.redirectUrl);
     }
   };
 
@@ -179,12 +198,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setErrorMsg('Please enter both an email address and password.');
+      setErrorMsg(dict.auth.errorMissingFields);
       return;
     }
 
     if (mode === 'signup' && password.length < 8) {
-      setErrorMsg('Password must be at least 8 characters long for Appwrite Auth.');
+      setErrorMsg(dict.auth.errorPasswordMin);
       return;
     }
 
@@ -197,15 +216,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       onAuthSuccess(user);
       setSuccessMsg(
-        mode === 'signin'
-          ? `Signed in as ${user.email}. Your local guest workspace (creatorflow_workspace_v2) remains untouched.`
-          : `Account created and signed in as ${user.email}. Your local workspace data in creatorflow_workspace_v2 was preserved.`
+        isRtl
+          ? mode === 'signin'
+            ? `تم تسجيل الدخول بنجاح (${user.email}). تبقى مشاريعك المحلية محفوظة بالكامل.`
+            : `تم إنشاء الحساب وتسجيل الدخول (${user.email}). تم الحفاظ على بيانات جهازك المحلية.`
+          : mode === 'signin'
+          ? `Signed in as ${user.email}. Your local workspace projects remain preserved.`
+          : `Account created and signed in as ${user.email}. Your local workspace data was preserved.`
       );
       setPassword('');
       setConfirmPassword('');
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'An unexpected authentication error occurred.'
+        err instanceof Error
+          ? err.message
+          : isRtl
+          ? 'حدث خطأ غير متوقع أثناء المصادقة.'
+          : 'An unexpected authentication error occurred.'
       );
     } finally {
       setLoading(false);
@@ -223,11 +250,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       await requestPasswordRecovery(email);
       setSuccessMsg(
-        'Password recovery request submitted to Appwrite Auth. If an account exists and SMTP email delivery is configured in your Appwrite Console, a reset link will be sent to that address.'
+        isRtl
+          ? 'تم إرسال طلب استعادة كلمة المرور إلى خادم الحسابات. إذا كان البريد مسجلاً وخدمة البريد مفعّلة في Appwrite، فسيصل رابط التعيين قريباً.'
+          : 'Password recovery requested. If the account exists and email delivery (SMTP) is configured in Appwrite Console, a reset link will be sent.'
       );
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to send password recovery email.'
+        err instanceof Error
+          ? err.message
+          : isRtl
+          ? 'تعذر إرسال رابط استعادة كلمة المرور.'
+          : 'Unable to send password recovery email.'
       );
     } finally {
       setLoading(false);
@@ -238,15 +271,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     resetMessages();
     if (!recoveryParams) {
-      setErrorMsg('Recovery verification parameters are missing.');
+      setErrorMsg(isRtl ? 'بيانات الاستعادة مفقودة.' : 'Recovery verification parameters are missing.');
       return;
     }
     if (password.length < 8) {
-      setErrorMsg('New password must be at least 8 characters.');
+      setErrorMsg(dict.auth.errorPasswordMin);
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
+      setErrorMsg(dict.auth.errorPasswordMismatch);
       return;
     }
     setLoading(true);
@@ -256,10 +289,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setPassword('');
       setConfirmPassword('');
       setMode('signin');
-      setSuccessMsg('Password updated successfully. You can now sign in with your new password.');
+      setSuccessMsg(
+        isRtl
+          ? 'تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.'
+          : 'Password updated successfully. You can now sign in with your new password.'
+      );
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to complete password recovery.'
+        err instanceof Error
+          ? err.message
+          : isRtl
+          ? 'تعذر تحديث كلمة المرور.'
+          : 'Unable to complete password recovery.'
       );
     } finally {
       setLoading(false);
@@ -273,7 +314,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       startGoogleOAuthFlow();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to start Google OAuth flow.'
+        err instanceof Error
+          ? err.message
+          : isRtl
+          ? 'تعذر بدء تسجيل الدخول عبر Google.'
+          : 'Unable to start Google OAuth flow.'
       );
       setOauthLoading(false);
     }
@@ -288,12 +333,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setMergePreview(preview);
       if (preview) {
         setSuccessMsg(
-          `Merge preview ready: ${preview.newFromCloud} cloud-only item(s), ${preview.newFromLocal} local-only item(s), ${preview.matchedDuplicatesPrevented} duplicate(s) prevented, ${preview.conflicts.length} conflict(s) detected.`
+          isRtl
+            ? `المعاينة جاهزة: ${preview.newFromCloud} من السحابة، ${preview.newFromLocal} من الجهاز، ${preview.conflicts.length} تعارض.`
+            : `Merge preview ready: ${preview.newFromCloud} cloud-only, ${preview.newFromLocal} local-only, ${preview.conflicts.length} conflict(s).`
         );
       }
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to preview cloud merge.'
+        err instanceof Error
+          ? err.message
+          : isRtl
+          ? 'تعذر معاينة الدمج السحابي.'
+          : 'Unable to preview cloud merge.'
       );
     } finally {
       setSyncLoading(false);
@@ -308,12 +359,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const report = await onSyncWorkspaceToCloud();
       if (report) {
         setSuccessMsg(
-          `Synced ${report.projectsSynced} projects, ${report.scenesSynced} scenes, ${report.assetsSynced} media records, ${report.ideasSynced} ideas, and settings to Appwrite Cloud. Local storage remains preserved.`
+          isRtl
+            ? `تمت مزامنة ${report.projectsSynced} مشاريع و${report.ideasSynced} أفكار و${report.assetsSynced} وسائط مع السحابة بنجاح.`
+            : `Synced ${report.projectsSynced} projects, ${report.ideasSynced} ideas, and ${report.assetsSynced} media records to Cloud.`
         );
       }
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Failed to sync workspace to Appwrite Cloud.'
+        err instanceof Error
+          ? err.message
+          : isRtl
+          ? 'تعذر رفع البيانات إلى السحابة.'
+          : 'Failed to sync workspace to Cloud.'
       );
     } finally {
       setSyncLoading(false);
@@ -327,15 +384,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const loaded = await onLoadCloudWorkspace();
       if (loaded) {
-        setSuccessMsg('Loaded and merged your saved projects and preferences from Appwrite Cloud.');
+        setSuccessMsg(
+          isRtl
+            ? 'تم جلب بياناتك المحفوظة من السحابة ودمجها بأمان.'
+            : 'Loaded and safely merged your saved workspace from Cloud.'
+        );
       } else {
         setSuccessMsg(
-          'No cloud projects found yet for this account. Click "Sync Local Workspace to Cloud" to upload your current workspace safely.'
+          isRtl
+            ? 'لا توجد بيانات سحابية لهذا الحساب بعد. يمكنك مزامنة بيانات جهازك الآن.'
+            : 'No cloud projects found for this account yet. Sync your device workspace to back it up.'
         );
       }
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Failed to load workspace from Appwrite Cloud.'
+        err instanceof Error
+          ? err.message
+          : isRtl
+          ? 'تعذر جلب البيانات من السحابة.'
+          : 'Failed to load workspace from Cloud.'
       );
     } finally {
       setSyncLoading(false);
@@ -349,35 +416,91 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       await onSignOut();
       setMergePreview(null);
       setSuccessMsg(
-        'Signed out of Appwrite session. Guest mode and your local workspace data remain active.'
+        isRtl
+          ? 'تم تسجيل الخروج. تبقى أعمالك المحلية متاحة في وضع الضيف.'
+          : 'Signed out cleanly. Guest Mode and your local workspace remain active.'
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to sign out.');
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isRtl
+          ? 'تعذر تسجيل الخروج.'
+          : 'Failed to sign out.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const modalTitle = currentUser
+    ? dict.auth.cloudSessionTitle
+    : mode === 'signup'
+    ? dict.auth.signUpTitle
+    : mode === 'recovery'
+    ? dict.auth.recoveryTitle
+    : mode === 'complete-recovery'
+    ? dict.auth.completeRecoveryTitle
+    : dict.auth.signInTitle;
+
   return (
     <ModalDialog
       isOpen={effectiveIsOpen}
       onClose={handleModalClose}
-      title={currentUser ? 'CreatorFlow Account Session' : 'Sign In to CreatorFlow'}
+      title={modalTitle}
       subtitle={
         currentUser
-          ? 'Manage your authenticated Appwrite Cloud session. Local browser workspace data remains intact.'
-          : 'Authenticate with Appwrite Auth or continue working in Local Guest Mode at any time.'
+          ? isRtl
+            ? 'أدر جلستك السحابية ومزامنة مشاريعك بأمان.'
+            : 'Manage your active cloud session and project sync safely.'
+          : isRtl
+          ? 'سجّل الدخول لمزامنة أعمالك، أو واصل العمل محلياً كضيف.'
+          : 'Sign in to sync across devices, or keep working locally in Guest Mode.'
       }
     >
-      <div data-cf-ui="true" className="space-y-5">
+      <div data-cf-ui="true" className="space-y-4">
+        {/* Visible Language Switcher inside Auth flow */}
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--cf-border-subtle)]">
+          <span className="inline-flex items-center gap-1.5 text-xs text-[var(--cf-text-muted)]">
+            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isRtl ? 'لغة الواجهة' : 'Interface Language'}</span>
+          </span>
+          <div className="inline-flex items-center rounded-[var(--cf-radius-sm)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] p-0.5">
+            <button
+              type="button"
+              onClick={() => setLocale('ar-SA')}
+              className={`px-2.5 py-1 rounded-[var(--cf-radius-xs)] text-xs font-semibold cursor-pointer transition-colors ${
+                locale === 'ar-SA'
+                  ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)]'
+                  : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)]'
+              }`}
+            >
+              العربية
+            </button>
+            <button
+              type="button"
+              onClick={() => setLocale('en-US')}
+              className={`px-2.5 py-1 rounded-[var(--cf-radius-xs)] text-xs font-semibold cursor-pointer transition-colors ${
+                locale === 'en-US'
+                  ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)]'
+                  : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)]'
+              }`}
+            >
+              English
+            </button>
+          </div>
+        </div>
+
         {!configStatus.isConfigured && (
           <div
             role="alert"
-            className="rounded-[var(--cf-radius-md)] border border-[var(--cf-warning-border)] bg-[var(--cf-warning-soft)] p-4 space-y-2"
+            className="rounded-[var(--cf-radius-md)] border border-[var(--cf-warning-border)] bg-[var(--cf-warning-soft)] p-3.5 space-y-1.5"
           >
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--cf-warning-text)]">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span>Appwrite Environment Not Configured</span>
+              <span>
+                {isRtl ? 'خدمة السحابة غير مهيأة حالياً' : 'Cloud Auth Not Configured'}
+              </span>
             </div>
             <p className="text-xs text-[var(--cf-text-secondary)] leading-relaxed">
               {configStatus.diagnosticMessage}
@@ -391,13 +514,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <ShieldCheck className="h-5 w-5 text-[var(--cf-success-text)] shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-xs font-semibold text-[var(--cf-success-text)]">
-                  Authenticated Appwrite Session Active
+                  {dict.auth.sessionActiveBadge}
                 </p>
                 <p className="text-sm font-semibold text-[var(--cf-text-primary)] truncate">
                   {currentUser.name ? `${currentUser.name} (${currentUser.email})` : currentUser.email}
                 </p>
-                <p className="text-[11px] text-[var(--cf-text-secondary)]">
-                  Email status:{' '}
+                <p className="text-xs text-[var(--cf-text-secondary)]">
                   <span
                     className={
                       currentUser.emailVerification
@@ -405,34 +527,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         : 'text-[var(--cf-warning-text)] font-medium'
                     }
                   >
-                    {currentUser.emailVerification ? 'Verified' : 'Unverified'}
+                    {currentUser.emailVerification
+                      ? dict.auth.emailVerified
+                      : dict.auth.emailNotVerified}
                   </span>
                 </p>
               </div>
             </div>
 
-            <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] p-4 text-xs text-[var(--cf-text-secondary)] space-y-2.5">
+            <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] p-4 text-xs text-[var(--cf-text-secondary)] space-y-3">
               <div className="flex items-center gap-1.5 font-semibold text-[var(--cf-info-text)]">
                 <Info className="h-3.5 w-3.5 shrink-0" />
-                <span>Appwrite Cloud Sync &amp; Guest Data Protection</span>
+                <span>{dict.auth.guestPreservedNote}</span>
               </div>
-              <p className="text-[var(--cf-text-muted)] leading-relaxed">
-                Your local workspace (<code className="font-mono text-[var(--cf-text-primary)]">creatorflow_workspace_v2</code>) is never deleted on sign-in, sign-out, or sync failure. Preview local vs. cloud differences or run idempotent sync below.
-              </p>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {onPreviewCloudMerge && (
-                  <button
-                    type="button"
-                    disabled={syncLoading || loading}
-                    onClick={() => void handlePreviewMerge()}
-                    className={STUDIO_TOKENS.btnSecondary}
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${syncLoading ? 'animate-spin' : ''}`} />
-                    <span>Preview Cloud Merge</span>
-                  </button>
-                )}
-
+              <div className="flex flex-wrap items-center gap-2">
                 {onSyncWorkspaceToCloud && (
                   <button
                     type="button"
@@ -445,7 +554,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     ) : (
                       <CloudUpload className="h-3.5 w-3.5" />
                     )}
-                    <span>Sync Local Workspace to Cloud</span>
+                    <span>{dict.auth.syncToCloud}</span>
                   </button>
                 )}
 
@@ -457,18 +566,53 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     className={STUDIO_TOKENS.btnSecondary}
                   >
                     <DownloadCloud className="h-3.5 w-3.5 text-[var(--cf-accent-text)]" />
-                    <span>Load &amp; Merge Cloud</span>
+                    <span>{dict.auth.loadFromCloud}</span>
+                  </button>
+                )}
+
+                {onPreviewCloudMerge && (
+                  <button
+                    type="button"
+                    disabled={syncLoading || loading}
+                    onClick={() => void handlePreviewMerge()}
+                    className={STUDIO_TOKENS.btnSecondary}
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${syncLoading ? 'animate-spin' : ''}`} />
+                    <span>{dict.auth.checkMerge}</span>
                   </button>
                 )}
               </div>
 
               {mergePreview && (
-                <div className="mt-2 rounded-[var(--cf-radius-sm)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] p-3 space-y-1.5 text-[11px]">
+                <div className="rounded-[var(--cf-radius-sm)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] p-3 space-y-2 text-xs">
+                  <div className="font-semibold text-[var(--cf-text-primary)]">
+                    {dict.auth.mergeSummaryTitle}
+                  </div>
                   <div className="flex flex-wrap gap-3 text-[var(--cf-text-secondary)]">
-                    <span>Local projects: <strong className="font-mono tabular-nums text-[var(--cf-text-primary)]">{mergePreview.localCounts.projects ?? 0}</strong></span>
-                    <span>Cloud projects: <strong className="font-mono tabular-nums text-[var(--cf-text-primary)]">{mergePreview.cloudCounts.projects ?? 0}</strong></span>
-                    <span>Duplicates prevented: <strong className="font-mono tabular-nums text-[var(--cf-success-text)]">{mergePreview.matchedDuplicatesPrevented}</strong></span>
-                    <span>Conflicts: <strong className={`font-mono tabular-nums ${mergePreview.conflicts.length > 0 ? 'text-[var(--cf-warning-text)]' : 'text-[var(--cf-success-text)]'}`}>{mergePreview.conflicts.length}</strong></span>
+                    <span>
+                      {dict.auth.mergeProjects}:{' '}
+                      <strong className="font-mono tabular-nums text-[var(--cf-text-primary)]">
+                        {mergePreview.localCounts.projects ?? 0} / {mergePreview.cloudCounts.projects ?? 0}
+                      </strong>
+                    </span>
+                    <span>
+                      {dict.auth.mergeIdeas}:{' '}
+                      <strong className="font-mono tabular-nums text-[var(--cf-text-primary)]">
+                        {mergePreview.localCounts.ideas ?? 0} / {mergePreview.cloudCounts.ideas ?? 0}
+                      </strong>
+                    </span>
+                    <span>
+                      <strong
+                        className={`font-mono tabular-nums ${
+                          mergePreview.conflicts.length > 0
+                            ? 'text-[var(--cf-warning-text)]'
+                            : 'text-[var(--cf-success-text)]'
+                        }`}
+                      >
+                        {mergePreview.conflicts.length}
+                      </strong>{' '}
+                      {dict.auth.conflictsDetected}
+                    </span>
                   </div>
                   {mergePreview.conflicts.length > 0 && onOpenCloudSyncSettings && (
                     <button
@@ -479,7 +623,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       }}
                       className="text-[var(--cf-primary-text)] hover:underline font-semibold cursor-pointer"
                     >
-                      Review &amp; Resolve Conflicts in Cloud &amp; Sync Settings
+                      {dict.auth.openSyncSettings}
                     </button>
                   )}
                 </div>
@@ -510,7 +654,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 onClick={handleModalClose}
                 className={STUDIO_TOKENS.btnGhost}
               >
-                Continue to Studio
+                {dict.common.continueText}
               </button>
               <button
                 type="button"
@@ -523,18 +667,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 ) : (
                   <LogOut className="h-3.5 w-3.5" />
                 )}
-                <span>Sign Out</span>
+                <span>{dict.common.signOut}</span>
               </button>
             </div>
           </div>
         ) : mode === 'complete-recovery' ? (
           <form onSubmit={handleCompleteRecovery} className="space-y-4">
-            <div className="rounded-[var(--cf-radius-md)] border border-[var(--cf-info-border)] bg-[var(--cf-info-soft)] p-3.5 text-xs text-[var(--cf-info-text)]">
-              Enter a new password to complete your Appwrite password recovery request.
-            </div>
             <div>
               <label htmlFor="auth-recovery-new-pw" className={STUDIO_TOKENS.labelField}>
-                New Password
+                {dict.auth.passwordLabel}
               </label>
               <input
                 id="auth-recovery-new-pw"
@@ -544,13 +685,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
+                placeholder={dict.auth.passwordMinHint}
                 className={STUDIO_TOKENS.inputField}
               />
             </div>
             <div>
               <label htmlFor="auth-recovery-confirm-pw" className={STUDIO_TOKENS.labelField}>
-                Confirm New Password
+                {dict.auth.confirmPasswordLabel}
               </label>
               <input
                 id="auth-recovery-confirm-pw"
@@ -560,12 +701,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter new password"
+                placeholder={dict.auth.passwordMinHint}
                 className={STUDIO_TOKENS.inputField}
               />
             </div>
             {errorMsg && (
-              <div role="alert" className="rounded-[var(--cf-radius-md)] border border-[var(--cf-danger-border)] bg-[var(--cf-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-danger-text)]">
+              <div
+                role="alert"
+                className="rounded-[var(--cf-radius-md)] border border-[var(--cf-danger-border)] bg-[var(--cf-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-danger-text)]"
+              >
                 {errorMsg}
               </div>
             )}
@@ -575,14 +719,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 onClick={() => handleModeSwitch('signin')}
                 className={STUDIO_TOKENS.btnGhost}
               >
-                Back to Sign In
+                {dict.auth.backToSignIn}
               </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className={STUDIO_TOKENS.btnPrimary}
-              >
-                {loading ? 'Updating Password...' : 'Set New Password'}
+              <button type="submit" disabled={loading} className={STUDIO_TOKENS.btnPrimary}>
+                {loading ? dict.common.loading : dict.auth.updatePasswordButton}
               </button>
             </div>
           </form>
@@ -597,53 +737,53 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 role="tab"
                 aria-selected={mode === 'signin'}
                 onClick={() => handleModeSwitch('signin')}
-                className={`flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-sm)] py-2 min-h-[36px] text-xs font-semibold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
+                className={`flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-sm)] py-2 min-h-[40px] text-xs font-semibold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
                   mode === 'signin'
                     ? 'bg-[var(--cf-bg-elevated)] text-[var(--cf-text-primary)] border border-[var(--cf-border-subtle)] shadow-[var(--cf-shadow-xs)]'
                     : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] border border-transparent'
                 }`}
               >
                 <LogIn className="h-3.5 w-3.5" />
-                <span>Sign In</span>
+                <span>{dict.auth.signInTab}</span>
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'signup'}
                 onClick={() => handleModeSwitch('signup')}
-                className={`flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-sm)] py-2 min-h-[36px] text-xs font-semibold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
+                className={`flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-sm)] py-2 min-h-[40px] text-xs font-semibold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
                   mode === 'signup'
                     ? 'bg-[var(--cf-bg-elevated)] text-[var(--cf-text-primary)] border border-[var(--cf-border-subtle)] shadow-[var(--cf-shadow-xs)]'
                     : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] border border-transparent'
                 }`}
               >
                 <UserPlus className="h-3.5 w-3.5" />
-                <span>Create</span>
+                <span>{dict.auth.signUpTab}</span>
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'recovery'}
                 onClick={() => handleModeSwitch('recovery')}
-                className={`flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-sm)] py-2 min-h-[36px] text-xs font-semibold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
+                className={`flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-sm)] py-2 min-h-[40px] text-xs font-semibold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
                   mode === 'recovery'
                     ? 'bg-[var(--cf-bg-elevated)] text-[var(--cf-text-primary)] border border-[var(--cf-border-subtle)] shadow-[var(--cf-shadow-xs)]'
                     : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] border border-transparent'
                 }`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                <span>Reset</span>
+                <span>{dict.auth.recoveryTab}</span>
               </button>
             </div>
 
             {mode === 'recovery' ? (
               <form onSubmit={handleRequestRecovery} className="space-y-3.5">
                 <p className="text-xs text-[var(--cf-text-muted)] leading-relaxed">
-                  Request a password reset email through Appwrite Authentication. Delivery requires an active SMTP or Messaging email provider configured in your Appwrite Console.
+                  {dict.auth.recoveryHint}
                 </p>
                 <div>
                   <label htmlFor="auth-recovery-email" className={STUDIO_TOKENS.labelField}>
-                    Account Email Address
+                    {dict.auth.emailLabel}
                   </label>
                   <div className="relative">
                     <Mail className="pointer-events-none h-4 w-4 text-[var(--cf-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2" />
@@ -654,21 +794,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="creator@studio.example"
+                      placeholder={dict.auth.emailPlaceholder}
                       className={`${STUDIO_TOKENS.inputField} ps-10`}
                     />
                   </div>
                 </div>
 
                 {errorMsg && (
-                  <div role="alert" className="rounded-[var(--cf-radius-md)] border border-[var(--cf-danger-border)] bg-[var(--cf-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-danger-text)] flex items-start gap-2">
+                  <div
+                    role="alert"
+                    className="rounded-[var(--cf-radius-md)] border border-[var(--cf-danger-border)] bg-[var(--cf-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-danger-text)] flex items-start gap-2"
+                  >
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>{errorMsg}</span>
                   </div>
                 )}
 
                 {successMsg && (
-                  <div role="status" className="rounded-[var(--cf-radius-md)] border border-[var(--cf-success-border)] bg-[var(--cf-success-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-success-text)] flex items-start gap-2">
+                  <div
+                    role="status"
+                    className="rounded-[var(--cf-radius-md)] border border-[var(--cf-success-border)] bg-[var(--cf-success-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-success-text)] flex items-start gap-2"
+                  >
                     <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>{successMsg}</span>
                   </div>
@@ -677,9 +823,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="submit"
                   disabled={loading || !configStatus.isConfigured}
-                  className={`${STUDIO_TOKENS.btnPrimary} w-full`}
+                  className={`${STUDIO_TOKENS.btnPrimary} w-full min-h-[44px]`}
                 >
-                  {loading ? 'Sending Reset Link...' : 'Send Password Recovery Email'}
+                  {loading ? dict.common.loading : dict.auth.sendRecoveryButton}
                 </button>
               </form>
             ) : (
@@ -688,7 +834,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {mode === 'signup' && (
                     <div>
                       <label htmlFor="auth-name-input" className={STUDIO_TOKENS.labelField}>
-                        Display Name
+                        {dict.auth.fullNameLabel}
                       </label>
                       <div className="relative">
                         <User className="pointer-events-none h-4 w-4 text-[var(--cf-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2" />
@@ -698,7 +844,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           autoComplete="name"
                           value={displayName}
                           onChange={(e) => setDisplayName(e.target.value)}
-                          placeholder="Your creator or studio name"
+                          placeholder={dict.auth.fullNamePlaceholder}
                           className={`${STUDIO_TOKENS.inputField} ps-10`}
                         />
                       </div>
@@ -707,7 +853,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                   <div>
                     <label htmlFor="auth-email-input" className={STUDIO_TOKENS.labelField}>
-                      Email Address
+                      {dict.auth.emailLabel}
                     </label>
                     <div className="relative">
                       <Mail className="pointer-events-none h-4 w-4 text-[var(--cf-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2" />
@@ -718,16 +864,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="creator@studio.example"
+                        placeholder={dict.auth.emailPlaceholder}
                         className={`${STUDIO_TOKENS.inputField} ps-10`}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label htmlFor="auth-password-input" className={STUDIO_TOKENS.labelField}>
-                      Password
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label htmlFor="auth-password-input" className="text-xs font-medium text-[var(--cf-text-secondary)]">
+                        {dict.auth.passwordLabel}
+                      </label>
+                      {mode === 'signin' && (
+                        <button
+                          type="button"
+                          onClick={() => handleModeSwitch('recovery')}
+                          className="text-xs font-medium text-[var(--cf-primary-text)] hover:underline cursor-pointer"
+                        >
+                          {dict.auth.forgotPasswordLink}
+                        </button>
+                      )}
+                    </div>
                     <div className="relative">
                       <KeyRound className="pointer-events-none h-4 w-4 text-[var(--cf-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2" />
                       <input
@@ -738,21 +895,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Minimum 8 characters"
+                        placeholder={dict.auth.passwordMinHint}
                         className={`${STUDIO_TOKENS.inputField} ps-10`}
                       />
                     </div>
                   </div>
 
                   {errorMsg && (
-                    <div role="alert" className="rounded-[var(--cf-radius-md)] border border-[var(--cf-danger-border)] bg-[var(--cf-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-danger-text)] flex items-start gap-2">
+                    <div
+                      role="alert"
+                      className="rounded-[var(--cf-radius-md)] border border-[var(--cf-danger-border)] bg-[var(--cf-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-danger-text)] flex items-start gap-2"
+                    >
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                       <span>{errorMsg}</span>
                     </div>
                   )}
 
                   {successMsg && (
-                    <div role="status" className="rounded-[var(--cf-radius-md)] border border-[var(--cf-success-border)] bg-[var(--cf-success-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-success-text)] flex items-start gap-2">
+                    <div
+                      role="status"
+                      className="rounded-[var(--cf-radius-md)] border border-[var(--cf-success-border)] bg-[var(--cf-success-soft)] px-3.5 py-2.5 text-xs text-[var(--cf-success-text)] flex items-start gap-2"
+                    >
                       <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                       <span>{successMsg}</span>
                     </div>
@@ -761,16 +924,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="submit"
                     disabled={loading || oauthLoading || !configStatus.isConfigured}
-                    className={`${STUDIO_TOKENS.btnPrimary} w-full`}
+                    className={`${STUDIO_TOKENS.btnPrimary} w-full min-h-[44px]`}
                   >
                     {loading ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>{mode === 'signin' ? 'Signing In...' : 'Creating Account...'}</span>
+                        <span>{dict.common.loading}</span>
                       </>
                     ) : (
                       <span>
-                        {mode === 'signin' ? 'Sign In with Email' : 'Create Studio Account'}
+                        {mode === 'signin'
+                          ? dict.auth.signInButton
+                          : dict.auth.createAccountButton}
                       </span>
                     )}
                   </button>
@@ -779,58 +944,53 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div className="relative flex py-1 items-center">
                   <div className="grow border-t border-[var(--cf-border-subtle)]" />
                   <span className="shrink mx-3 text-[11px] font-medium text-[var(--cf-text-muted)]">
-                    Or OAuth Provider
+                    {dict.auth.orDivider}
                   </span>
                   <div className="grow border-t border-[var(--cf-border-subtle)]" />
                 </div>
 
                 <button
                   type="button"
-                  disabled={loading || oauthLoading || !configStatus.isConfigured}
+                  disabled={loading || oauthLoading || !configStatus.isConfigured || inEmbeddedIframe}
                   onClick={handleGoogleSignIn}
-                  className={`${STUDIO_TOKENS.btnSecondary} w-full`}
+                  className={`${STUDIO_TOKENS.btnSecondary} w-full min-h-[44px]`}
                 >
                   {oauthLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin text-[var(--cf-accent-text)]" />
                   ) : (
                     <Chrome className="h-4 w-4 text-[var(--cf-accent-text)]" />
                   )}
-                  <span>Continue with Google (Appwrite OAuth2)</span>
+                  <span>{dict.auth.googleButton}</span>
                 </button>
 
                 {inEmbeddedIframe && (
-                  <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] p-3 text-[11px] text-[var(--cf-text-muted)] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--cf-text-primary)]">
-                        Embedded Preview Iframe Notice
-                      </span>
+                  <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] p-3 text-xs text-[var(--cf-text-muted)] space-y-2">
+                    <p className="leading-relaxed">{dict.auth.googleIframeNotice}</p>
+                    {configStatus.redirectUrl && (
                       <button
                         type="button"
                         onClick={handleCopyStandaloneUrl}
-                        className="inline-flex items-center gap-1 text-[var(--cf-primary-text)] hover:underline font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-[var(--cf-primary-text)] hover:underline font-semibold cursor-pointer"
                       >
-                        <Copy className="h-3 w-3" />
-                        <span>{copiedUrl ? 'Copied Redirect URL' : 'Copy Standalone URL'}</span>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>
+                          {copiedUrl ? dict.auth.copiedLink : dict.auth.openStandaloneTab}
+                        </span>
                       </button>
-                    </div>
-                    <p className="leading-relaxed">
-                      Email/Password sign-in works directly inside this preview. For Google OAuth redirect testing, open the standalone app URL (<code className="font-mono text-[var(--cf-text-secondary)]">{configStatus.redirectUrl || 'current origin'}</code>) in a top-level browser tab.
-                    </p>
+                    )}
                   </div>
                 )}
               </>
             )}
 
-            <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] p-3 text-[11px] text-[var(--cf-text-muted)] leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <span>
-                Signing in does not overwrite or auto-delete your local <code className="font-mono text-[var(--cf-text-primary)]">creatorflow_workspace_v2</code> projects.
-              </span>
+            <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-surface)] border border-[var(--cf-border-subtle)] p-3 text-xs text-[var(--cf-text-muted)] leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span>{dict.auth.guestPreservedNote}</span>
               <button
                 type="button"
                 onClick={handleModalClose}
                 className="shrink-0 text-xs font-semibold text-[var(--cf-primary-text)] hover:underline cursor-pointer self-start sm:self-auto"
               >
-                Stay in Guest Mode
+                {dict.auth.continueAsGuest}
               </button>
             </div>
           </div>

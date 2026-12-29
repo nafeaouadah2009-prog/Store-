@@ -28,6 +28,7 @@ import {
   SegmentedControl,
 } from '../components/ui';
 import { STUDIO_TOKENS } from '../styles/designTokens';
+import { useI18n } from '../i18n';
 
 interface TemplatesPageProps {
   templates: TemplateItem[];
@@ -77,6 +78,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
   viewState,
   onResetViewState,
 }) => {
+  const { isRtl, formatNumber } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<'All' | TemplateItem['category']>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<TemplateSortOption>('default');
@@ -203,63 +205,89 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
         eyebrow={
           <>
             <LayoutTemplate className="h-3.5 w-3.5" />
-            <span>Production Blueprints · Instant Project Initialization</span>
+            <span>
+              {isRtl
+                ? 'مخططات المشاريع الكاملة · بدء مشروع جديد فوراً'
+                : 'Project Blueprints · Instant Project Initialization'}
+            </span>
           </>
         }
-        title="Studio Templates"
-        subtitle="Select a structured narrative blueprint to start a brand-new project with pre-configured aspect ratio, opening hook, and storyboard scenes."
+        title={isRtl ? 'قوالب المشاريع والسيناريو' : 'Studio Templates'}
+        subtitle={
+          isRtl
+            ? 'اختر مخطط مشروع جاهز لإنشاء مشروع كامل بنص افتتاحي ومشاهد مبدئية (ولقوالب النصوص أو التصاميم أو الفيديو افتح الاستوديو المخصص).'
+            : 'Select a full-project blueprint to start a new project with pre-configured aspect ratio, opening hook, and storyboard scenes.'
+        }
         actions={
-          <button
-            type="button"
-            onClick={() => onNavigate('productivity')}
-            className={STUDIO_TOKENS.btnSecondary}
-          >
-            <Layers className="h-3.5 w-3.5 text-[var(--cf-accent-text)]" />
-            <span>Productivity Workflows</span>
-            <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('script-studio')}
+              className={STUDIO_TOKENS.btnSecondary}
+            >
+              <FileText className="h-3.5 w-3.5 text-[var(--cf-primary-text)]" />
+              <span>{isRtl ? 'قوالب النصوص' : 'Script Studio'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('productivity')}
+              className={STUDIO_TOKENS.btnSecondary}
+            >
+              <Layers className="h-3.5 w-3.5 text-[var(--cf-accent-text)]" />
+              <span>{isRtl ? 'سير العمل' : 'Productivity Workflows'}</span>
+              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+            </button>
+          </div>
         }
       />
 
       {/* Real Library Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className={`${STUDIO_TOKENS.surfacePrimary} px-4 py-3.5`}>
-          <p className="text-[11px] font-medium text-[var(--cf-text-muted)]">Available Blueprints</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--cf-text-primary)]">
-            {workspaceStats.totalCount}
+          <p className="text-[11px] font-medium text-[var(--cf-text-muted)]">
+            {isRtl ? 'المخططات المتاحة' : 'Available Blueprints'}
           </p>
-          <p className="mt-0.5 text-[11px] text-[var(--cf-text-muted)]">
-            {filteredTemplates.length} shown now
+          <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--cf-text-primary)]">
+            {formatNumber(workspaceStats.totalCount)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--cf-text-muted)] tabular-nums">
+            {isRtl ? `${formatNumber(filteredTemplates.length)} معروض حالياً` : `${filteredTemplates.length} shown now`}
           </p>
         </div>
 
         <div className={`${STUDIO_TOKENS.surfacePrimary} px-4 py-3.5`}>
-          <p className="text-[11px] font-medium text-[var(--cf-text-muted)]">Categories</p>
+          <p className="text-[11px] font-medium text-[var(--cf-text-muted)]">
+            {isRtl ? 'الفئات' : 'Categories'}
+          </p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--cf-text-primary)]">
-            {workspaceStats.categoryCount}
+            {formatNumber(workspaceStats.categoryCount)}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--cf-text-muted)]">
-            Content formats covered
+            {isRtl ? 'أنماط محتوى مغطاة' : 'Content formats covered'}
           </p>
         </div>
 
         <div className={`${STUDIO_TOKENS.surfacePrimary} px-4 py-3.5`}>
-          <p className="text-[11px] font-medium text-[var(--cf-text-muted)]">Target Platforms</p>
+          <p className="text-[11px] font-medium text-[var(--cf-text-muted)]">
+            {isRtl ? 'المنصات المستهدفة' : 'Target Platforms'}
+          </p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--cf-text-primary)]">
-            {workspaceStats.platformCount}
+            {formatNumber(workspaceStats.platformCount)}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--cf-text-muted)]">
-            Native aspect ratios
+            {isRtl ? 'نسب أبعاد أصلية' : 'Native aspect ratios'}
           </p>
         </div>
 
         <div className={`${STUDIO_TOKENS.surfacePrimary} px-4 py-3.5`}>
-          <p className="text-[11px] font-medium text-[var(--cf-text-muted)]">Scene Structure</p>
+          <p className="text-[11px] font-medium text-[var(--cf-text-muted)]">
+            {isRtl ? 'بنية المشاهد' : 'Scene Structure'}
+          </p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--cf-text-primary)]">
             {workspaceStats.sceneRangeLabel}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--cf-text-muted)]">
-            Pre-built per blueprint
+            {isRtl ? 'جاهزة في كل مخطط' : 'Pre-built per blueprint'}
           </p>
         </div>
       </div>
@@ -272,41 +300,41 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onClear={() => setSearchQuery('')}
-              placeholder="Search blueprints by title, platform, format, or use case..."
-              aria-label="Search templates"
+              placeholder={isRtl ? 'ابحث في القوالب حسب العنوان أو المنصة أو النوع...' : 'Search blueprints by title, platform, format, or use case...'}
+              aria-label={isRtl ? 'بحث في القوالب' : 'Search templates'}
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <label htmlFor="templates-sort-select" className="sr-only">
-              Sort templates
+              {isRtl ? 'ترتيب القوالب' : 'Sort templates'}
             </label>
             <select
               id="templates-sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as TemplateSortOption)}
               className={STUDIO_TOKENS.selectField}
-              aria-label="Sort templates"
+              aria-label={isRtl ? 'ترتيب القوالب' : 'Sort templates'}
             >
-              <option value="default">Sort: Default Order</option>
-              <option value="title-asc">Sort: Title (A–Z)</option>
-              <option value="scenes-desc">Sort: Most Scenes</option>
-              <option value="scenes-asc">Sort: Fewest Scenes</option>
+              <option value="default">{isRtl ? 'الترتيب: الافتراضي' : 'Sort: Default Order'}</option>
+              <option value="title-asc">{isRtl ? 'الترتيب: أبجدياً' : 'Sort: Title (A–Z)'}</option>
+              <option value="scenes-desc">{isRtl ? 'الترتيب: الأكثر مشاهد' : 'Sort: Most Scenes'}</option>
+              <option value="scenes-asc">{isRtl ? 'الترتيب: الأقل مشاهد' : 'Sort: Fewest Scenes'}</option>
             </select>
 
             <SegmentedControl<TemplateLayoutMode>
-              ariaLabel="Template view layout"
+              ariaLabel={isRtl ? 'طريقة عرض القوالب' : 'Template view layout'}
               value={layoutMode}
               onChange={setLayoutMode}
               options={[
                 {
                   value: 'grid',
-                  label: 'Grid',
+                  label: isRtl ? 'شبكة' : 'Grid',
                   icon: <LayoutGrid className="h-3.5 w-3.5" />,
                 },
                 {
                   value: 'list',
-                  label: 'List',
+                  label: isRtl ? 'قائمة' : 'List',
                   icon: <List className="h-3.5 w-3.5" />,
                 },
               ]}
@@ -319,7 +347,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 className={STUDIO_TOKENS.btnGhost}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset</span>
+                <span>{isRtl ? 'إعادة ضبط' : 'Reset'}</span>
               </button>
             )}
           </div>
@@ -377,12 +405,12 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
           </div>
           <div className="space-y-1">
             <h3 className="text-sm font-semibold text-[var(--cf-text-primary)]">
-              No matching blueprints found
+              {isRtl ? 'لم يتم العثور على قوالب مطابقة' : 'No matching blueprints found'}
             </h3>
             <p className="mx-auto max-w-md text-xs text-[var(--cf-text-muted)] leading-relaxed">
-              No templates match{' '}
-              {searchQuery.trim() ? `"${searchQuery.trim()}"` : 'the current filter'}
-              {selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}. Try clearing your search or switching back to all categories.
+              {isRtl
+                ? 'لا توجد قوالب تطابق بحثك أو التصنيف المحدد حالياً.'
+                : `No templates match ${searchQuery.trim() ? `"${searchQuery.trim()}"` : 'the current filter'}${selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}. Try clearing your search or switching back to all categories.`}
             </p>
           </div>
           <div className="pt-1">
@@ -392,7 +420,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               className={STUDIO_TOKENS.btnSecondary}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset Search &amp; Filters</span>
+              <span>{isRtl ? 'إعادة ضبط البحث والفلاتر' : 'Reset Search &amp; Filters'}</span>
             </button>
           </div>
         </div>
@@ -686,7 +714,15 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
       <ModalDialog
         isOpen={Boolean(confirmTemplate)}
         onClose={() => setConfirmTemplate(null)}
-        title={confirmTemplate ? `Create Project from "${confirmTemplate.title}"` : 'Use Template'}
+        title={
+          confirmTemplate
+            ? isRtl
+              ? `إنشاء مشروع من "${confirmTemplate.title}"`
+              : `Create Project from "${confirmTemplate.title}"`
+            : isRtl
+              ? 'استخدام القالب'
+              : 'Use Template'
+        }
         subtitle={
           confirmTemplate
             ? `${confirmTemplate.category} · ${confirmTemplate.platform} · ${confirmTemplate.contentFormat}`
@@ -700,7 +736,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               onClick={() => setConfirmTemplate(null)}
               className={STUDIO_TOKENS.btnSecondary}
             >
-              Cancel
+              {isRtl ? 'إلغاء' : 'Cancel'}
             </button>
             <button
               type="button"
@@ -708,7 +744,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               className={STUDIO_TOKENS.btnPrimary}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Create Project from Template</span>
+              <span>{isRtl ? 'إنشاء مشروع من القالب' : 'Create Project from Template'}</span>
             </button>
           </div>
         }
@@ -717,25 +753,25 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] p-3 text-xs">
               <div>
-                <span className="block text-[11px] text-[var(--cf-text-muted)]">Platform</span>
+                <span className="block text-[11px] text-[var(--cf-text-muted)]">{isRtl ? 'المنصة' : 'Platform'}</span>
                 <span className="font-semibold text-[var(--cf-text-primary)]">{confirmTemplate.platform}</span>
               </div>
               <div>
-                <span className="block text-[11px] text-[var(--cf-text-muted)]">Aspect Ratio</span>
+                <span className="block text-[11px] text-[var(--cf-text-muted)]">{isRtl ? 'الأبعاد' : 'Aspect Ratio'}</span>
                 <span className="font-mono font-semibold tabular-nums text-[var(--cf-text-primary)]">
                   {confirmTemplate.aspectRatio}
                 </span>
               </div>
               <div>
-                <span className="block text-[11px] text-[var(--cf-text-muted)]">Duration</span>
+                <span className="block text-[11px] text-[var(--cf-text-muted)]">{isRtl ? 'المدة' : 'Duration'}</span>
                 <span className="font-mono font-semibold tabular-nums text-[var(--cf-accent-text)]">
                   {confirmTemplate.targetDuration}
                 </span>
               </div>
               <div>
-                <span className="block text-[11px] text-[var(--cf-text-muted)]">Scenes</span>
+                <span className="block text-[11px] text-[var(--cf-text-muted)]">{isRtl ? 'المشاهد' : 'Scenes'}</span>
                 <span className="font-mono font-semibold tabular-nums text-[var(--cf-success-text)]">
-                  {confirmTemplate.sceneCount} scenes
+                  {formatNumber(confirmTemplate.sceneCount)} {isRtl ? 'مشاهد' : 'scenes'}
                 </span>
               </div>
             </div>
@@ -743,7 +779,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--cf-text-primary)]">
                 <Eye className="h-3.5 w-3.5 text-[var(--cf-primary)]" />
-                <span>Opening Hook Preview</span>
+                <span>{isRtl ? 'معاينة الافتتاحية' : 'Opening Hook Preview'}</span>
               </div>
               <p className="rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] p-3 text-xs italic leading-relaxed text-[var(--cf-text-secondary)]">
                 &ldquo;{confirmTemplate.sampleHook}&rdquo;
@@ -753,7 +789,15 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
             <div className="rounded-[var(--cf-radius-md)] border border-[var(--cf-success-border)] bg-[var(--cf-success-soft)] p-3 text-xs text-[var(--cf-success-text)] flex items-start gap-2.5">
               <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
               <p className="leading-relaxed">
-                <strong>Non-destructive creation:</strong> Applying this blueprint creates a brand-new project in your workspace and opens it in Script Studio. None of your existing projects or original template blueprints will be overwritten.
+                {isRtl ? (
+                  <>
+                    <strong>إنشاء آمن دون استبدال:</strong> سيؤدي استخدام هذا المخطط إلى إنشاء مشروع جديد في مساحة عملك وفتحه في استوديو النصوص دون التأثير على مشاريعك الحالية.
+                  </>
+                ) : (
+                  <>
+                    <strong>Non-destructive creation:</strong> Applying this blueprint creates a brand-new project in your workspace and opens it in Script Studio. None of your existing projects or original template blueprints will be overwritten.
+                  </>
+                )}
               </p>
             </div>
           </div>

@@ -13,6 +13,7 @@ import {
   computeProjectCompletion,
   evaluateProjectWorkflow,
 } from '../../utils/projectMetrics';
+import { useI18n } from '../../i18n';
 import { ICON_STROKE_WIDTH, STUDIO_TOKENS } from '../../styles/designTokens';
 
 interface WorkflowProgressBarProps {
@@ -47,6 +48,7 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
   mediaAssets,
   ideas,
 }) => {
+  const { isRtl, dict, formatNumber, getStageLabel, getStatusLabel } = useI18n();
   const currentIdx = WORKFLOW_STAGES.indexOf(activeProject.workflowStage);
   const prevStage = currentIdx > 0 ? WORKFLOW_STAGES[currentIdx - 1] : null;
   const nextStage =
@@ -72,7 +74,7 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
 
   return (
     <section
-      aria-label="Shared Project Workflow Progress"
+      aria-label={isRtl ? 'شريط مراحل عمل المشروع' : 'Shared Project Workflow Progress'}
       data-cf-ui="true"
       className={`${STUDIO_TOKENS.surfacePrimary} p-4 sm:p-5 space-y-4 max-w-full min-w-0`}
     >
@@ -81,11 +83,11 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--cf-accent-text)] whitespace-nowrap shrink-0">
             <Layers className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-            <span>Active Project:</span>
+            <span>{dict.workflowBar.activeProject}</span>
           </div>
 
           <select
-            aria-label="Select active project"
+            aria-label={isRtl ? 'اختر المشروع النشط' : 'Select active project'}
             value={activeProject.id}
             onChange={(e) => onSelectProject(e.target.value)}
             className="rounded-[var(--cf-radius-md)] border border-[var(--cf-border-default)] bg-[var(--cf-bg-inset)] px-3 py-1.5 text-xs font-semibold text-[var(--cf-text-primary)] focus:border-[var(--cf-border-focus)] focus:outline-none w-full sm:w-auto sm:max-w-xs min-h-[38px] min-w-0"
@@ -102,10 +104,13 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
             <span aria-hidden="true">·</span>
             <span className="font-mono">{activeProject.aspectRatio}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-[var(--cf-text-secondary)]">{activeProject.status}</span>
+            <span className="text-[var(--cf-text-secondary)]">
+              {getStatusLabel(activeProject.status)}
+            </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums text-[var(--cf-primary-text)] font-medium">
-              {realCompletion}% ({completedCount}/8 verified)
+              {formatNumber(realCompletion)}% ({formatNumber(completedCount)}/8{' '}
+              {dict.workflowBar.verifiedStages})
             </span>
           </div>
         </div>
@@ -123,7 +128,9 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
                 strokeWidth={ICON_STROKE_WIDTH}
                 aria-hidden="true"
               />
-              <span>Return to {prevStage}</span>
+              <span>
+                {dict.workflowBar.returnTo} {getStageLabel(prevStage, true)}
+              </span>
             </button>
           )}
           {nextStage && (
@@ -132,7 +139,9 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
               onClick={() => handleStageSelect(nextStage)}
               className={`${STUDIO_TOKENS.btnPrimary} min-h-[36px] py-1.5 px-3.5`}
             >
-              <span>Advance to {nextStage}</span>
+              <span>
+                {dict.workflowBar.advanceTo} {getStageLabel(nextStage, true)}
+              </span>
               <ArrowRight
                 className="h-3.5 w-3.5 shrink-0 rtl:rotate-180"
                 strokeWidth={ICON_STROKE_WIDTH}
@@ -149,14 +158,15 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
           const isCurrent = ev.isCurrent;
           const isComplete = ev.readiness === 'complete';
           const isInProgress = ev.readiness === 'in-progress';
+          const stageLabel = getStageLabel(ev.stage, true);
           return (
             <button
               key={ev.stage}
               type="button"
               onClick={() => handleStageSelect(ev.stage)}
               aria-current={isCurrent ? 'step' : undefined}
-              title={`${ev.stage}: ${ev.evidence}`}
-              className={`group flex items-center justify-between gap-1.5 rounded-[var(--cf-radius-md)] px-2.5 sm:px-3 py-2 text-start text-xs font-medium transition-colors border min-w-0 min-h-[38px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
+              title={`${stageLabel}: ${ev.evidence}`}
+              className={`group flex items-center justify-between gap-1.5 rounded-[var(--cf-radius-md)] px-2.5 sm:px-3 py-2 text-start text-xs font-medium transition-colors border min-w-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
                 isCurrent
                   ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)] font-semibold'
                   : isComplete
@@ -170,19 +180,19 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
                 <span className="font-mono text-[10px] opacity-65 me-1">
                   0{idx + 1}.
                 </span>
-                {ev.stage}
+                {stageLabel}
               </span>
               {isComplete ? (
                 <Check
                   className="h-3.5 w-3.5 text-[var(--cf-success)] shrink-0"
                   strokeWidth={ICON_STROKE_WIDTH}
-                  aria-label="Completed"
+                  aria-label={dict.workflowBar.completedLabel}
                 />
               ) : isInProgress ? (
                 <CircleDot
                   className="h-3 w-3 text-[var(--cf-accent)] shrink-0"
                   strokeWidth={ICON_STROKE_WIDTH}
-                  aria-label="In progress"
+                  aria-label={dict.workflowBar.inProgressLabel}
                 />
               ) : null}
             </button>

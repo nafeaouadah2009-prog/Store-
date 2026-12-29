@@ -15,6 +15,7 @@ import type {
   UserSettings,
 } from '../../types/creatorflow';
 import { STUDIO_TOKENS } from '../../styles/designTokens';
+import { useI18n } from '../../i18n';
 
 interface WorkspacePreferencesSectionProps {
   formState: UserSettings;
@@ -25,43 +26,46 @@ export const WorkspacePreferencesSection: React.FC<WorkspacePreferencesSectionPr
   formState,
   onChangeFormState,
 }) => {
+  const { isRtl, setLocale } = useI18n();
   const currentTheme = formState.appearance.theme ?? 'dark';
 
   return (
     <div className="space-y-6">
       <div className="border-b border-[var(--cf-border-subtle)] pb-4">
         <h3 className="text-base font-semibold text-[var(--cf-text-primary)]">
-          Workspace Preferences
+          {isRtl ? 'تفضيلات مساحة العمل' : 'Workspace Preferences'}
         </h3>
         <p className="text-xs text-[var(--cf-text-muted)] mt-0.5">
-          Customize theme, Arabic RTL / English LTR direction, date &amp; time formats, default studio views, and accessibility.
+          {isRtl
+            ? 'خصّص المظهر واللغة العربية واتجاه الشاشة وصيغة التاريخ والوقت وإمكانية الوصول.'
+            : 'Customize theme, Arabic RTL / English LTR direction, date & time formats, default studio views, and accessibility.'}
         </p>
       </div>
 
       {/* Theme Selector */}
       <div className="space-y-2.5">
         <label className="block text-xs font-semibold text-[var(--cf-text-primary)]">
-          Interface Theme
+          {isRtl ? 'مظهر الواجهة' : 'Interface Theme'}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {(
             [
               {
                 id: 'dark',
-                label: 'Dark Studio',
-                desc: 'Calm charcoal-indigo workspace for focused editing',
+                label: isRtl ? 'الوضع الداكن' : 'Dark Studio',
+                desc: isRtl ? 'خلفية هادئة مريحة للتركيز والتحرير الطويل' : 'Calm charcoal-indigo workspace for focused editing',
                 icon: <Moon className="h-4 w-4 text-[var(--cf-accent-text)]" />,
               },
               {
                 id: 'light',
-                label: 'Light Mode',
-                desc: 'Crisp high-clarity daytime studio contrast',
+                label: isRtl ? 'الوضع الفاتح' : 'Light Mode',
+                desc: isRtl ? 'تباين واضح ومشرق للعمل النهاري' : 'Crisp high-clarity daytime studio contrast',
                 icon: <Sun className="h-4 w-4 text-[var(--cf-warning)]" />,
               },
               {
                 id: 'system',
-                label: 'System Theme',
-                desc: 'Automatically follows OS color scheme',
+                label: isRtl ? 'حسب النظام' : 'System Theme',
+                desc: isRtl ? 'يتبع تلقائياً وضع الجهاز أو المتصفح' : 'Automatically follows OS color scheme',
                 icon: <Monitor className="h-4 w-4 text-[var(--cf-primary)]" />,
               },
             ] as const
@@ -101,30 +105,40 @@ export const WorkspacePreferencesSection: React.FC<WorkspacePreferencesSectionPr
       <div className="rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] p-4 space-y-4">
         <div className="flex items-center gap-2 text-xs font-semibold text-[var(--cf-text-primary)]">
           <Globe className="h-4 w-4 text-[var(--cf-accent-text)]" />
-          <span>Language, Direction (LTR / RTL) &amp; Regional Formats</span>
+          <span>
+            {isRtl
+              ? 'اللغة واتجاه العرض (RTL / LTR) والتنسيق الإقليمي'
+              : 'Language, Direction (LTR / RTL) & Regional Formats'}
+          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label htmlFor="pref-language" className={STUDIO_TOKENS.labelField}>
-              Interface Language &amp; Layout Direction
+              {isRtl ? 'لغة الواجهة واتجاه التخطيط' : 'Interface Language & Layout Direction'}
             </label>
             <select
               id="pref-language"
               value={formState.localization.language}
-              onChange={(e) =>
+              onChange={(e) => {
+                const nextLang = e.target.value as InterfaceLanguage;
+                setLocale(nextLang);
                 onChangeFormState((prev) => ({
                   ...prev,
                   localization: {
                     ...prev.localization,
-                    language: e.target.value as InterfaceLanguage,
+                    language: nextLang,
                   },
-                }))
-              }
+                  defaults: {
+                    ...prev.defaults,
+                    defaultLanguage: nextLang === 'ar-SA' ? 'Arabic' : 'English',
+                  },
+                }));
+              }}
               className={STUDIO_TOKENS.inputField}
             >
-              <option value="en-US">English (LTR Default)</option>
               <option value="ar-SA">العربية (Arabic — RTL Layout)</option>
+              <option value="en-US">English (LTR Layout)</option>
             </select>
           </div>
 

@@ -70,6 +70,13 @@ export function normalizeUserSettings(input?: Partial<UserSettings> | null): Use
       ...base.account,
       ...(raw.account || {}),
     },
+    onboarding: raw.onboarding
+      ? {
+          completed: raw.onboarding.completed ?? true,
+          mode: raw.onboarding.mode,
+          completedAt: raw.onboarding.completedAt,
+        }
+      : { completed: true },
     ai: {
       ...DEFAULT_AI_SETTINGS,
       ...(raw.ai || {}),

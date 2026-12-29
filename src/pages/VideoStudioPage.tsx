@@ -41,6 +41,7 @@ import {
 } from '../components/ui/StateViews';
 import { ModalDialog } from '../components/ui/ModalDialog';
 import { useToast } from '../components/ui/ToastProvider';
+import { useI18n } from '../i18n';
 import { VideoLibraryView } from '../components/video-studio/VideoLibraryView';
 import { VideoProjectSetupPanel } from '../components/video-studio/VideoProjectSetupPanel';
 import { ScriptToVideoModal } from '../components/video-studio/ScriptToVideoModal';
@@ -169,6 +170,7 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
   onResetViewState,
 }) => {
   const toast = useToast();
+  const { isRtl, formatNumber } = useI18n();
 
   // Default to Library mode so creators see My Video Projects, Recent, Statuses & Templates first,
   // with instant 1-click entry into the active studio workspace.
@@ -616,15 +618,17 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-[var(--cf-text-primary)] flex items-center gap-2.5">
               <Clapperboard className="h-6 w-6 text-[var(--cf-primary-text)] shrink-0" aria-hidden="true" />
-              <span>Video Studio</span>
+              <span>{isRtl ? 'استوديو الفيديو' : 'Video Studio'}</span>
             </h1>
             <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              <span>{lastSavedLabel}</span>
+              <span>{isRtl && lastSavedLabel === 'Saved locally' ? 'محفوظ محلياً' : lastSavedLabel}</span>
             </span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--cf-text-muted)]">
-            End-to-end video production workspace — from script breakdown, storyboard, shot list, visual prompts, and timeline timing to FFmpeg MP4 storyboard animatic renders and production exports.
+            {isRtl
+              ? 'مساحة إنتاج الفيديو من تقسيم المشاهد والقصة المصورة والملف الصوتي إلى المعاينة الزمنية والتصدير.'
+              : 'End-to-end video production workspace — from script breakdown, storyboard, shot list, visual prompts, and timeline timing to FFmpeg MP4 storyboard animatic renders and production exports.'}
           </p>
         </div>
 
@@ -634,27 +638,31 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('library')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-[36px] text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-[38px] text-xs font-semibold transition-colors cursor-pointer ${
                 viewMode === 'library'
                   ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-xs'
                   : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)]'
               }`}
             >
               <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Library &amp; Templates ({videoProjects.length})</span>
+              <span>
+                {isRtl
+                  ? `المكتبة والقوالب (${formatNumber(videoProjects.length)})`
+                  : `Library & Templates (${videoProjects.length})`}
+              </span>
             </button>
             {activeVideoProject && (
               <button
                 type="button"
                 onClick={() => setViewMode('studio')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-[36px] text-xs font-semibold transition-colors max-w-[200px] cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-[38px] text-xs font-semibold transition-colors max-w-[200px] cursor-pointer ${
                   viewMode === 'studio'
                     ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-xs'
                     : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)]'
                 }`}
               >
                 <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">Active Studio</span>
+                <span className="truncate">{isRtl ? 'الاستوديو النشط' : 'Active Studio'}</span>
               </button>
             )}
           </div>
@@ -668,24 +676,24 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
             <div className="rounded-2xl border border-[var(--cf-primary-border)] bg-[var(--cf-bg-elevated)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="min-w-0">
                 <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--cf-primary-text)] font-semibold">
-                  Continue Active Production
+                  {isRtl ? 'متابعة الإنتاج النشط' : 'Continue Active Production'}
                 </div>
                 <div className="text-sm font-semibold text-[var(--cf-text-primary)] truncate">
                   {activeVideoProject.title}
                 </div>
-                <div className="text-xs text-[var(--cf-text-muted)]">
+                <div className="text-xs text-[var(--cf-text-muted)] tabular-nums">
                   {activeVideoProject.platform} · {activeVideoProject.aspectRatio} ·{' '}
-                  {activeVideoProject.scenes.length} scene(s) ·{' '}
+                  {formatNumber(activeVideoProject.scenes.length)} {isRtl ? 'مشاهد' : 'scene(s)'} ·{' '}
                   {formatVideoDuration(getTotalScenesDuration(activeVideoProject.scenes))}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setViewMode('studio')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--cf-primary)] hover:opacity-95 px-4 py-2 min-h-[40px] text-xs font-semibold text-[var(--cf-primary-foreground)] shrink-0 transition shadow-sm cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--cf-primary)] hover:opacity-95 px-4 py-2 min-h-[42px] text-xs font-semibold text-[var(--cf-primary-foreground)] shrink-0 transition shadow-sm cursor-pointer"
               >
                 <Film className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Open Production Studio</span>
+                <span>{isRtl ? 'فتح استوديو الإنتاج' : 'Open Production Studio'}</span>
               </button>
             </div>
           )}
@@ -716,17 +724,17 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewMode('library')}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] px-3 py-1.5 min-h-[36px] text-xs font-medium text-[var(--cf-text-secondary)] transition cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] px-3 py-1.5 min-h-[38px] text-xs font-medium text-[var(--cf-text-secondary)] transition cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
-                  <span>Library</span>
+                  <span>{isRtl ? 'المكتبة' : 'Library'}</span>
                 </button>
 
                 <select
-                  aria-label="Switch active video project"
+                  aria-label={isRtl ? 'تبديل مشروع الفيديو النشط' : 'Switch active video project'}
                   value={activeVideoProject.id}
                   onChange={(e) => handleOpenVideoProject(e.target.value)}
-                  className="rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[var(--cf-text-primary)] max-w-[260px]"
+                  className="rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] px-3 py-1.5 min-h-[38px] text-xs font-semibold text-[var(--cf-text-primary)] max-w-[260px]"
                 >
                   {videoProjects.map((vp) => (
                     <option key={vp.id} value={vp.id}>
@@ -736,14 +744,14 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
                 </select>
 
                 <select
-                  aria-label="Video production status"
+                  aria-label={isRtl ? 'حالة إنتاج الفيديو' : 'Video production status'}
                   value={activeVideoProject.status}
                   onChange={(e) =>
                     commitVideoProjectUpdate({
                       status: e.target.value as VideoProjectStatus,
                     })
                   }
-                  className="rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-[var(--cf-primary-text)]"
+                  className="rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] px-2.5 py-1.5 min-h-[38px] text-xs font-medium text-[var(--cf-primary-text)]"
                 >
                   {VIDEO_PROJECT_STATUSES.map((st) => (
                     <option key={st.id} value={st.id}>
@@ -760,7 +768,7 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
                       onNavigate('projects');
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] hover:bg-[var(--cf-bg-hover)] px-2.5 py-1.5 min-h-[34px] text-[11px] font-medium text-[var(--cf-text-secondary)] transition max-w-[200px] cursor-pointer"
-                    title="Open linked project"
+                    title={isRtl ? 'فتح المشروع المرتبط' : 'Open linked project'}
                   >
                     <FolderKanban className="h-3 w-3 text-[var(--cf-primary-text)] shrink-0" aria-hidden="true" />
                     <span className="truncate">{linkedProject.title}</span>
@@ -772,18 +780,18 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsScriptModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--cf-primary-border)] bg-[var(--cf-primary-soft)] hover:opacity-90 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[var(--cf-primary-text)] transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--cf-primary-border)] bg-[var(--cf-primary-soft)] hover:opacity-90 px-3 py-1.5 min-h-[38px] text-xs font-semibold text-[var(--cf-primary-text)] transition cursor-pointer"
                 >
                   <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Import Script</span>
+                  <span>{isRtl ? 'استيراد نص' : 'Import Script'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsAiPlannerOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--cf-primary)] hover:opacity-95 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[var(--cf-primary-foreground)] transition shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--cf-primary)] hover:opacity-95 px-3 py-1.5 min-h-[38px] text-xs font-semibold text-[var(--cf-primary-foreground)] transition shadow-xs cursor-pointer"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>AI Video Planner</span>
+                  <span>{isRtl ? 'مخطط الفيديو الذكي' : 'AI Video Planner'}</span>
                 </button>
                 <button
                   type="button"
@@ -791,62 +799,150 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
                     setCustomTemplateName(`${activeVideoProject.title} Template`);
                     setSaveTemplateOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] px-3 py-1.5 min-h-[36px] text-xs font-medium text-[var(--cf-text-secondary)] transition cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] px-3 py-1.5 min-h-[38px] text-xs font-medium text-[var(--cf-text-secondary)] transition cursor-pointer"
                 >
                   <BookmarkPlus className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" aria-hidden="true" />
-                  <span>Save Template</span>
+                  <span>{isRtl ? 'حفظ كقالب' : 'Save Template'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleCreateBlankProject}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] px-3 py-1.5 min-h-[36px] text-xs font-medium text-[var(--cf-text-secondary)] transition cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-inset)] hover:bg-[var(--cf-bg-hover)] px-3 py-1.5 min-h-[38px] text-xs font-medium text-[var(--cf-text-secondary)] transition cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>New</span>
+                  <span>{isRtl ? 'جديد' : 'New'}</span>
                 </button>
               </div>
             </div>
 
             {progress && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[var(--cf-text-muted)] border-t border-[var(--cf-border-subtle)] pt-2.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[var(--cf-text-muted)] border-t border-[var(--cf-border-subtle)] pt-2.5 tabular-nums">
                 <span className="text-[var(--cf-primary-text)] font-semibold">{activeVideoProject.aspectRatio}</span>
                 <span>{activeVideoProject.videoType}</span>
                 <span>{activeVideoProject.language}</span>
                 <span>{activeVideoProject.resolutionPreference}</span>
                 <span>{activeVideoProject.frameRatePreference}</span>
-                <span>{progress.totalScenes} scenes ({formatVideoDuration(progress.totalDurationSec)})</span>
-                <span>{progress.totalShots} shots</span>
                 <span>
-                  Checklist {progress.tasksCompleted}/{progress.totalTasks}
+                  {formatNumber(progress.totalScenes)} {isRtl ? 'مشاهد' : 'scenes'} ({formatVideoDuration(progress.totalDurationSec)})
                 </span>
-                <span className="text-emerald-700 dark:text-emerald-300 font-semibold">Readiness {progress.overallPercent}%</span>
+                <span>
+                  {formatNumber(progress.totalShots)} {isRtl ? 'لقطات' : 'shots'}
+                </span>
+                <span>
+                  {isRtl ? 'القائمة' : 'Checklist'} {formatNumber(progress.tasksCompleted)}/{formatNumber(progress.totalTasks)}
+                </span>
+                <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                  {isRtl ? 'الجاهزية' : 'Readiness'} {formatNumber(progress.overallPercent)}%
+                </span>
               </div>
             )}
           </div>
 
-          {/* 10-Tab Production Navigation Bar (horizontal scrollable on mobile, zero overflow) */}
-          <nav
-            aria-label="Video Studio workspace tabs"
-            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] p-1.5"
-            role="tablist"
-          >
-            {WORKSPACE_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 min-h-[38px] ${
-                  activeTab === tab.id
-                    ? 'bg-[var(--cf-primary)] text-white shadow-xs'
-                    : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
+          {/* Simplified 4-Stage Video Studio Navigation + Sub-Panel Strip */}
+          {(() => {
+            const stageGroups: Array<{
+              id: string;
+              label: string;
+              tabIds: VideoWorkspaceTab[];
+            }> = [
+              {
+                id: 'scenes-group',
+                label: isRtl ? '١. المشاهد والقصة المصورة' : '1. Scenes & Storyboard',
+                tabIds: ['storyboard', 'setup', 'shots', 'prompts'],
+              },
+              {
+                id: 'audio-group',
+                label: isRtl ? '٢. التعليق والوسائط' : '2. Voice & Captions',
+                tabIds: ['voiceover', 'media'],
+              },
+              {
+                id: 'timeline-group',
+                label: isRtl ? '٣. الخط الزمني والمعاينة' : '3. Timeline & Preview',
+                tabIds: ['timeline'],
+              },
+              {
+                id: 'render-group',
+                label: isRtl ? '٤. التصدير والمراجعة' : '4. Render & Export',
+                tabIds: ['render-export', 'quality', 'checklist'],
+              },
+            ];
+            const activeStageGroup =
+              stageGroups.find((g) => g.tabIds.includes(activeTab)) || stageGroups[0];
+
+            const localizedTabLabel = (id: VideoWorkspaceTab, fallback: string) => {
+              if (!isRtl) return fallback;
+              const map: Record<VideoWorkspaceTab, string> = {
+                setup: 'الإعداد',
+                storyboard: 'لوحة القصة',
+                shots: 'قائمة اللقطات',
+                prompts: 'موجهات بصرية',
+                timeline: 'الخط الزمني',
+                media: 'الوسائط',
+                voiceover: 'التعليق والصوت',
+                checklist: 'قائمة التحقق',
+                quality: 'فحص الجودة',
+                'render-export': 'التصيير والتصدير',
+              };
+              return map[id] || fallback;
+            };
+
+            return (
+              <div className="space-y-2">
+                <nav
+                  aria-label={isRtl ? 'مراحل استوديو الفيديو' : 'Video Studio stage groups'}
+                  className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 rounded-2xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] p-1.5"
+                >
+                  {stageGroups.map((group) => {
+                    const isActive = activeStageGroup.id === group.id;
+                    return (
+                      <button
+                        key={group.id}
+                        type="button"
+                        onClick={() => setActiveTab(group.tabIds[0])}
+                        className={`px-3 py-2.5 rounded-xl text-xs font-semibold transition-all min-h-[42px] text-center cursor-pointer ${
+                          isActive
+                            ? 'bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-xs'
+                            : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)]'
+                        }`}
+                      >
+                        {group.label}
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                {activeStageGroup.tabIds.length > 1 && (
+                  <div
+                    role="tablist"
+                    aria-label={isRtl ? 'تبويبات استوديو الفيديو' : 'Video Studio workspace tabs'}
+                    className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] p-1"
+                  >
+                    {activeStageGroup.tabIds.map((tabId) => {
+                      const tab = WORKSPACE_TABS.find((t) => t.id === tabId);
+                      if (!tab) return null;
+                      const isActive = activeTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setActiveTab(tab.id)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer ${
+                            isActive
+                              ? 'bg-[var(--cf-primary-soft)] text-[var(--cf-primary-text)] border border-[var(--cf-primary-border)]'
+                              : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-hover)]'
+                          }`}
+                        >
+                          {localizedTabLabel(tab.id, tab.label)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Active Sub-Tab Panels */}
           {activeTab === 'setup' && (

@@ -47,6 +47,7 @@ import { EmptyState, MilestoneBanner } from '../components/ui/StateViews';
 import { ModalDialog } from '../components/ui/ModalDialog';
 import { KpiTile, PageHeader } from '../components/ui';
 import { STUDIO_TOKENS } from '../styles/designTokens';
+import { useI18n } from '../i18n';
 import { PlannerItemModal } from '../components/planner/PlannerItemModal';
 import { PlannerItemDetailDrawer } from '../components/planner/PlannerItemDetailDrawer';
 import { SmartAiSchedulerModal } from '../components/planner/SmartAiSchedulerModal';
@@ -170,6 +171,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
   onChangeStage,
   onNavigate,
 }) => {
+  const { isRtl, formatNumber } = useI18n();
   const todayIso = getTodayIsoDate();
   const [activeView, setActiveView] = useState<PlannerWorkspaceView>('month');
   const [anchorDate, setAnchorDate] = useState<string>(todayIso);
@@ -540,17 +542,30 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
             )}
           </span>
         }
-        title="Content Planner"
-        subtitle="Schedule across 14+ platforms, coordinate campaigns, balance weekly workload, and plan smarter with preview-first AI scheduling."
+        title={isRtl ? 'مخطط المحتوى الاستراتيجي' : 'Content Planner'}
+        subtitle={
+          isRtl
+            ? 'نظّم الحملات وتوازن النشر الأسبوعي، ثم اعرض المواعيد في تقويم النشر.'
+            : 'Schedule across 14+ platforms, coordinate campaigns, balance weekly workload, and plan smarter with preview-first AI scheduling.'
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('calendar')}
+              className={STUDIO_TOKENS.btnSecondary}
+            >
+              <CalendarDays className="h-3.5 w-3.5 text-[var(--cf-primary-text)]" aria-hidden="true" />
+              <span>{isRtl ? 'عرض التقويم' : 'Open Calendar'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setIsSmartAiOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--cf-primary-border)] bg-[var(--cf-primary-soft)] hover:bg-[var(--cf-primary)] hover:text-[var(--cf-primary-foreground)] px-3.5 py-2 text-xs font-semibold text-[var(--cf-primary-text)] min-h-[40px] transition-colors cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Smart AI Scheduler</span>
+              <span>{isRtl ? 'جدولة ذكية' : 'Smart AI Scheduler'}</span>
             </button>
 
             <button
@@ -559,7 +574,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
               className={STUDIO_TOKENS.btnSecondary}
             >
               <Clock className="h-3.5 w-3.5 text-[var(--cf-accent-text)]" aria-hidden="true" />
-              <span>Best-Time Assistant</span>
+              <span>{isRtl ? 'أفضل الأوقات' : 'Best-Time Assistant'}</span>
             </button>
 
             <button
@@ -568,7 +583,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
               className={STUDIO_TOKENS.btnSecondary}
             >
               <FolderKanban className="h-3.5 w-3.5 text-[var(--cf-primary-text)]" aria-hidden="true" />
-              <span>From Pipeline</span>
+              <span>{isRtl ? 'من المشاريع' : 'From Pipeline'}</span>
             </button>
 
             <button
@@ -577,7 +592,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
               className={STUDIO_TOKENS.btnPrimary}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>New Schedule Item</span>
+              <span>{isRtl ? 'عنصر مجدول جديد' : 'New Schedule Item'}</span>
             </button>
           </div>
         }
@@ -585,7 +600,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
 
       {feedback && (
         <MilestoneBanner
-          title="Planner Updated"
+          title={isRtl ? 'تم تحديث المخطط' : 'Planner Updated'}
           message={feedback}
           onDismiss={() => setFeedback(null)}
         />
@@ -594,23 +609,35 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       {/* Real Editorial Metrics Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <KpiTile
-          label="Planned This Week"
-          value={workload.plannedThisWeek}
-          caption={`Target ${workload.weeklyCapacityTarget}/wk · ~${workload.estimatedHoursThisWeek}h`}
+          label={isRtl ? 'مجدول هذا الأسبوع' : 'Planned This Week'}
+          value={formatNumber(workload.plannedThisWeek)}
+          caption={
+            isRtl
+              ? `الهدف ${formatNumber(workload.weeklyCapacityTarget)}/أسبوع · ~${formatNumber(workload.estimatedHoursThisWeek)} س`
+              : `Target ${workload.weeklyCapacityTarget}/wk · ~${workload.estimatedHoursThisWeek}h`
+          }
           icon={<CalendarRange className="h-4 w-4" />}
           tone="active"
         />
         <KpiTile
-          label="Planned This Month"
-          value={workload.plannedThisMonth}
-          caption={`${campaigns.filter((c) => !c.isArchived).length} active campaigns`}
+          label={isRtl ? 'مجدول هذا الشهر' : 'Planned This Month'}
+          value={formatNumber(workload.plannedThisMonth)}
+          caption={
+            isRtl
+              ? `${formatNumber(campaigns.filter((c) => !c.isArchived).length)} حملات نشطة`
+              : `${campaigns.filter((c) => !c.isArchived).length} active campaigns`
+          }
           icon={<CalendarIcon className="h-4 w-4" />}
           tone="progress"
         />
         <KpiTile
-          label="Ready to Publish"
-          value={workload.readyToPublishItems.length}
-          caption={`${workload.publishedCount} published total`}
+          label={isRtl ? 'جاهز للنشر' : 'Ready to Publish'}
+          value={formatNumber(workload.readyToPublishItems.length)}
+          caption={
+            isRtl
+              ? `إجمالي المنشور: ${formatNumber(workload.publishedCount)}`
+              : `${workload.publishedCount} published total`
+          }
           icon={<CheckCircle2 className="h-4 w-4" />}
           tone="nominal"
         />
@@ -621,12 +648,12 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
               setStatusFilter('overdue');
               setActiveView('list');
             }}
-            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
           >
             <KpiTile
-              label="Overdue Items"
-              value={workload.overdueItems.length}
-              caption="Click to review overdue items"
+              label={isRtl ? 'عناصر متأخرة' : 'Overdue Items'}
+              value={formatNumber(workload.overdueItems.length)}
+              caption={isRtl ? 'اضغط لمراجعة العناصر المتأخرة' : 'Click to review overdue items'}
               icon={<AlertTriangle className="h-4 w-4" />}
               tone="danger"
               className="h-full hover:border-[var(--cf-danger-border)]"
@@ -634,9 +661,13 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
           </button>
         ) : (
           <KpiTile
-            label="Overdue Items"
+            label={isRtl ? 'عناصر متأخرة' : 'Overdue Items'}
             value={0}
-            caption={`${workload.upcomingDeadlines.length} due in next 7 days`}
+            caption={
+              isRtl
+                ? `${formatNumber(workload.upcomingDeadlines.length)} خلال 7 أيام قادمة`
+                : `${workload.upcomingDeadlines.length} due in next 7 days`
+            }
             icon={<AlertTriangle className="h-4 w-4" />}
             tone="muted"
           />

@@ -48,6 +48,7 @@ import {
   StatusBadge,
 } from '../components/ui';
 import { STUDIO_TOKENS } from '../styles/designTokens';
+import { useI18n } from '../i18n';
 import { IdeaCollectionsBar } from '../components/ideas/IdeaCollectionsBar';
 import { IdeaGeneratorModal } from '../components/ideas/IdeaGeneratorModal';
 import { IdeaManualModal } from '../components/ideas/IdeaManualModal';
@@ -146,6 +147,7 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
   onChangeStage,
   onNavigate,
 }) => {
+  const { isRtl, formatNumber } = useI18n();
   // Workspace View & Filters
   const [activeView, setActiveView] = useState<IdeaWorkspaceView>('all');
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
@@ -420,16 +422,20 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
       <PageHeader
         eyebrow={
           <span className="inline-flex items-center gap-2">
-            <span>Ideation &amp; Research</span>
+            <span>{isRtl ? 'المرحلة 01 · الأفكار والبحث' : 'Ideation & Research'}</span>
             <StatusBadge
               tone="neutral"
               showDefaultIcon={false}
-              label={`${workspaceStats.activeCount} active`}
+              label={`${formatNumber(workspaceStats.activeCount)} ${isRtl ? 'نشطة' : 'active'}`}
             />
           </span>
         }
-        title="Idea Lab & Research"
-        subtitle="Generate, develop, evaluate, research, organize, and convert ideas into scripts, storyboards, plans, and full CreatorFlow projects."
+        title={isRtl ? 'مختبر الأفكار الإبداعية' : 'Idea Lab & Research'}
+        subtitle={
+          isRtl
+            ? 'ولّد وطوّر أفكار المحتوى وحوّلها مباشرة إلى مشاريع ونصوص وجداول نشر.'
+            : 'Generate, develop, evaluate, research, organize, and convert ideas into scripts, storyboards, plans, and full CreatorFlow projects.'
+        }
         actions={
           <>
             <button
@@ -441,7 +447,7 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
               className={STUDIO_TOKENS.btnSecondary}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>New Idea</span>
+              <span>{isRtl ? 'فكرة جديدة' : 'New Idea'}</span>
             </button>
 
             <button
@@ -450,14 +456,14 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
               className={STUDIO_TOKENS.btnPrimary}
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>Generate with AI</span>
+              <span>{isRtl ? 'توليد بالذكاء الاصطناعي' : 'Generate with AI'}</span>
             </button>
           </>
         }
       />
 
       {/* Real Workspace Metrics Strip */}
-      <section aria-label="Idea Lab summary">
+      <section aria-label={isRtl ? 'ملخص مختبر الأفكار' : 'Idea Lab summary'}>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <button
             type="button"
@@ -465,12 +471,16 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
               setActiveView('all');
               setActiveCollectionId(null);
             }}
-            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
           >
             <KpiTile
-              label="Active Ideas"
-              value={workspaceStats.activeCount}
-              caption={`${workspaceStats.draftCount} in draft stage`}
+              label={isRtl ? 'أفكار نشطة' : 'Active Ideas'}
+              value={formatNumber(workspaceStats.activeCount)}
+              caption={
+                isRtl
+                  ? `${formatNumber(workspaceStats.draftCount)} مسودة أولية`
+                  : `${workspaceStats.draftCount} in draft stage`
+              }
               icon={<Lightbulb className="h-4 w-4" />}
               tone="active"
               className="h-full hover:border-[var(--cf-border-strong)]"
@@ -482,21 +492,21 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
               setActiveView('saved');
               setActiveCollectionId(null);
             }}
-            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
           >
             <KpiTile
-              label="Saved Concepts"
-              value={workspaceStats.savedCount}
-              caption="Bookmarked shortlist"
+              label={isRtl ? 'أفكار محفوظة' : 'Saved Concepts'}
+              value={formatNumber(workspaceStats.savedCount)}
+              caption={isRtl ? 'القائمة المفضلة' : 'Bookmarked shortlist'}
               icon={<Bookmark className="h-4 w-4" />}
               tone="progress"
               className="h-full hover:border-[var(--cf-border-strong)]"
             />
           </button>
           <KpiTile
-            label="Recorded Sources"
-            value={workspaceStats.sourcesCount}
-            caption="Creator-verified references"
+            label={isRtl ? 'مصادر بحثية' : 'Recorded Sources'}
+            value={formatNumber(workspaceStats.sourcesCount)}
+            caption={isRtl ? 'مراجع موثقة' : 'Creator-verified references'}
             icon={<BookOpen className="h-4 w-4" />}
             tone="muted"
             className="h-full"
@@ -507,12 +517,12 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
               setActiveView('all');
               setStatusFilter('converted');
             }}
-            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-focus-ring)] cursor-pointer transition-transform hover:-translate-y-0.5"
+            className="text-start w-full rounded-[var(--cf-radius-lg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-border-focus)] cursor-pointer transition-transform hover:-translate-y-0.5"
           >
             <KpiTile
-              label="Converted to Projects"
-              value={workspaceStats.convertedCount}
-              caption="Promoted into production"
+              label={isRtl ? 'تم تحويلها لمشاريع' : 'Converted to Projects'}
+              value={formatNumber(workspaceStats.convertedCount)}
+              caption={isRtl ? 'دخلت حيز الإنتاج' : 'Promoted into production'}
               icon={<FolderKanban className="h-4 w-4" />}
               tone="nominal"
               className="h-full hover:border-[var(--cf-border-strong)]"

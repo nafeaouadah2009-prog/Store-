@@ -114,10 +114,9 @@ describe('Android Phase E — Universal WebView Compatibility & Native UI Restor
     expect(stateViews).toContain('min-h-[36px]');
 
     const dashboard = readText('src/pages/DashboardPage.tsx');
-    const welcomeIdx = dashboard.indexOf('aria-label="Workspace Welcome"');
-    const bannerIdx = dashboard.indexOf('<DemoDataBanner');
-    expect(welcomeIdx).toBeGreaterThan(-1);
-    expect(bannerIdx).toBeGreaterThan(welcomeIdx);
+    expect(dashboard).toContain('aria-label="Workspace Welcome"');
+    expect(dashboard).toContain('dict.dashboard.nextActionEyebrow');
+    expect(dashboard).not.toContain('<DemoDataBanner');
 
     const css = readText('src/index.css');
     expect(css).toContain('Noto Sans Arabic');
