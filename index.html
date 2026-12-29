@@ -3,17 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>CreatorFlow — منصة صناعة وإدارة المحتوى الإبداعي</title>
-    <meta name="description" content="منصة متكاملة لصناع المحتوى لتنظيم المشاريع، اكتشاف الأفكار، كتابة النصوص، إنتاج الفيديو، التصميم، والجدولة والتحليل." />
-    <meta property="og:title" content="CreatorFlow — منصة صناعة وإدارة المحتوى الإبداعي" />
-    <meta property="og:description" content="منصة متكاملة لصناع المحتوى لتنظيم المشاريع، اكتشاف الأفكار، كتابة النصوص، إنتاج الفيديو، التصميم، والجدولة والتحليل." />
+    <title>CreatorFlow — Beat Creator's Block</title>
+    <meta name="description" content="Spark an idea and build it smoothly to ready-to-post with an AI co-pilot at every step." />
+    <meta property="og:title" content="CreatorFlow — Beat Creator's Block" />
+    <meta property="og:description" content="Spark an idea and build it smoothly to ready-to-post with an AI co-pilot at every step." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <noscript>
-      <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+      <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     </noscript>
     <style>
       #cf-compat-fallback {
@@ -24,18 +24,18 @@
         bottom: 0;
         left: 0;
         z-index: 9999;
-        background: #0A0B0F;
-        color: #F4F4F8;
-        padding: 24px 20px;
+        background: #0D0E12;
+        color: #F5F6FA;
+        padding: 28px 20px;
         overflow-y: auto;
-        font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: "Plus Jakarta Sans", Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }
       #cf-compat-fallback .cf-compat-card {
         max-width: 440px;
         margin: 10vh auto 0;
-        background: #141620;
-        border: 1px solid #262A3B;
-        border-radius: 16px;
+        background: #161821;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 24px;
         padding: 28px 24px;
         text-align: center;
         box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
@@ -44,25 +44,24 @@
         width: 52px;
         height: 52px;
         margin: 0 auto 16px;
-        border-radius: 14px;
-        background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 54%, #06B6D4 100%);
+        border-radius: 16px;
+        background: #FF5A36;
         line-height: 52px;
       }
-      #cf-compat-fallback h1 { margin: 0 0 10px; font-size: 20px; font-weight: 700; color: #F8FAFC; }
-      #cf-compat-fallback p { margin: 0 0 14px; font-size: 14px; line-height: 1.55; color: #CBD5E1; }
-      #cf-compat-fallback .cf-compat-divider { height: 1px; background: #1E293B; margin: 18px 0; }
-      #cf-compat-fallback .cf-compat-rtl { direction: rtl; font-family: "Noto Sans Arabic", "Droid Arabic Naskh", Roboto, sans-serif; }
-      #cf-compat-fallback .cf-compat-meta { margin-top: 14px; font-size: 12px; color: #94A3B8; }
+      #cf-compat-fallback h1 { margin: 0 0 10px; font-size: 20px; font-weight: 700; color: #F5F6FA; }
+      #cf-compat-fallback p { margin: 0 0 14px; font-size: 14px; line-height: 1.55; color: #8E92A4; }
+      #cf-compat-fallback .cf-compat-divider { height: 1px; background: rgba(255, 255, 255, 0.07); margin: 18px 0; }
+      #cf-compat-fallback .cf-compat-rtl { direction: rtl; font-family: Cairo, "Noto Sans Arabic", "Droid Arabic Naskh", Roboto, sans-serif; }
+      #cf-compat-fallback .cf-compat-meta { margin-top: 14px; font-size: 12px; color: #8E92A4; }
     </style>
   </head>
-  <body class="bg-[var(--cf-bg-canvas)] text-[var(--cf-text-primary)] antialiased selection:bg-[var(--cf-primary-soft)] selection:text-[var(--cf-text-primary)]">
+  <body class="bg-[#0D0E12] text-[#F5F6FA] antialiased">
     <div id="root"></div>
     <div id="cf-compat-fallback" role="alert" aria-live="assertive">
       <div class="cf-compat-card">
         <div class="cf-compat-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" style="vertical-align:middle" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 17L12 5l7 12H5Z"></path>
-            <path d="M9.2 13.5h5.6"></path>
+          <svg viewBox="0 0 24 24" width="26" height="26" style="vertical-align:middle" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
           </svg>
         </div>
         <h1>Browser / WebView Update Required</h1>
