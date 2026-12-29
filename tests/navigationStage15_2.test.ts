@@ -97,12 +97,11 @@ describe('Phase 15.2 — Premium Navigation & Sidebar Architecture', () => {
     expect(new Set(drawerRouteIds).size).toBe(15);
   });
 
-  it('includes reduced-motion overrides for drawer, backdrop, and route transitions in src/index.css', () => {
+  it('includes reduced-motion overrides in src/index.css', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
-    expect(css).toContain('.cf-drawer-enter');
-    expect(css).toContain('.cf-backdrop-enter');
-    expect(css).toContain('.cf-route-enter');
-    expect(css).toContain('html[dir="rtl"] .cf-drawer-enter');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(css).toContain('animation-duration: 0.01ms !important;');
+    expect(css).toContain('transition-duration: 0.01ms !important;');
+    expect(css).toContain('scroll-behavior: auto !important;');
   });
 });

@@ -18,15 +18,17 @@ import { MyFlowScreen } from './v2/screens/MyFlowScreen';
 import { ProfileScreen } from './v2/screens/ProfileScreen';
 import { SparkScreen } from './v2/screens/SparkScreen';
 import {
+  appendSeenTitles,
+  applySparkActivityStats,
   loadV2WorkspaceState,
   saveV2WorkspaceState,
   syncV2PreferencesHook,
 } from './v2/storage';
 import type {
+  SparkIdea,
+  SparkIdeaStatus,
   V2CopilotContext,
   V2CreatorProfile,
-  V2Idea,
-  V2IdeaStatus,
   V2Language,
   V2TabId,
   V2WorkspaceState,
@@ -46,7 +48,8 @@ export function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [copilotOpen, setCopilotOpen] = useState(false);
-  const [copilotIdea, setCopilotIdea] = useState<V2Idea | null>(null);
+  const [copilotIdea, setCopilotIdea] = useState<SparkIdea | null>(null);
+  const [activeTopSparkCard, setActiveTopSparkCard] = useState<SparkIdea | null>(null);
 
   const copy = getV2Copy(workspace.profile.language);
 
@@ -133,35 +136,161 @@ export function App() {
     []
   );
 
-  const handleQuickCaptureIdea = useCallback(
-    (payload: { title: string; hook: string; notes?: string }) => {
-      const now = new Date().toISOString();
-      const newIdea: V2Idea = {
-        id: `idea-${Date.now().toString(36)}`,
-        title: payload.title,
-        hook: payload.hook,
-        notes: payload.notes || '',
-        niche: workspace.profile.niche,
-        platform: workspace.profile.platform,
-        tone: workspace.profile.tone,
-        status: 'Building',
-        createdAt: now,
-        updatedAt: now,
-      };
+  const handleReplaceQueue = useCallback(
+    (ideas: SparkIdea[], seenTitlesToAdd: string[] = []) => {
       setWorkspace((prev) => ({
         ...prev,
-        ideas: [newIdea, ...prev.ideas],
+        sparkQueue: ideas,
+        seenIdeaTitles: appendSeenTitles(prev.seenIdeaTitles, seenTitlesToAdd),
       }));
-      notify({ title: copy.spark.savedToast, tone: 'success' });
     },
-    [
-      copy.spark.savedToast,
-      notify,
-      workspace.profile.niche,
-      workspace.profile.platform,
-      workspace.profile.tone,
-    ]
+    []
   );
+
+  const handleAppendToQueue = useCallback(
+    (ideas: SparkIdea[], seenTitlesToAdd: string[] = []) => {
+      setWorkspace((prev) => {
+        const existingIds = new Set(prev.sparkQueue.map((i) => i.id));
+        const existingTitles = new Set(
+          prev.sparkQueue.map((i) => i.title.trim().toLowerCase())
+        );
+        const fresh = ideas.filter(
+          (i) =>
+            !existingIds.has(i.id) &&
+            !existingTitles.has(i.title.trim().toLowerCase())
+        );
+        return {
+          ...prev,
+          sparkQueue: [...prev.sparkQueue, ...fresh],
+          seenIdeaTitles: appendSeenTitles(prev.seenIdeaTitles, seenTitlesToAdd),
+        };
+      });
+    },
+    []
+  );
+
+  const handlePrependToQueue = useCallback((idea: SparkIdea) => {
+    setWorkspace((prev) => {
+      const filtered = prev.sparkQueue.filter((item) => item.id !== idea.id);
+      return {
+        ...prev,
+        sparkQueue: [idea, ...filtered],
+        seenIdeaTitles: appendSeenTitles(prev.seenIdeaTitles, [idea.title]),
+      };
+    });
+  }, []);
+
+  const handleUpdateQueuedIdea = useCallback((updated: SparkIdea) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      sparkQueue: prev.sparkQueue.map((item) =>
+        item.id === updated.id ? updated : item
+      ),
+      seenIdeaTitles: appendSeenTitles(prev.seenIdeaTitles, [updated.title]),
+    }));
+  }, []);
+
+  const handleConsumeTopAndSave = useCallback((idea: SparkIdea) => {
+    const now = new Date().toISOString();
+    setWorkspace((prev) => {
+      const nextQueue = prev.sparkQueue.filter((item) => item.id !== idea.id);
+      const alreadySaved = prev.savedIdeas.some(
+        (item) =>
+          item.id === idea.id ||
+          item.title.trim().toLowerCase() === idea.title.trim().toLowerCase()
+      );
+      const savedEntry: SparkIdea = {
+        ...idea,
+        status: 'building',
+        updatedAt: now,
+      };
+      const nextSavedIdeas = alreadySaved
+        ? prev.savedIdeas
+        : [savedEntry, ...prev.savedIdeas];
+      const nextStats = applySparkActivityStats(prev.sparkStats, {
+        sparked: 1,
+        saved: alreadySaved ? 0 : 1,
+      });
+
+      return {
+        ...prev,
+        profile: {
+          ...prev.profile,
+          dailyStreak: nextStats.streakCount,
+          lastActiveDate: nextStats.lastActiveDate,
+        },
+        sparkQueue: nextQueue,
+        savedIdeas: nextSavedIdeas,
+        seenIdeaTitles: appendSeenTitles(prev.seenIdeaTitles, [idea.title]),
+        sparkStats: nextStats,
+      };
+    });
+  }, []);
+
+  const handleConsumeTopAsSkip = useCallback((idea: SparkIdea) => {
+    setWorkspace((prev) => {
+      const nextQueue = prev.sparkQueue.filter((item) => item.id !== idea.id);
+      const nextStats = applySparkActivityStats(prev.sparkStats, {
+        sparked: 1,
+        saved: 0,
+      });
+      return {
+        ...prev,
+        profile: {
+          ...prev.profile,
+          dailyStreak: nextStats.streakCount,
+          lastActiveDate: nextStats.lastActiveDate,
+        },
+        sparkQueue: nextQueue,
+        seenIdeaTitles: appendSeenTitles(prev.seenIdeaTitles, [idea.title]),
+        sparkStats: nextStats,
+      };
+    });
+  }, []);
+
+  const handleRestoreSkippedIdea = useCallback((idea: SparkIdea) => {
+    setWorkspace((prev) => {
+      const withoutDup = prev.sparkQueue.filter((item) => item.id !== idea.id);
+      return {
+        ...prev,
+        sparkQueue: [idea, ...withoutDup],
+      };
+    });
+  }, []);
+
+  const handleSaveDirectIdea = useCallback((idea: SparkIdea) => {
+    const now = new Date().toISOString();
+    setWorkspace((prev) => {
+      const alreadySaved = prev.savedIdeas.some(
+        (item) =>
+          item.id === idea.id ||
+          item.title.trim().toLowerCase() === idea.title.trim().toLowerCase()
+      );
+      const savedEntry: SparkIdea = {
+        ...idea,
+        status: 'building',
+        updatedAt: now,
+      };
+      const nextSavedIdeas = alreadySaved
+        ? prev.savedIdeas
+        : [savedEntry, ...prev.savedIdeas];
+      const nextStats = applySparkActivityStats(prev.sparkStats, {
+        sparked: 0,
+        saved: alreadySaved ? 0 : 1,
+      });
+      return {
+        ...prev,
+        profile: {
+          ...prev.profile,
+          dailyStreak: nextStats.streakCount,
+          lastActiveDate: nextStats.lastActiveDate,
+        },
+        savedIdeas: nextSavedIdeas,
+        seenIdeaTitles: appendSeenTitles(prev.seenIdeaTitles, [idea.title]),
+        sparkStats: nextStats,
+      };
+    });
+  }, []);
 
   const handleSaveAiResponseAsIdea = useCallback(
     (content: string, promptUsed: string) => {
@@ -170,20 +299,41 @@ export function App() {
           .split(/\r?\n/)
           .map((l) => l.replace(/^[\-*#\d.\s]+/, '').trim())
           .find(Boolean) || promptUsed;
-      handleQuickCaptureIdea({
+      const now = new Date().toISOString();
+      const newIdea: SparkIdea = {
+        id: `ai-idea-${Date.now().toString(36)}`,
         title: firstLine.slice(0, 90),
-        hook: '',
+        hookPreview: '',
+        angle: '',
+        format: 'tip',
+        estimatedSeconds: 45,
+        niche: workspace.profile.niche,
+        platform: workspace.profile.platform,
+        tone: workspace.profile.tone,
+        source: 'ai',
+        status: 'building',
         notes: content,
-      });
+        createdAt: now,
+        updatedAt: now,
+      };
+      handleSaveDirectIdea(newIdea);
+      notify({ title: copy.spark.savedToast, tone: 'success' });
     },
-    [handleQuickCaptureIdea]
+    [
+      copy.spark.savedToast,
+      handleSaveDirectIdea,
+      notify,
+      workspace.profile.niche,
+      workspace.profile.platform,
+      workspace.profile.tone,
+    ]
   );
 
   const handleUpdateIdeaStatus = useCallback(
-    (id: string, nextStatus: V2IdeaStatus) => {
+    (id: string, nextStatus: SparkIdeaStatus) => {
       setWorkspace((prev) => ({
         ...prev,
-        ideas: prev.ideas.map((item) =>
+        savedIdeas: prev.savedIdeas.map((item) =>
           item.id === id
             ? { ...item, status: nextStatus, updatedAt: new Date().toISOString() }
             : item
@@ -196,7 +346,7 @@ export function App() {
   const handleUpdateIdeaNotes = useCallback((id: string, notes: string) => {
     setWorkspace((prev) => ({
       ...prev,
-      ideas: prev.ideas.map((item) =>
+      savedIdeas: prev.savedIdeas.map((item) =>
         item.id === id
           ? { ...item, notes, updatedAt: new Date().toISOString() }
           : item
@@ -207,11 +357,11 @@ export function App() {
   const handleDeleteIdea = useCallback((id: string) => {
     setWorkspace((prev) => ({
       ...prev,
-      ideas: prev.ideas.filter((item) => item.id !== id),
+      savedIdeas: prev.savedIdeas.filter((item) => item.id !== id),
     }));
   }, []);
 
-  const handleOpenCopilot = useCallback((idea?: V2Idea | null) => {
+  const handleOpenCopilot = useCallback((idea?: SparkIdea | null) => {
     setCopilotIdea(idea ?? null);
     setCopilotOpen(true);
   }, []);
@@ -226,6 +376,9 @@ export function App() {
     return res.message;
   }, [currentUser, workspace]);
 
+  const effectiveCopilotIdea =
+    copilotIdea ?? (activeTab === 'spark' ? activeTopSparkCard : null);
+
   const copilotContext: V2CopilotContext = useMemo(
     () => ({
       screen: activeTab,
@@ -234,9 +387,9 @@ export function App() {
       platform: workspace.profile.platform,
       tone: workspace.profile.tone,
       language: workspace.profile.language,
-      activeIdea: copilotIdea,
+      activeIdea: effectiveCopilotIdea,
     }),
-    [activeTab, copilotIdea, copy.tabs, workspace.profile]
+    [activeTab, copy.tabs, effectiveCopilotIdea, workspace.profile]
   );
 
   const legacyLocale: InterfaceLanguage =
@@ -270,19 +423,39 @@ export function App() {
         dir={copy.dir}
         className="min-h-screen bg-[#0D0E12] text-[#F5F6FA] cf-safe-top pb-28"
       >
-        <main className="max-w-2xl mx-auto px-4 sm:px-6 pt-3 pb-4">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-50 focus:rounded-2xl focus:bg-[#161821] focus:border focus:border-[#FF5A36] focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-[#F5F6FA]"
+        >
+          {workspace.profile.language === 'ar'
+            ? 'تخطي إلى المحتوى الرئيسي'
+            : 'Skip to main content'}
+        </a>
+        <main id="main-content" className="max-w-2xl mx-auto px-4 sm:px-6 pt-3 pb-4">
           {activeTab === 'spark' && (
             <SparkScreen
               profile={workspace.profile}
-              onOpenCopilot={() => handleOpenCopilot(null)}
-              onQuickCaptureIdea={handleQuickCaptureIdea}
+              sparkQueue={workspace.sparkQueue}
+              seenIdeaTitles={workspace.seenIdeaTitles}
+              sparkStats={workspace.sparkStats}
+              onReplaceQueue={handleReplaceQueue}
+              onAppendToQueue={handleAppendToQueue}
+              onPrependToQueue={handlePrependToQueue}
+              onUpdateQueuedIdea={handleUpdateQueuedIdea}
+              onConsumeTopAndSave={handleConsumeTopAndSave}
+              onConsumeTopAsSkip={handleConsumeTopAsSkip}
+              onRestoreSkippedIdea={handleRestoreSkippedIdea}
+              onSaveDirectIdea={handleSaveDirectIdea}
+              onOpenCopilot={(idea) => handleOpenCopilot(idea)}
+              onGoToFlow={() => handleSelectTab('flow')}
+              onActiveTopCardChange={setActiveTopSparkCard}
             />
           )}
 
           {activeTab === 'flow' && (
             <MyFlowScreen
               profile={workspace.profile}
-              ideas={workspace.ideas}
+              ideas={workspace.savedIdeas}
               onGoToSpark={() => handleSelectTab('spark')}
               onOpenCopilot={(idea) => handleOpenCopilot(idea)}
               onUpdateIdeaStatus={handleUpdateIdeaStatus}
@@ -294,6 +467,8 @@ export function App() {
           {activeTab === 'profile' && (
             <ProfileScreen
               profile={workspace.profile}
+              sparkStats={workspace.sparkStats}
+              savedCount={workspace.savedIdeas.length}
               currentUser={currentUser}
               onUpdateProfile={handleUpdateProfile}
               onOpenCopilot={() => handleOpenCopilot(null)}
@@ -311,7 +486,7 @@ export function App() {
           activeTab={activeTab}
           onSelectTab={handleSelectTab}
           language={workspace.profile.language}
-          flowCount={workspace.ideas.length}
+          flowCount={workspace.savedIdeas.length}
         />
 
         <AiCopilotSheet

@@ -14,6 +14,53 @@ export type V2TabId = 'spark' | 'flow' | 'profile';
 
 export type V2IdeaStatus = 'Building' | 'Ready' | 'Posted';
 
+export type SparkFormat =
+  | 'story'
+  | 'tip'
+  | 'myth'
+  | 'list'
+  | 'challenge'
+  | 'comparison';
+
+export type SparkSource = 'ai' | 'remix' | 'starter';
+
+export type SparkIdeaStatus = 'building' | 'ready' | 'posted';
+
+export type TwistType = 'bolder' | 'shorter' | 'story' | 'curiosity';
+
+export type SparkEstimatedSeconds = 30 | 45 | 60 | 90;
+
+export interface SparkIdea {
+  id: string;
+  title: string;
+  hookPreview: string;
+  angle: string;
+  format: SparkFormat;
+  estimatedSeconds: SparkEstimatedSeconds;
+  niche: string;
+  platform: V2Platform;
+  tone: V2Tone;
+  source: SparkSource;
+  status: SparkIdeaStatus;
+  createdAt: string;
+  updatedAt: string;
+  // Optional fields prepared for Phase 3 Studio Builder
+  selectedHook?: string;
+  scriptBody?: string;
+  shots?: string[];
+  caption?: string;
+  hashtags?: string[];
+  notes?: string;
+}
+
+export interface SparkStats {
+  streakCount: number;
+  lastActiveDate: string | null;
+  totalSparked: number;
+  totalSaved: number;
+}
+
+/** Legacy Phase 1 interface retained for clean storage migration. */
 export interface V2Idea {
   id: string;
   title: string;
@@ -40,7 +87,10 @@ export interface V2CreatorProfile {
 
 export interface V2WorkspaceState {
   profile: V2CreatorProfile;
-  ideas: V2Idea[];
+  savedIdeas: SparkIdea[];
+  sparkQueue: SparkIdea[];
+  seenIdeaTitles: string[];
+  sparkStats: SparkStats;
 }
 
 export interface V2CopilotContext {
@@ -50,7 +100,7 @@ export interface V2CopilotContext {
   platform: V2Platform;
   tone: V2Tone;
   language: V2Language;
-  activeIdea?: V2Idea | null;
+  activeIdea?: SparkIdea | null;
 }
 
 export const V2_NICHE_PRESETS = [
@@ -75,4 +125,20 @@ export const V2_TONE_OPTIONS: readonly V2Tone[] = [
   'Clean Arabic',
   'Energetic',
   'Storytelling',
+];
+
+export const SPARK_FORMAT_OPTIONS: readonly SparkFormat[] = [
+  'tip',
+  'story',
+  'myth',
+  'list',
+  'challenge',
+  'comparison',
+];
+
+export const TWIST_TYPE_OPTIONS: readonly TwistType[] = [
+  'bolder',
+  'shorter',
+  'story',
+  'curiosity',
 ];

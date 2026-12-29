@@ -131,7 +131,7 @@ export const AiCopilotSheet: React.FC<AiCopilotSheetProps> = ({
 
     const langLabel: ContentLanguage = context.language === 'ar' ? 'Arabic' : 'English';
     const ideaSnippet = context.activeIdea
-      ? `Active idea: "${context.activeIdea.title}" (Hook: "${context.activeIdea.hook || 'none'}", Status: ${context.activeIdea.status}).`
+      ? `Active idea: "${context.activeIdea.title}" (Hook: "${context.activeIdea.hookPreview || 'none'}", Angle: "${context.activeIdea.angle || 'none'}", Format: ${context.activeIdea.format}, Status: ${context.activeIdea.status}).`
       : '';
 
     const contextHeader = [
@@ -167,7 +167,7 @@ export const AiCopilotSheet: React.FC<AiCopilotSheetProps> = ({
                   {
                     title: context.activeIdea.title,
                     topic: context.niche,
-                    hook: context.activeIdea.hook,
+                    hook: context.activeIdea.hookPreview,
                   },
                 ]
               : undefined,

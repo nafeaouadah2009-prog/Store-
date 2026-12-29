@@ -20,12 +20,15 @@ import {
   V2_NICHE_PRESETS,
   V2_PLATFORM_OPTIONS,
   V2_TONE_OPTIONS,
+  type SparkStats,
   type V2CreatorProfile,
   type V2Language,
 } from '../types';
 
 interface ProfileScreenProps {
   profile: V2CreatorProfile;
+  sparkStats: SparkStats;
+  savedCount: number;
   currentUser: AppwriteAuthUser | null;
   onUpdateProfile: (patch: Partial<V2CreatorProfile>) => void;
   onOpenCopilot: () => void;
@@ -37,6 +40,8 @@ interface ProfileScreenProps {
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   profile,
+  sparkStats,
+  savedCount,
   currentUser,
   onUpdateProfile,
   onOpenCopilot,
@@ -94,6 +99,34 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
         <AiAssistButton language={profile.language} onClick={onOpenCopilot} />
       </header>
+
+      {/* Real Activity Summary Strip */}
+      <section className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.07)] px-3.5 py-3 text-center">
+          <div className="text-lg font-bold text-[#FF5A36] tabular-nums">
+            {sparkStats.streakCount}
+          </div>
+          <div className="text-[11px] font-medium text-[#8E92A4] mt-0.5 truncate">
+            {copy.profile.statsStreak}
+          </div>
+        </div>
+        <div className="rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.07)] px-3.5 py-3 text-center">
+          <div className="text-lg font-bold text-[#F5F6FA] tabular-nums">
+            {savedCount}
+          </div>
+          <div className="text-[11px] font-medium text-[#8E92A4] mt-0.5 truncate">
+            {copy.profile.statsSaved}
+          </div>
+        </div>
+        <div className="rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.07)] px-3.5 py-3 text-center">
+          <div className="text-lg font-bold text-[#F5F6FA] tabular-nums">
+            {sparkStats.totalSparked}
+          </div>
+          <div className="text-[11px] font-medium text-[#8E92A4] mt-0.5 truncate">
+            {copy.profile.statsSparked}
+          </div>
+        </div>
+      </section>
 
       {/* Creator Preferences Card */}
       <section className="rounded-3xl bg-[#161821] border border-[rgba(255,255,255,0.07)] p-5 sm:p-6 space-y-5">

@@ -62,29 +62,22 @@ describe('Phase 15.1 — Premium Design System Foundation', () => {
     expect(MOTION_TOKENS.fadeIn).toBe('cf-animate-in');
   });
 
-  it('declares Tailwind v4 dark custom-variant, Light & Dark CSS custom properties, Arabic RTL rules, and reduced motion in src/index.css', () => {
+  it('declares Tailwind v4 dark custom-variant, Matte Obsidian CSS custom properties, safe-area utilities, Arabic RTL rules, and reduced motion in src/index.css', () => {
     const cssPath = path.resolve(process.cwd(), 'src/index.css');
     const css = fs.readFileSync(cssPath, 'utf8');
 
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));');
     expect(css).toContain(':root.dark,');
-    expect(css).toContain('--cf-bg-canvas: #FAF9FC;');
-    expect(css).toContain('--cf-bg-canvas: #0A0B0F;');
-    expect(css).toContain('--cf-bg-sidebar:');
-    expect(css).toContain('--cf-primary: #7C3AED;');
-    expect(css).toContain('--cf-primary: #8B5CF6;');
-    expect(css).toContain('--cf-electric: #7C3AED;');
-    expect(css).toContain('--cf-cyan: #06B6D4;');
-    expect(css).toContain('--cf-coral: #F43F5E;');
-    expect(css).toContain('--cf-orange: #F97316;');
-    expect(css).toContain('--cf-pink: #EC4899;');
-    expect(css).toContain('--cf-mint: #10B981;');
+    expect(css).toContain('--cf-bg-canvas: #0D0E12;');
+    expect(css).toContain('--cf-bg-elevated: #161821;');
+    expect(css).toContain('--cf-primary: #FF5A36;');
+    expect(css).toContain('--cf-success: #22C55E;');
+    expect(css).toContain('.cf-safe-top');
+    expect(css).toContain('.cf-safe-bottom');
     expect(css).toContain('--font-sans-ar:');
     expect(css).toContain('html[dir="rtl"] body');
-    expect(css).toContain('inset-inline-start: 1rem;');
+    expect(css).toContain('[dir="rtl"]');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(css).toContain('.cf-text-display');
-    expect(css).toContain('.cf-text-kpi');
   });
 
   it('exports the full standardized reusable UI component foundation from src/components/ui', () => {

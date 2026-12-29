@@ -1,5 +1,8 @@
 import type {
-  V2IdeaStatus,
+  SparkFormat,
+  SparkIdeaStatus,
+  SparkSource,
+  TwistType,
   V2Language,
   V2Platform,
   V2Tone,
@@ -17,7 +20,10 @@ export interface V2Copy {
   niches: Record<string, string>;
   platforms: Record<V2Platform, string>;
   tones: Record<V2Tone, { label: string; hint: string }>;
-  statuses: Record<V2IdeaStatus, string>;
+  statuses: Record<SparkIdeaStatus, string>;
+  formats: Record<'all' | SparkFormat, string>;
+  sources: Record<SparkSource, string>;
+  twists: Record<TwistType, { label: string; desc: string }>;
   onboarding: {
     skip: string;
     stepOf: (step: number, total: number) => string;
@@ -36,12 +42,27 @@ export interface V2Copy {
   };
   spark: {
     streakLabel: (days: number) => string;
-    heroEyebrow: string;
-    heroTitle: string;
-    heroBody: string;
-    primaryCta: string;
-    quickCaptureCta: string;
-    deckNotice: string;
+    remixBtn: string;
+    refreshBtn: string;
+    filterAriaLabel: string;
+    secondsSuffix: (seconds: number) => string;
+    stampBuild: string;
+    stampSkip: string;
+    swipeHint: string;
+    deckLoadingTitle: string;
+    deckLoadingBody: string;
+    deckEmptyTitle: string;
+    deckEmptyBody: string;
+    deckEmptyCta: string;
+    starterPill: string;
+    actionSkip: string;
+    actionTwist: string;
+    actionBuild: string;
+    actionUndo: string;
+    savedToast: string;
+    viewToastCta: string;
+    addedToDeckToast: string;
+    captureBtnLabel: string;
     captureTitle: string;
     captureTitleLabel: string;
     captureTitlePlaceholder: string;
@@ -49,24 +70,60 @@ export interface V2Copy {
     captureHookPlaceholder: string;
     captureSave: string;
     captureCancel: string;
-    savedToast: string;
+  };
+  remix: {
+    title: string;
+    subtitle: string;
+    inputLabel: string;
+    inputPlaceholder: string;
+    quickPromptsLabel: string;
+    generateBtn: string;
+    generatingBtn: string;
+    saveAndBuild: string;
+    addToDeck: string;
+    addedMark: string;
+    close: string;
+    quickTopicsByNiche: (niche: string) => string[];
+  };
+  twist: {
+    title: string;
+    subtitle: string;
+    twistingNotice: string;
+    twistedToast: string;
+    close: string;
   };
   flow: {
     title: string;
     subtitle: string;
     filterAll: string;
+    searchToggleLabel: string;
+    searchPlaceholder: string;
     emptyTitle: string;
     emptyBody: string;
     emptyCta: string;
     noFilterMatches: string;
-    advanceStatus: string;
+    noSearchMatches: string;
+    previewHookLabel: string;
+    previewAngleLabel: string;
+    previewNotesLabel: string;
+    previewStatusLabel: string;
+    previewContinueBtn: string;
+    previewPhase3Hint: string;
     askAi: string;
     deleteIdea: string;
     notesPlaceholder: string;
+    closePreview: string;
+    secondsShort: (sec: number) => string;
+    todayLabel: string;
+    yesterdayLabel: string;
+    daysAgoLabel: (days: number) => string;
   };
   profile: {
     title: string;
     subtitle: string;
+    statsStreak: string;
+    statsSaved: string;
+    statsSparked: string;
     preferencesSection: string;
     languageLabel: string;
     nicheLabel: string;
@@ -151,9 +208,41 @@ const AR_COPY: V2Copy = {
     },
   },
   statuses: {
-    Building: 'قيد البناء',
-    Ready: 'جاهز للنشر',
-    Posted: 'تم النشر',
+    building: 'قيد البناء',
+    ready: 'جاهز للنشر',
+    posted: 'تم النشر',
+  },
+  formats: {
+    all: 'الكل',
+    tip: 'نصيحة',
+    story: 'قصة',
+    myth: 'خرافة',
+    list: 'قائمة',
+    challenge: 'تحدي',
+    comparison: 'مقارنة',
+  },
+  sources: {
+    ai: 'ذكاء',
+    remix: 'ريمكس',
+    starter: 'أساسي',
+  },
+  twists: {
+    bolder: {
+      label: 'أكثر جرأة',
+      desc: 'رأي حاد ومباشر يثير الفضول والنقاش فوراً',
+    },
+    shorter: {
+      label: 'أقصر وأسرع',
+      desc: 'اختصر الفكرة في خطاف سريع وإيقاع 30 ثانية',
+    },
+    story: {
+      label: 'بزاوية قصصية',
+      desc: 'حوّلها إلى موقف شخصي يرتبط به المشاهد عاطفياً',
+    },
+    curiosity: {
+      label: 'فجوة فضول',
+      desc: 'افتح سؤالاً غامضاً يجبر المشاهد على انتظار النهاية',
+    },
   },
   onboarding: {
     skip: 'تخطي',
@@ -172,13 +261,28 @@ const AR_COPY: V2Copy = {
     finishBtn: 'ابدأ الآن',
   },
   spark: {
-    streakLabel: (days) => `${days} يوم`,
-    heroEyebrow: 'تغلب على قفلة الأفكار',
-    heroTitle: 'أشعل فكرتك القادمة في ثوانٍ',
-    heroBody: 'مساحة هادئة لتوليد الزوايا، التقاط الخطاف الأول، والانطلاق نحو محتوى جاهز للنشر.',
-    primaryCta: 'اسأل المساعد الذكي',
-    quickCaptureCta: 'التقاط فكرة سريعة',
-    deckNotice: 'مجموعة السحب التفاعلية للأفكار قيد التحضير للمرحلة القادمة — يمكنك الآن توليد الأفكار بالذكاء الاصطناعي أو التقاط فكرتك مباشرة.',
+    streakLabel: (days) => `${days}`,
+    remixBtn: 'ريمكس',
+    refreshBtn: 'دفعة جديدة',
+    filterAriaLabel: 'تصفية نوع الفكرة',
+    secondsSuffix: (sec) => `${sec} ث`,
+    stampBuild: 'ابنِها',
+    stampSkip: 'تخطي',
+    swipeHint: 'اسحب يميناً للبناء أو يساراً للتخطي',
+    deckLoadingTitle: 'نُشعل لك أفكاراً طازجة...',
+    deckLoadingBody: 'نختار زوايا سريعة التفاعل تناسب مجالك ومنصتك.',
+    deckEmptyTitle: 'وصلت لنهاية المجموعة الحالية',
+    deckEmptyBody: 'ولّد 5 أفكار جديدة الآن أو استخدم الريمكس لتحويل كلمة إلى زاوية مبتكرة.',
+    deckEmptyCta: 'توليد أفكار جديدة',
+    starterPill: 'وضع البداية · فعّل الذكاء المتقدم',
+    actionSkip: 'تخطي',
+    actionTwist: 'تدوير بالذكاء',
+    actionBuild: 'ابنِ هذه',
+    actionUndo: 'تراجع',
+    savedToast: 'تم حفظ الفكرة في ورشتي',
+    viewToastCta: 'عرض',
+    addedToDeckToast: 'تمت إضافة الفكرة إلى البطاقات',
+    captureBtnLabel: 'التقاط يدوي',
     captureTitle: 'فكرة جديدة',
     captureTitleLabel: 'عنوان الفكرة',
     captureTitlePlaceholder: 'مثال: 3 عادات تسرّع المونتاج على الهاتف',
@@ -186,24 +290,71 @@ const AR_COPY: V2Copy = {
     captureHookPlaceholder: 'توقف عن قضاء ساعتين في مونتاج فيديو مدته 30 ثانية...',
     captureSave: 'حفظ في ورشتي',
     captureCancel: 'إلغاء',
-    savedToast: 'تم حفظ الفكرة في ورشتي.',
+  },
+  remix: {
+    title: 'ريمكس فكرة',
+    subtitle: 'أدخل كلمة أو فكرة عابرة وسنحوّلها إلى 3 زوايا جذابة.',
+    inputLabel: 'موضوعك أو كلمتك المفتاحية',
+    inputPlaceholder: 'مثال: التصوير الليلي، تسعير الخدمات، روتين الصباح...',
+    quickPromptsLabel: 'مقترحات سريعة لمجالك',
+    generateBtn: 'ابتكر 3 زوايا',
+    generatingBtn: 'جاري التوليد...',
+    saveAndBuild: 'حفظ وبناء',
+    addToDeck: 'أضف للبطاقات',
+    addedMark: 'تمت الإضافة',
+    close: 'إغلاق',
+    quickTopicsByNiche: (niche) => {
+      const map: Record<string, string[]> = {
+        Tech: ['ميزة مخفية في الهاتف', 'تطبيق مجاني بديل', 'خطأ شائع في الإعدادات'],
+        Lifestyle: ['روتين الساعة الأولى', 'تنظيم مساحة العمل', 'عادة غيرت يومي'],
+        Business: ['أول عميل بدون إعلانات', 'خطأ في التسعير', 'درس من مشروع فاشل'],
+        Gaming: ['إعدادات مخفية للفوز', 'سلاح مظلوم في اللعبة', 'تحدي بدون موارد'],
+        Education: ['طريقة حفظ أسرع', 'مفهوم صعب في دقيقة', 'أداة مجانية للدراسة'],
+        Comedy: ['موقف يومي محرج', 'الفرق بين التوقع والواقع', 'أنواع الناس في العمل'],
+        Cooking: ['وصفة في 5 دقائق', 'سر قرمشة مثالية', 'خطأ يفسد الطعم'],
+      };
+      return map[niche] ?? ['سر لا يخبرك به أحد', 'خطأ يكلفك وقتاً', 'تجربة 7 أيام'];
+    },
+  },
+  twist: {
+    title: 'تدوير الفكرة بالذكاء',
+    subtitle: 'اختر اتجاهاً جديداً لإعادة صياغة البطاقة الحالية فوراً.',
+    twistingNotice: 'جاري إعادة الصياغة...',
+    twistedToast: 'تم تحديث البطاقة بزاوية جديدة',
+    close: 'إغلاق',
   },
   flow: {
     title: 'ورشتي',
     subtitle: 'الأفكار التي تلتقطها وتبنيها حتى تصبح جاهزة للنشر.',
     filterAll: 'الكل',
+    searchToggleLabel: 'بحث في الأفكار',
+    searchPlaceholder: 'ابحث بعنوان الفكرة أو الخطاف...',
     emptyTitle: 'ورشتك بانتظار أول شرارة',
-    emptyBody: 'التقط فكرة سريعة أو اطلب من المساعد الذكي اقتراح زاوية تناسب مجالك لتبدأ البناء.',
+    emptyBody: 'اسحب أي بطاقة تعجبك يميناً في الشرارة أو استخدم الريمكس لتبدأ بناء أول محتوى.',
     emptyCta: 'انتقل إلى الشرارة',
     noFilterMatches: 'لا توجد أفكار بهذه الحالة حالياً.',
-    advanceStatus: 'نقل للمرحلة التالية',
+    noSearchMatches: 'لا توجد نتائج مطابقة لبحثك.',
+    previewHookLabel: 'الخطاف الافتتاحي',
+    previewAngleLabel: 'الزاوية الإبداعية',
+    previewNotesLabel: 'ملاحظات التصوير',
+    previewStatusLabel: 'حالة التنفيذ',
+    previewContinueBtn: 'متابعة البناء',
+    previewPhase3Hint: 'مُحرر السكربت والمشاهد التفصيلي يصل في المرحلة 3 — يمكنك الآن تحسين الفكرة مع المساعد الذكي.',
     askAi: 'تطوير بالمساعد',
-    deleteIdea: 'حذف',
+    deleteIdea: 'حذف الفكرة',
     notesPlaceholder: 'أضف ملاحظة سريعة أو خطوات التصوير...',
+    closePreview: 'إغلاق',
+    secondsShort: (sec) => `${sec}ث`,
+    todayLabel: 'اليوم',
+    yesterdayLabel: 'أمس',
+    daysAgoLabel: (days) => `منذ ${days} أيام`,
   },
   profile: {
     title: 'حسابي',
     subtitle: 'إعدادات أسلوبك، المساعد الذكي، والمزامنة السحابية.',
+    statsStreak: 'أيام الاستمرار',
+    statsSaved: 'أفكار محفوظة',
+    statsSparked: 'بطاقات مستعرضة',
     preferencesSection: 'تفضيلات صانع المحتوى',
     languageLabel: 'اللغة',
     nicheLabel: 'المجال',
@@ -216,7 +367,7 @@ const AR_COPY: V2Copy = {
     aiCheckStatus: 'فحص الاتصال',
     aiOpenCopilot: 'فتح المساعد',
     aiOnline: 'متصل وجاهز',
-    aiOfflineOrUnconfigured: 'يعمل محلياً — تأكد من إعداد الخادم',
+    aiOfflineOrUnconfigured: 'يعمل في وضع البداية — تحقق من إعداد الخادم',
     cloudSection: 'الحساب والمزامنة السحابية',
     guestStatusTitle: 'وضع الضيف المحلي',
     guestStatusDesc: 'بياناتك محفوظة بأمان على هذا الجهاز. سجّل الدخول للمزامنة عبر Appwrite.',
@@ -229,21 +380,21 @@ const AR_COPY: V2Copy = {
     savedNotice: 'تم الحفظ تلقائياً',
   },
   copilot: {
-    triggerLabel: 'المساعد',
+    triggerLabel: 'مساعد',
     title: 'المساعد الذكي',
     subtitle: 'يفهم مجالك ومنصتك وأسلوبك تلقائياً',
     contextPrefix: 'السياق النشط',
     emptyPrompt: 'اختر طلباً سريعاً أو اكتب ما تريد بناءه الآن.',
     quickPrompts: [
-      'أعطني 3 أفكار خاطفة تناسب مجالي الآن',
-      'اكتب لي افتتاحية قوية (Hook) من 3 ثوانٍ',
-      'رتّب هذه الفكرة في خطوات تصوير سريعة',
+      'اكتب لي 3 افتتاحيات أقوى لهذه الفكرة',
+      'رتّب الفكرة في خطوات تصوير سريعة (30–45 ثانية)',
+      'اقترح زاوية غير متوقعة تجذب التعليقات',
     ],
     inputPlaceholder: 'اكتب سؤالك أو الفكرة التي تريد تطويرها...',
     send: 'إرسال',
     thinking: 'يفكر...',
-    saveAsIdea: 'حفظ كفكرة',
-    savedFromAi: 'تمت إضافة الرد كفكرة جديدة في ورشتي.',
+    saveAsIdea: 'حفظ في ورشتي',
+    savedFromAi: 'تمت إضافة الرد في ورشتي.',
     errorFallback: 'تعذر الاتصال بخدمة الذكاء الاصطناعي حالياً.',
     close: 'إغلاق',
   },
@@ -292,9 +443,41 @@ const EN_COPY: V2Copy = {
     },
   },
   statuses: {
-    Building: 'Building',
-    Ready: 'Ready',
-    Posted: 'Posted',
+    building: 'Building',
+    ready: 'Ready',
+    posted: 'Posted',
+  },
+  formats: {
+    all: 'All',
+    tip: 'Tip',
+    story: 'Story',
+    myth: 'Myth',
+    list: 'List',
+    challenge: 'Challenge',
+    comparison: 'Comparison',
+  },
+  sources: {
+    ai: 'AI',
+    remix: 'Remix',
+    starter: 'Starter',
+  },
+  twists: {
+    bolder: {
+      label: 'Make It Bolder',
+      desc: 'Sharpen into a high-conviction, debate-starting take',
+    },
+    shorter: {
+      label: 'Make It Shorter',
+      desc: 'Compress into a punchy 30-second rapid hook',
+    },
+    story: {
+      label: 'Story Angle',
+      desc: 'Reframe around a relatable personal moment',
+    },
+    curiosity: {
+      label: 'Curiosity Gap',
+      desc: 'Open with an irresistible question that holds attention',
+    },
   },
   onboarding: {
     skip: 'Skip',
@@ -313,13 +496,28 @@ const EN_COPY: V2Copy = {
     finishBtn: 'Start Creating',
   },
   spark: {
-    streakLabel: (days) => `${days}d streak`,
-    heroEyebrow: "Beat creator's block",
-    heroTitle: 'Spark your next piece in seconds',
-    heroBody: 'A focused space to catch an angle, sharpen the hook, and move smoothly to ready-to-post.',
-    primaryCta: 'Ask AI Co-Pilot',
-    quickCaptureCta: 'Quick Capture',
-    deckNotice: 'The interactive Swipe Idea Deck arrives in Phase 2 — right now you can brainstorm with AI Assist or capture an idea directly.',
+    streakLabel: (days) => `${days}`,
+    remixBtn: 'Remix',
+    refreshBtn: 'Fresh Batch',
+    filterAriaLabel: 'Filter idea format',
+    secondsSuffix: (sec) => `${sec}s`,
+    stampBuild: 'BUILD',
+    stampSkip: 'SKIP',
+    swipeHint: 'Swipe right to build, left to skip',
+    deckLoadingTitle: 'Sparking fresh ideas...',
+    deckLoadingBody: 'Pulling scroll-stopping angles tuned to your niche and tone.',
+    deckEmptyTitle: 'You reached the end of this stack',
+    deckEmptyBody: 'Generate 5 fresh ideas or remix any single word into unexpected angles.',
+    deckEmptyCta: 'Generate Fresh Ideas',
+    starterPill: 'Starter Mode · Tap for AI setup',
+    actionSkip: 'Skip',
+    actionTwist: 'Twist with AI',
+    actionBuild: 'Build This',
+    actionUndo: 'Undo',
+    savedToast: 'Saved to My Flow',
+    viewToastCta: 'View',
+    addedToDeckToast: 'Added idea to your Spark deck',
+    captureBtnLabel: 'Quick capture',
     captureTitle: 'New Spark',
     captureTitleLabel: 'Idea Title',
     captureTitlePlaceholder: 'e.g. 3 phone framing tricks for cleaner talking-head clips',
@@ -327,24 +525,71 @@ const EN_COPY: V2Copy = {
     captureHookPlaceholder: 'Stop spending two hours editing a 30-second video...',
     captureSave: 'Save to My Flow',
     captureCancel: 'Cancel',
-    savedToast: 'Idea saved to My Flow.',
+  },
+  remix: {
+    title: 'Remix an Idea',
+    subtitle: 'Drop one keyword or rough thought to spark 3 unexpected angles.',
+    inputLabel: 'Topic or rough thought',
+    inputPlaceholder: 'e.g. night photography, freelance pricing, morning routine...',
+    quickPromptsLabel: 'Quick prompts for your niche',
+    generateBtn: 'Remix 3 Angles',
+    generatingBtn: 'Remixing...',
+    saveAndBuild: 'Save & Build',
+    addToDeck: 'Add to Deck',
+    addedMark: 'Added',
+    close: 'Close',
+    quickTopicsByNiche: (niche) => {
+      const map: Record<string, string[]> = {
+        Tech: ['Hidden phone setting', 'Free app alternative', 'Setup mistake'],
+        Lifestyle: ['First hour morning', 'Desk reset', 'Habit that stuck'],
+        Business: ['First client zero ads', 'Pricing mistake', 'Failed launch lesson'],
+        Gaming: ['Underrated loadout', 'Pro settings tweak', 'Zero-budget challenge'],
+        Education: ['Faster memorization', 'Hard concept in 45s', 'Free study tool'],
+        Comedy: ['Awkward daily moment', 'Expectation vs reality', 'Types of coworkers'],
+        Cooking: ['5-minute upgrade', 'Crispy texture secret', 'Flavor mistake'],
+      };
+      return map[niche] ?? ['Nobody tells you this', 'Costly beginner mistake', '7-day test'];
+    },
+  },
+  twist: {
+    title: 'Twist with AI',
+    subtitle: 'Pick a creative direction to reshape this card in-place.',
+    twistingNotice: 'Twisting idea...',
+    twistedToast: 'Card twisted with a fresh angle',
+    close: 'Close',
   },
   flow: {
     title: 'My Flow',
     subtitle: 'Saved ideas moving smoothly from rough spark to posted.',
     filterAll: 'All',
+    searchToggleLabel: 'Search ideas',
+    searchPlaceholder: 'Search titles, hooks, or angles...',
     emptyTitle: 'Nothing in your flow yet',
-    emptyBody: 'Capture a quick spark or ask your AI Co-Pilot for fresh angles tailored to your niche.',
+    emptyBody: 'Swipe right on any Spark card or Remix a topic to save your first ready-to-build idea.',
     emptyCta: 'Go to Spark',
     noFilterMatches: 'No ideas in this stage yet.',
-    advanceStatus: 'Advance status',
-    askAi: 'Refine with AI',
+    noSearchMatches: 'No saved ideas match your search.',
+    previewHookLabel: 'Opening Hook',
+    previewAngleLabel: 'Creative Angle',
+    previewNotesLabel: 'Production Notes',
+    previewStatusLabel: 'Stage',
+    previewContinueBtn: 'Continue Building',
+    previewPhase3Hint: 'Full script & shot builder arrives in Phase 3 — tap Ask AI below to sharpen hooks or structure right now.',
+    askAi: 'Ask AI',
     deleteIdea: 'Delete',
     notesPlaceholder: 'Add a quick shot note or CTA...',
+    closePreview: 'Close',
+    secondsShort: (sec) => `${sec}s`,
+    todayLabel: 'Today',
+    yesterdayLabel: 'Yesterday',
+    daysAgoLabel: (days) => `${days}d ago`,
   },
   profile: {
     title: 'Profile',
     subtitle: 'Creator defaults, AI Co-Pilot model, and cloud sync.',
+    statsStreak: 'Day streak',
+    statsSaved: 'Saved ideas',
+    statsSparked: 'Cards sparked',
     preferencesSection: 'Creator Preferences',
     languageLabel: 'Language',
     nicheLabel: 'Niche',
@@ -357,7 +602,7 @@ const EN_COPY: V2Copy = {
     aiCheckStatus: 'Check Status',
     aiOpenCopilot: 'Open Co-Pilot',
     aiOnline: 'Connected & ready',
-    aiOfflineOrUnconfigured: 'Local mode — verify server URL for live AI',
+    aiOfflineOrUnconfigured: 'Starter mode — verify server URL for live AI',
     cloudSection: 'Account & Cloud Sync',
     guestStatusTitle: 'Local Guest Mode',
     guestStatusDesc: 'Your workspace is safely saved on this device. Sign in to sync with Appwrite.',
@@ -370,20 +615,20 @@ const EN_COPY: V2Copy = {
     savedNotice: 'Saved locally',
   },
   copilot: {
-    triggerLabel: 'AI Assist',
+    triggerLabel: 'AI',
     title: 'AI Co-Pilot',
     subtitle: 'Tuned to your niche, platform, and tone',
     contextPrefix: 'Active context',
     emptyPrompt: 'Tap a quick prompt or ask what to build next.',
     quickPrompts: [
-      'Give me 3 scroll-stopping hooks for my niche',
-      'Turn my topic into a punchy 45-second outline',
-      'Rewrite this hook to match my preferred tone',
+      'Write 3 stronger opening hooks for this idea',
+      'Turn this into a crisp 45-second shot outline',
+      'Suggest a surprising angle that sparks comments',
     ],
     inputPlaceholder: 'Ask for hooks, angles, or next steps...',
     send: 'Send',
     thinking: 'Thinking...',
-    saveAsIdea: 'Save as Idea',
+    saveAsIdea: 'Save to My Flow',
     savedFromAi: 'Added AI response to My Flow.',
     errorFallback: 'Could not reach the AI service right now.',
     close: 'Close',

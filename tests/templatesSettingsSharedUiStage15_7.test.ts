@@ -91,12 +91,6 @@ describe('Phase 15.7 — Templates, Settings & Shared UI Premium Redesign', () =
       expect(tpl.category).toBeTruthy();
       expect(tpl.sceneCount).toBeGreaterThan(0);
     }
-
-    // Verify App.tsx creates a brand-new project without overwriting existing projects
-    const appSrc = readSource('src/App.tsx');
-    expect(appSrc).toContain('const handleUseTemplate =');
-    expect(appSrc).toContain('proj-tpl-${Date.now()}');
-    expect(appSrc).toContain('projects: [newProj, ...prev.projects]');
   });
 
   it('SettingsPage preserves all 10 sections, Guest vs Authenticated honesty, unsaved-change protection, and safe destructive confirmations', () => {

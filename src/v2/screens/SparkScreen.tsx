@@ -1,191 +1,437 @@
-import React, { useState } from 'react';
-import { Flame, Plus, Sparkles, X, Zap } from 'lucide-react';
-import { useBackLayer } from '../../lib/androidBackHandler';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  Flame,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Wand2,
+  X,
+  Zap,
+} from 'lucide-react';
 import { AiAssistButton } from '../components/AiCopilotSheet';
-import { getNicheLabel, getV2Copy } from '../i18n';
-import type { V2CreatorProfile } from '../types';
+import { RemixSheet } from '../components/RemixSheet';
+import {
+  SparkCardDeck,
+  type SparkCardDeckHandle,
+} from '../components/SparkCardDeck';
+import { TwistIdeaSheet } from '../components/TwistIdeaSheet';
+import { getV2Copy } from '../i18n';
+import { generateSparkBatch } from '../services/sparkAiService';
+import {
+  SPARK_FORMAT_OPTIONS,
+  type SparkFormat,
+  type SparkIdea,
+  type SparkStats,
+  type V2CreatorProfile,
+} from '../types';
 
 interface SparkScreenProps {
   profile: V2CreatorProfile;
-  onOpenCopilot: () => void;
-  onQuickCaptureIdea: (payload: { title: string; hook: string }) => void;
+  sparkQueue: SparkIdea[];
+  seenIdeaTitles: string[];
+  sparkStats: SparkStats;
+  onReplaceQueue: (ideas: SparkIdea[], seenTitlesToAdd?: string[]) => void;
+  onAppendToQueue: (ideas: SparkIdea[], seenTitlesToAdd?: string[]) => void;
+  onPrependToQueue: (idea: SparkIdea) => void;
+  onUpdateQueuedIdea: (updated: SparkIdea) => void;
+  onConsumeTopAndSave: (idea: SparkIdea) => void;
+  onConsumeTopAsSkip: (idea: SparkIdea) => void;
+  onRestoreSkippedIdea: (idea: SparkIdea) => void;
+  onSaveDirectIdea: (idea: SparkIdea) => void;
+  onOpenCopilot: (idea?: SparkIdea | null) => void;
+  onGoToFlow: () => void;
+  onActiveTopCardChange?: (idea: SparkIdea | null) => void;
 }
+
+type FormatFilter = 'all' | SparkFormat;
 
 export const SparkScreen: React.FC<SparkScreenProps> = ({
   profile,
+  sparkQueue,
+  seenIdeaTitles,
+  sparkStats,
+  onReplaceQueue,
+  onAppendToQueue,
+  onPrependToQueue,
+  onUpdateQueuedIdea,
+  onConsumeTopAndSave,
+  onConsumeTopAsSkip,
+  onRestoreSkippedIdea,
+  onSaveDirectIdea,
   onOpenCopilot,
-  onQuickCaptureIdea,
+  onGoToFlow,
+  onActiveTopCardChange,
 }) => {
   const copy = getV2Copy(profile.language);
-  const [captureOpen, setCaptureOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [hook, setHook] = useState('');
+  const deckRef = useRef<SparkCardDeckHandle>(null);
 
-  useBackLayer(captureOpen, () => setCaptureOpen(false));
+  const [formatFilter, setFormatFilter] = useState<FormatFilter>('all');
+  const [fetching, setFetching] = useState(false);
+  const [engineMode, setEngineMode] = useState<'ai' | 'fallback' | null>(null);
+  const [lastSkippedIdea, setLastSkippedIdea] = useState<SparkIdea | null>(null);
 
-  const contextMeta = [
-    getNicheLabel(profile.niche, profile.language),
-    copy.platforms[profile.platform],
-    copy.tones[profile.tone].label,
-  ].join(' · ');
+  const [remixOpen, setRemixOpen] = useState(false);
+  const [twistOpen, setTwistOpen] = useState(false);
 
-  const handleSubmitCapture = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanTitle = title.trim();
-    if (!cleanTitle) return;
-    onQuickCaptureIdea({
-      title: cleanTitle,
-      hook: hook.trim(),
-    });
-    setTitle('');
-    setHook('');
-    setCaptureOpen(false);
+  const [savedToastVisible, setSavedToastVisible] = useState(false);
+  const [deckAddedToastVisible, setDeckAddedToastVisible] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
+  const fetchingRef = useRef(false);
+  const contextKeyRef = useRef(
+    `${profile.language}|${profile.niche}|${profile.platform}|${profile.tone}`
+  );
+
+  const visibleCards = useMemo(() => {
+    if (formatFilter === 'all') return sparkQueue;
+    return sparkQueue.filter((item) => item.format === formatFilter);
+  }, [formatFilter, sparkQueue]);
+
+  const topCard = visibleCards[0] ?? null;
+
+  useEffect(() => {
+    onActiveTopCardChange?.(topCard);
+  }, [onActiveTopCardChange, topCard]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerSavedToast = useCallback(() => {
+    setDeckAddedToastVisible(false);
+    setSavedToastVisible(true);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setSavedToastVisible(false);
+    }, 3400);
+  }, []);
+
+  const triggerDeckAddedToast = useCallback(() => {
+    setSavedToastVisible(false);
+    setDeckAddedToastVisible(true);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setDeckAddedToastVisible(false);
+    }, 2600);
+  }, []);
+
+  const fetchBatch = useCallback(
+    async (mode: 'replace' | 'append', filterOverride?: FormatFilter) => {
+      if (fetchingRef.current) return;
+      fetchingRef.current = true;
+      setFetching(true);
+      const activeFilter = filterOverride ?? formatFilter;
+      try {
+        const res = await generateSparkBatch(profile, {
+          formatFilter: activeFilter,
+          seenTitles: seenIdeaTitles,
+          count: 5,
+        });
+        setEngineMode(res.mode);
+        const newTitles = res.ideas.map((i) => i.title);
+        if (mode === 'replace') {
+          onReplaceQueue(res.ideas, newTitles);
+        } else {
+          onAppendToQueue(res.ideas, newTitles);
+        }
+      } finally {
+        fetchingRef.current = false;
+        setFetching(false);
+      }
+    },
+    [formatFilter, onAppendToQueue, onReplaceQueue, profile, seenIdeaTitles]
+  );
+
+  // Refresh deck cleanly if creator changed niche, platform, tone, or language in Profile
+  useEffect(() => {
+    const nextKey = `${profile.language}|${profile.niche}|${profile.platform}|${profile.tone}`;
+    if (contextKeyRef.current !== nextKey) {
+      contextKeyRef.current = nextKey;
+      setLastSkippedIdea(null);
+      void fetchBatch('replace', formatFilter);
+    }
+  }, [
+    fetchBatch,
+    formatFilter,
+    profile.language,
+    profile.niche,
+    profile.platform,
+    profile.tone,
+  ]);
+
+  // Initial load or silent background prefetch when <= 2 cards remain
+  useEffect(() => {
+    if (visibleCards.length === 0) {
+      void fetchBatch('append', formatFilter);
+    } else if (visibleCards.length <= 2 && sparkQueue.length <= 3) {
+      void fetchBatch('append', formatFilter);
+    }
+  }, [visibleCards.length, sparkQueue.length, formatFilter, fetchBatch]);
+
+  const handleSelectFilter = (nextFilter: FormatFilter) => {
+    setFormatFilter(nextFilter);
+    if (nextFilter !== 'all') {
+      const hasMatches = sparkQueue.some((item) => item.format === nextFilter);
+      if (!hasMatches) {
+        void fetchBatch('append', nextFilter);
+      }
+    }
   };
 
+  const handleCommitRight = useCallback(
+    (idea: SparkIdea) => {
+      onConsumeTopAndSave(idea);
+      triggerSavedToast();
+    },
+    [onConsumeTopAndSave, triggerSavedToast]
+  );
+
+  const handleCommitLeft = useCallback(
+    (idea: SparkIdea) => {
+      setLastSkippedIdea(idea);
+      onConsumeTopAsSkip(idea);
+    },
+    [onConsumeTopAsSkip]
+  );
+
+  const handleUndoSkip = () => {
+    if (!lastSkippedIdea) return;
+    onRestoreSkippedIdea(lastSkippedIdea);
+    setLastSkippedIdea(null);
+  };
+
+  const filterChips: Array<{ id: FormatFilter; label: string }> = [
+    { id: 'all', label: copy.formats.all },
+    ...SPARK_FORMAT_OPTIONS.map((fmt) => ({
+      id: fmt,
+      label: copy.formats[fmt],
+    })),
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Clean Single-Row Hero Header */}
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.07)] text-[#FF5A36] shrink-0">
+    <div className="space-y-4">
+      {/* Clean Single-Row Top Header */}
+      <header className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.08)] text-[#FF5A36] shrink-0">
             <Zap className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
           </div>
-          <div className="min-w-0">
-            <div className="text-base font-bold text-[#F5F6FA] tracking-tight truncate">
-              {copy.brand}
-            </div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8E92A4]">
-              <Flame className="h-3.5 w-3.5 text-[#FF5A36]" strokeWidth={1.9} aria-hidden="true" />
-              <span className="tabular-nums">
-                {copy.spark.streakLabel(profile.dailyStreak)}
-              </span>
-            </div>
+          <span className="text-base font-bold text-[#F5F6FA] tracking-tight truncate">
+            {copy.brand}
+          </span>
+          <div
+            aria-label={copy.profile.statsStreak}
+            className="inline-flex items-center gap-1 rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.08)] px-2.5 py-1 text-xs font-bold text-[#F5F6FA] shrink-0 tabular-nums"
+          >
+            <Flame className="h-3.5 w-3.5 text-[#FF5A36] shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span>{copy.spark.streakLabel(sparkStats.streakCount)}</span>
           </div>
         </div>
 
-        <AiAssistButton language={profile.language} onClick={onOpenCopilot} />
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setRemixOpen(true)}
+            className="min-h-[44px] px-3 rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.09)] text-[#F5F6FA] hover:border-[#FF5A36] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
+          >
+            <Wand2 className="h-3.5 w-3.5 text-[#FF5A36] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+            <span>{copy.spark.remixBtn}</span>
+          </button>
+
+          <AiAssistButton
+            language={profile.language}
+            onClick={() => onOpenCopilot(topCard)}
+          />
+        </div>
       </header>
 
-      {/* Single Visual Focus: Spark Hero Card */}
-      <section className="rounded-3xl bg-[#161821] border border-[rgba(255,255,255,0.07)] p-6 sm:p-8 space-y-6">
-        <div className="space-y-3">
-          <p className="text-xs font-semibold text-[#FF8367]">
-            {copy.spark.heroEyebrow}
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#F5F6FA] leading-tight">
-            {copy.spark.heroTitle}
-          </h1>
-          <p className="text-sm sm:text-base text-[#8E92A4] leading-relaxed">
-            {copy.spark.heroBody}
-          </p>
-        </div>
+      {/* Thin Horizontal Format Filter Strip */}
+      <div
+        role="tablist"
+        aria-label={copy.spark.filterAriaLabel}
+        className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+      >
+        {filterChips.map((chip) => {
+          const active = formatFilter === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => handleSelectFilter(chip.id)}
+              className={`min-h-[38px] px-3.5 rounded-2xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                active
+                  ? 'bg-[rgba(255,90,54,0.16)] border-[#FF5A36] text-[#F5F6FA]'
+                  : 'bg-[#161821] border-[rgba(255,255,255,0.07)] text-[#8E92A4] hover:text-[#F5F6FA]'
+              }`}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
 
-        {/* Unboxed Active Context Metadata */}
-        <div className="text-xs font-medium text-[#8E92A4] border-t border-[rgba(255,255,255,0.07)] pt-4">
-          {contextMeta}
-        </div>
-
-        {/* Primary Focal Actions */}
-        <div className="flex flex-col sm:flex-row gap-3">
+      {/* Subtle Non-Intrusive Starter Mode Indicator Pill */}
+      {engineMode === 'fallback' && (
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={onOpenCopilot}
-            className="flex-1 min-h-[48px] px-5 rounded-2xl cf-coral-cta text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            onClick={() => onOpenCopilot(topCard)}
+            className="min-h-[32px] px-3 rounded-xl bg-[#161821] border border-[rgba(255,255,255,0.08)] text-[11px] font-medium text-[#8E92A4] hover:text-[#F5F6FA] hover:border-[rgba(255,255,255,0.18)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>{copy.spark.primaryCta}</span>
+            <Sparkles className="h-3 w-3 text-[#FF5A36]" strokeWidth={1.75} aria-hidden="true" />
+            <span>{copy.spark.starterPill}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setCaptureOpen(true)}
-            className="min-h-[48px] px-5 rounded-2xl bg-[#101219] border border-[rgba(255,255,255,0.09)] text-sm font-semibold text-[#F5F6FA] hover:border-[rgba(255,255,255,0.2)] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+            disabled={fetching}
+            onClick={() => void fetchBatch('replace', formatFilter)}
+            aria-label={copy.spark.refreshBtn}
+            className="min-h-[32px] px-2.5 rounded-xl text-[11px] font-medium text-[#8E92A4] hover:text-[#F5F6FA] inline-flex items-center gap-1 cursor-pointer"
           >
-            <Plus className="h-4 w-4 text-[#FF5A36] shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>{copy.spark.quickCaptureCta}</span>
+            <RefreshCw
+              className={`h-3 w-3 ${fetching ? 'animate-spin' : ''}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{copy.spark.refreshBtn}</span>
           </button>
-        </div>
-      </section>
-
-      {/* Quiet Phase 2 Roadmap Note */}
-      <p className="px-2 text-xs text-[#8E92A4] leading-relaxed">
-        {copy.spark.deckNotice}
-      </p>
-
-      {/* Quick Capture Bottom Sheet */}
-      {captureOpen && (
-        <div
-          dir={copy.dir}
-          role="dialog"
-          aria-modal="true"
-          aria-label={copy.spark.captureTitle}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCaptureOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[rgba(5,6,10,0.72)] backdrop-blur-sm"
-        >
-          <div className="w-full max-w-lg bg-[#161821] border-t sm:border border-[rgba(255,255,255,0.08)] rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 cf-safe-bottom space-y-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-[#F5F6FA]">
-                {copy.spark.captureTitle}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setCaptureOpen(false)}
-                aria-label={copy.spark.captureCancel}
-                className="min-h-[44px] min-w-[44px] rounded-2xl flex items-center justify-center text-[#8E92A4] hover:text-[#F5F6FA] cursor-pointer"
-              >
-                <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmitCapture} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#8E92A4]">
-                  {copy.spark.captureTitleLabel}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={copy.spark.captureTitlePlaceholder}
-                  className="w-full min-h-[46px] rounded-2xl bg-[#101219] border border-[rgba(255,255,255,0.07)] px-4 text-sm text-[#F5F6FA] placeholder:text-[#8E92A4] focus:border-[#FF5A36] focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#8E92A4]">
-                  {copy.spark.captureHookLabel}
-                </label>
-                <textarea
-                  rows={3}
-                  value={hook}
-                  onChange={(e) => setHook(e.target.value)}
-                  placeholder={copy.spark.captureHookPlaceholder}
-                  className="w-full rounded-2xl bg-[#101219] border border-[rgba(255,255,255,0.07)] p-4 text-sm text-[#F5F6FA] placeholder:text-[#8E92A4] focus:border-[#FF5A36] focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setCaptureOpen(false)}
-                  className="min-h-[46px] px-5 rounded-2xl bg-[#101219] border border-[rgba(255,255,255,0.07)] text-sm font-semibold text-[#8E92A4] hover:text-[#F5F6FA] cursor-pointer"
-                >
-                  {copy.spark.captureCancel}
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 min-h-[46px] px-5 rounded-2xl cf-coral-cta text-sm font-semibold cursor-pointer"
-                >
-                  {copy.spark.captureSave}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
+
+      {/* Hero Center Stage: Swipeable Spark Deck */}
+      <section className="pt-1">
+        <SparkCardDeck
+          ref={deckRef}
+          cards={visibleCards}
+          language={profile.language}
+          loading={fetching}
+          onCommitRight={handleCommitRight}
+          onCommitLeft={handleCommitLeft}
+          onRequestRefresh={() => void fetchBatch('replace', formatFilter)}
+          onOpenRemix={() => setRemixOpen(true)}
+        />
+      </section>
+
+      {/* Bottom Action Dock (Thumb Reach Above BottomNav) */}
+      <section
+        aria-label={copy.tabs.spark}
+        className="pt-2 flex items-center justify-center gap-3 sm:gap-4"
+      >
+        <button
+          type="button"
+          onClick={handleUndoSkip}
+          disabled={!lastSkippedIdea}
+          aria-label={copy.spark.actionUndo}
+          title={copy.spark.actionUndo}
+          className="h-12 w-12 rounded-full bg-[#161821] border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-[#8E92A4] hover:text-[#F5F6FA] disabled:opacity-35 transition-colors cursor-pointer shrink-0"
+        >
+          <RotateCcw className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          disabled={!topCard}
+          onClick={() => deckRef.current?.swipe('left')}
+          aria-label={copy.spark.actionSkip}
+          title={copy.spark.actionSkip}
+          className="h-14 w-14 rounded-full bg-[#161821] border border-[rgba(255,255,255,0.1)] flex items-center justify-center text-[#C6C9D8] hover:border-[rgba(255,255,255,0.28)] hover:text-[#F5F6FA] active:scale-95 disabled:opacity-40 transition-all cursor-pointer shrink-0"
+        >
+          <X className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          disabled={!topCard}
+          onClick={() => setTwistOpen(true)}
+          aria-label={copy.spark.actionTwist}
+          title={copy.spark.actionTwist}
+          className="h-14 w-14 rounded-full bg-[#161821] border border-[rgba(255,90,54,0.34)] flex items-center justify-center text-[#FF8367] hover:border-[#FF5A36] active:scale-95 disabled:opacity-40 transition-all cursor-pointer shrink-0"
+        >
+          <Sparkles className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          disabled={!topCard}
+          onClick={() => deckRef.current?.swipe('right')}
+          className="min-h-[56px] px-6 rounded-full cf-coral-cta text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-95 disabled:opacity-45 disabled:shadow-none transition-all cursor-pointer whitespace-nowrap"
+        >
+          <span>{copy.spark.actionBuild}</span>
+          <ArrowRight className="h-4 w-4 rtl:rotate-180 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      </section>
+
+      {/* Actionable Toast: Saved to My Flow + View CTA */}
+      {savedToastVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 inset-x-4 z-40 mx-auto max-w-md rounded-2xl bg-[#161821] border border-[rgba(34,197,94,0.4)] px-4 py-3 shadow-2xl flex items-center justify-between gap-3"
+        >
+          <span className="text-xs sm:text-sm font-semibold text-[#F5F6FA]">
+            {copy.spark.savedToast}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSavedToastVisible(false);
+              onGoToFlow();
+            }}
+            className="min-h-[36px] px-3.5 rounded-xl bg-[rgba(34,197,94,0.16)] text-xs font-bold text-[#4ADE80] hover:bg-[rgba(34,197,94,0.25)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {copy.spark.viewToastCta}
+          </button>
+        </div>
+      )}
+
+      {deckAddedToastVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 inset-x-4 z-40 mx-auto max-w-md rounded-2xl bg-[#161821] border border-[rgba(255,90,54,0.38)] px-4 py-3 shadow-2xl text-xs sm:text-sm font-semibold text-[#F5F6FA]"
+        >
+          {copy.spark.addedToDeckToast}
+        </div>
+      )}
+
+      {/* Remix Mode Sheet */}
+      <RemixSheet
+        isOpen={remixOpen}
+        onClose={() => setRemixOpen(false)}
+        profile={profile}
+        onSaveAndBuild={(idea) => {
+          onSaveDirectIdea(idea);
+          triggerSavedToast();
+        }}
+        onAddToDeck={(idea) => {
+          onPrependToQueue(idea);
+          triggerDeckAddedToast();
+        }}
+        onEngineModeDetected={(mode) => setEngineMode(mode)}
+      />
+
+      {/* Twist Idea Sheet */}
+      <TwistIdeaSheet
+        isOpen={twistOpen}
+        onClose={() => setTwistOpen(false)}
+        idea={topCard}
+        profile={profile}
+        onApplyTwist={(twisted) => {
+          onUpdateQueuedIdea(twisted);
+        }}
+        onEngineModeDetected={(mode) => setEngineMode(mode)}
+      />
     </div>
   );
 };

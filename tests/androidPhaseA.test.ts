@@ -49,19 +49,34 @@ describe('Android Phase A — API URL Resolver & Relative Call Migration', () =>
   });
 
   it('migrates every frontend fetch("/api/*") call to resolveApiUrl', () => {
-    const filesToCheck = [
-      'src/services/aiClientService.ts',
-      'src/components/settings/AuthSecuritySection.tsx',
-      'src/App.tsx',
-    ];
+    const srcFiles: string[] = [];
+    const walkSrc = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkSrc(fullPath);
+        } else if (/\.(ts|tsx)$/.test(entry.name)) {
+          srcFiles.push(path.relative(ROOT, fullPath).replace(/\\/g, '/'));
+        }
+      }
+    };
+    walkSrc(path.join(ROOT, 'src'));
 
-    for (const file of filesToCheck) {
+    for (const file of srcFiles) {
       const src = readSource(file);
       expect(src, `Direct fetch('/api/...') still present in ${file}`).not.toMatch(
         /fetch\(\s*['"`]\/api\//
       );
-      expect(src).toContain('resolveApiUrl(');
+      if (file !== 'src/lib/apiUrl.ts' && /['"`]\/api\//.test(src)) {
+        expect(src, `Expected resolveApiUrl( in ${file} referencing /api/`).toContain(
+          'resolveApiUrl('
+        );
+      }
     }
+
+    expect(readSource('src/components/settings/AuthSecuritySection.tsx')).toContain(
+      'resolveApiUrl('
+    );
 
     const aiClientSrc = readSource('src/services/aiClientService.ts');
     expect(aiClientSrc).toContain("resolveApiUrl('/api/ai/status')");
