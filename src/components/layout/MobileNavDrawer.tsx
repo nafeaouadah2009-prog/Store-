@@ -18,7 +18,12 @@ import {
   WorkflowStage,
 } from '../../types/creatorflow';
 import { NAVIGATION_GROUPS } from '../../config/navigation';
-import { ICON_STROKE_WIDTH } from '../../styles/designTokens';
+import {
+  CREATIVE_ACCENT_TOKENS,
+  ICON_STROKE_WIDTH,
+  PAGE_ACCENT_MAP,
+  STAGE_ACCENT_MAP,
+} from '../../styles/designTokens';
 import { useBackLayer } from '../../lib/androidBackHandler';
 import { useI18n } from '../../i18n';
 import { STAGE_TO_PAGE } from '../ui/WorkflowProgressBar';
@@ -170,7 +175,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             onClick={() => handleSelect('dashboard')}
             className="flex items-center gap-2.5 text-start rounded-[var(--cf-radius-md)] min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-[var(--cf-shadow-xs)]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] cf-brand-surface text-white shadow-[var(--cf-shadow-xs)]">
               <svg
                 viewBox="0 0 24 24"
                 className="h-5 w-5"
@@ -317,6 +322,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
               {WORKFLOW_STAGES.map((stage, idx) => {
                 const targetPage = STAGE_TO_PAGE[stage];
                 const isStageCurrent = activeStage === stage || activePage === targetPage;
+                const stageAccent = CREATIVE_ACCENT_TOKENS[STAGE_ACCENT_MAP[stage]];
                 return (
                   <button
                     key={stage}
@@ -331,10 +337,11 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                     }}
                     className={`flex items-center gap-1.5 rounded-[var(--cf-radius-md)] border px-2.5 py-2 text-start text-xs font-medium min-h-[40px] transition-colors cursor-pointer ${
                       isStageCurrent
-                        ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)] font-semibold'
+                        ? `${stageAccent.softSurface} font-semibold shadow-[var(--cf-shadow-xs)]`
                         : 'bg-[var(--cf-bg-surface)] border-[var(--cf-border-subtle)] text-[var(--cf-text-secondary)] hover:text-[var(--cf-text-primary)]'
                     }`}
                   >
+                    <span className={`h-2 w-2 rounded-full shrink-0 ${stageAccent.dot}`} aria-hidden="true" />
                     <span className="font-mono text-[10px] opacity-65 shrink-0">
                       0{idx + 1}
                     </span>
@@ -364,6 +371,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                     collapsed={false}
                     badgeCount={getBadgeCount(item.badgeKey)}
                     stageNumber={item.stageNumber}
+                    accent={PAGE_ACCENT_MAP[item.id]}
                     onClick={() => handleSelect(item.id)}
                     className="min-h-[44px] py-2.5"
                   />

@@ -16,7 +16,13 @@ import {
 import type { ContentPlatform, InterfaceLanguage } from '../../types/creatorflow';
 import { useI18n } from '../../i18n';
 import { useBackLayer } from '../../lib/androidBackHandler';
-import { ICON_STROKE_WIDTH, STUDIO_TOKENS, SURFACE_TOKENS } from '../../styles/designTokens';
+import {
+  CREATIVE_ACCENT_TOKENS,
+  ICON_STROKE_WIDTH,
+  STUDIO_TOKENS,
+  SURFACE_TOKENS,
+} from '../../styles/designTokens';
+import { CreativePrismStage3D } from '../visuals/CreativePrismStage3D';
 
 export interface OnboardingResult {
   creatorName: string;
@@ -85,7 +91,7 @@ export const WelcomeOnboardingView: React.FC<WelcomeOnboardingViewProps> = ({
       {/* Clean Top Controls Bar: Brand + Language Switcher + Theme Toggle */}
       <header className="w-full max-w-[1160px] mx-auto px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-[var(--cf-shadow-xs)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] cf-brand-surface text-white shadow-[var(--cf-shadow-xs)]">
             <svg
               viewBox="0 0 24 24"
               className="h-5 w-5"
@@ -175,7 +181,7 @@ export const WelcomeOnboardingView: React.FC<WelcomeOnboardingViewProps> = ({
               {/* Clean 3-Benefit Editorial List */}
               <div className="space-y-3.5 pt-2 border-t border-[var(--cf-border-subtle)]">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--cf-radius-sm)] bg-[var(--cf-primary-soft)] text-[var(--cf-primary-text)]">
+                  <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--cf-radius-sm)] border ${CREATIVE_ACCENT_TOKENS.orange.softSurface}`}>
                     <Layers className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
@@ -189,7 +195,7 @@ export const WelcomeOnboardingView: React.FC<WelcomeOnboardingViewProps> = ({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--cf-radius-sm)] bg-[var(--cf-accent-soft)] text-[var(--cf-accent-text)]">
+                  <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--cf-radius-sm)] border ${CREATIVE_ACCENT_TOKENS.cyan.softSurface}`}>
                     <Cloud className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
@@ -203,7 +209,7 @@ export const WelcomeOnboardingView: React.FC<WelcomeOnboardingViewProps> = ({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--cf-radius-sm)] bg-[var(--cf-success-soft)] text-[var(--cf-success-text)]">
+                  <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--cf-radius-sm)] border ${CREATIVE_ACCENT_TOKENS.mint.softSurface}`}>
                     <Sparkles className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
@@ -218,8 +224,9 @@ export const WelcomeOnboardingView: React.FC<WelcomeOnboardingViewProps> = ({
               </div>
             </div>
 
-            {/* Entry Card: Account or Guest */}
-            <div className="lg:col-span-5">
+            {/* 3D Studio Prism + Entry Card: Account or Guest */}
+            <div className="lg:col-span-5 space-y-4">
+              <CreativePrismStage3D variant="compact" isRtl={isRtl} />
               <section className={`${SURFACE_TOKENS.cardElevated} p-6 sm:p-7 space-y-5`}>
                 <div className="space-y-1">
                   <h2 className="text-lg font-bold text-[var(--cf-text-primary)]">

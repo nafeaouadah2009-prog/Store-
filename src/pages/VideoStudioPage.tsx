@@ -12,6 +12,9 @@ import {
   Wand2,
 } from 'lucide-react';
 import type {
+  AspectRatioOption,
+  ContentLanguage,
+  ContentPlatform,
   IdeaItem,
   MediaAsset,
   PageId,
@@ -19,6 +22,7 @@ import type {
   ProductionChecklistCategory,
   Project,
   StudioScript,
+  VideoFormatType,
   VideoProductionProject,
   VideoProductionTemplate,
   VideoProjectStatus,
@@ -40,6 +44,11 @@ import {
   LoadingSkeleton,
 } from '../components/ui/StateViews';
 import { ModalDialog } from '../components/ui/ModalDialog';
+import {
+  SmartWorkflowAssistant,
+  type WizardStepDefinition,
+} from '../components/ui';
+import { CREATIVE_ACCENT_TOKENS, STUDIO_TOKENS } from '../styles/designTokens';
 import { useToast } from '../components/ui/ToastProvider';
 import { useI18n } from '../i18n';
 import { VideoLibraryView } from '../components/video-studio/VideoLibraryView';
@@ -61,6 +70,7 @@ import {
   buildVideoProjectFromTemplate,
   CHECKLIST_CATEGORIES,
   computeVideoProductionProgress,
+  convertScriptToVideoScenes,
   createVideoEntityId,
   duplicateVideoProject,
   formatVideoDuration,
@@ -69,6 +79,20 @@ import {
   getTotalScenesDuration,
   VIDEO_PROJECT_STATUSES,
 } from '../utils/videoStudioUtils';
+
+interface VideoWizardState extends Record<string, unknown> {
+  title: string;
+  sourceMode: 'convert-script' | 'fresh-storyboard';
+  scriptId: string;
+  platform: ContentPlatform;
+  aspectRatio: AspectRatioOption;
+  videoType: VideoFormatType;
+  language: ContentLanguage;
+  sceneCount: number;
+  visualStyle: string;
+  voiceoverTone: string;
+  editingNotes: string;
+}
 
 export interface VideoStudioPageProps {
   projects: Project[];
@@ -186,12 +210,314 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
   // Modals
   const [isAiPlannerOpen, setIsAiPlannerOpen] = useState(false);
   const [isScriptModalOpen, setIsScriptModalOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [customTemplateName, setCustomTemplateName] = useState('');
   const [deleteProjectTarget, setDeleteProjectTarget] =
     useState<VideoProductionProject | null>(null);
   const [deleteTemplateTarget, setDeleteTemplateTarget] =
     useState<VideoProductionTemplate | null>(null);
+
+  const videoWizardInitialState = useMemo<VideoWizardState>(() => {
+    const defaultScript =
+      scripts.find((s) => s.projectId === activeProject.id) || scripts[0] || null;
+    return {
+      title: '',
+      sourceMode: defaultScript ? 'convert-script' : 'fresh-storyboard',
+      scriptId: defaultScript?.id || '',
+      platform: activeProject.primaryPlatform,
+      aspectRatio: activeProject.aspectRatio,
+      videoType:
+        activeProject.aspectRatio === '9:16' ? 'Short-form Vertical' : 'Long-form YouTube',
+      language: activeProject.language,
+      sceneCount: 4,
+      visualStyle: 'Clean studio framing + kinetic captions',
+      voiceoverTone: activeProject.tone || 'Clear & Practical',
+      editingNotes: '',
+    };
+  }, [activeProject, scripts]);
+
+  const videoWizardSteps = useMemo<WizardStepDefinition<VideoWizardState>[]>(
+    () => [
+      {
+        id: 'video-foundation',
+        title: isRtl ? 'الأساس والأبعاد' : 'Production Setup',
+        purpose: isRtl
+          ? 'سمِّ مشروع الفيديو واختر الأبعاد وطريقة البدء من نص جاهز أو مشاهد جديدة.'
+          : 'Name your video production, pick aspect ratio, and choose whether to import an existing script.',
+        validate: (s) => {
+          if (!String(s.title || '').trim()) {
+            return isRtl ? 'يرجى إدخال عنوان الإنتاج.' : 'Please enter a video production title.';
+          }
+          return null;
+        },
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'عنوان الإنتاج' : 'Production Title'}
+              </label>
+              <input
+                type="text"
+                value={state.title}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder={isRtl ? 'مثال: فيديو الإطلاق الرسمي' : 'e.g. Studio Workflow Deep Dive'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'نسبة الأبعاد' : 'Aspect Ratio'}
+                </label>
+                <select
+                  value={state.aspectRatio}
+                  onChange={(e) => {
+                    const ratio = e.target.value as AspectRatioOption;
+                    updateField('aspectRatio', ratio);
+                    updateField(
+                      'videoType',
+                      ratio === '9:16' ? 'Short-form Vertical' : 'Long-form YouTube'
+                    );
+                  }}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  <option value="16:9">16:9 Landscape</option>
+                  <option value="9:16">9:16 Vertical (Shorts/Reels)</option>
+                  <option value="1:1">1:1 Square</option>
+                  <option value="4:5">4:5 Portrait</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'المنصة' : 'Target Platform'}
+                </label>
+                <select
+                  value={state.platform}
+                  onChange={(e) => updateField('platform', e.target.value as ContentPlatform)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  {(
+                    [
+                      'YouTube',
+                      'TikTok',
+                      'Instagram',
+                      'LinkedIn',
+                      'X / Twitter',
+                      'Newsletter',
+                      'Podcast',
+                    ] as ContentPlatform[]
+                  ).map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {scripts.length > 0 && (
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                {(
+                  [
+                    {
+                      id: 'convert-script' as const,
+                      label: isRtl ? 'استيراد من نص مكتوب' : 'Import from Script',
+                      desc: isRtl ? 'تحويل أقسام النص لمشاهد' : 'Convert script sections into scenes',
+                    },
+                    {
+                      id: 'fresh-storyboard' as const,
+                      label: isRtl ? 'قصة مصورة جديدة' : 'Fresh Storyboard',
+                      desc: isRtl ? 'توليد مشاهد فارغة مهيكلة' : 'Create clean structured scenes',
+                    },
+                  ]
+                ).map((modeOpt) => (
+                  <button
+                    key={modeOpt.id}
+                    type="button"
+                    onClick={() => updateField('sourceMode', modeOpt.id)}
+                    className={`text-start rounded-[var(--cf-radius-md)] border p-3 cursor-pointer transition-colors ${
+                      state.sourceMode === modeOpt.id
+                        ? CREATIVE_ACCENT_TOKENS.coral.softSurface
+                        : 'border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] text-[var(--cf-text-secondary)]'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{modeOpt.label}</div>
+                    <div className="text-[11px] opacity-80 mt-0.5">{modeOpt.desc}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: 'script-source',
+        title: isRtl ? 'اختيار النص للتحويل' : 'Select Script Source',
+        purpose: isRtl
+          ? 'اختر النص الذي سيتم تحويله تلقائياً إلى لوحة القصة وقائمة اللقطات.'
+          : 'Pick the script to automatically split into scenes, shots, and voiceover beats.',
+        shouldShow: (s) => s.sourceMode === 'convert-script' && scripts.length > 0,
+        render: ({ state, updateField }) => (
+          <div>
+            <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+              {isRtl ? 'النص المصدر' : 'Source Script'}
+            </label>
+            <select
+              value={state.scriptId}
+              onChange={(e) => updateField('scriptId', e.target.value)}
+              className={`${STUDIO_TOKENS.selectField} w-full`}
+            >
+              {scripts.map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  {sc.title} ({sc.sections.length} sections)
+                </option>
+              ))}
+            </select>
+          </div>
+        ),
+      },
+      {
+        id: 'storyboard-blueprint',
+        title: isRtl ? 'بنية المشاهد والأسلوب البصري' : 'Storyboard & Visual Direction',
+        purpose: isRtl
+          ? 'حدد عدد المشاهد الأولي والهوية البصرية لهذا الإنتاج.'
+          : 'Choose your starting scene count and overarching visual style.',
+        shouldShow: (s) => s.sourceMode === 'fresh-storyboard' || scripts.length === 0,
+        render: ({ state, updateField }) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'عدد المشاهد (3–8)' : 'Starter Scene Count (3–8)'}
+              </label>
+              <input
+                type="number"
+                min={3}
+                max={8}
+                value={state.sceneCount}
+                onChange={(e) =>
+                  updateField('sceneCount', Math.max(3, Math.min(8, Number(e.target.value) || 4)))
+                }
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الأسلوب البصري' : 'Visual Style'}
+              </label>
+              <input
+                type="text"
+                value={state.visualStyle}
+                onChange={(e) => updateField('visualStyle', e.target.value)}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'audio-editing',
+        title: isRtl ? 'التعليق الصوتي وملاحظات المونتاج' : 'Voiceover & Post-Production',
+        purpose: isRtl
+          ? 'أضف نبرة التعليق وملاحظات المونتاج، أو تخطَّ للفتح في استوديو القصة مباشرة.'
+          : 'Add optional voiceover tone and editing reminders, or skip directly into the studio.',
+        optional: true,
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'نبرة التعليق الصوتي' : 'Voiceover Tone'}
+              </label>
+              <input
+                type="text"
+                value={state.voiceoverTone}
+                onChange={(e) => updateField('voiceoverTone', e.target.value)}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'ملاحظات المونتاج' : 'Editing Notes'}
+              </label>
+              <textarea
+                rows={2}
+                value={state.editingNotes}
+                onChange={(e) => updateField('editingNotes', e.target.value)}
+                placeholder={isRtl ? 'إيقاع القطع أو الموسيقى المفضلة...' : 'Pacing notes, music cues, or caption color preference...'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+    ],
+    [isRtl, scripts]
+  );
+
+  const handleCompleteVideoWizard = (s: VideoWizardState) => {
+    const selectedScript =
+      s.sourceMode === 'convert-script'
+        ? scripts.find((sc) => sc.id === s.scriptId) || scripts[0] || null
+        : null;
+
+    let scenes: VideoScene[];
+    if (selectedScript) {
+      scenes = convertScriptToVideoScenes(selectedScript, [], 'replace');
+    } else {
+      const count = Math.max(3, Math.min(8, Number(s.sceneCount) || 4));
+      const labels = [
+        'Opening Hook',
+        'Context & Setup',
+        'Core Demonstration',
+        'Deep Insight',
+        'Proof & Example',
+        'Summary Beat',
+        'Bonus Tip',
+        'Closing CTA',
+      ];
+      scenes = Array.from({ length: count }, (_, idx) => ({
+        id: createVideoEntityId('scene'),
+        order: idx + 1,
+        title: labels[idx] || `Scene ${idx + 1}`,
+        description: `Planned scene ${idx + 1} for "${String(s.title).trim()}"`,
+        narration: '',
+        visualDescription: String(s.visualStyle || 'Clean studio shot'),
+        durationSec: idx === 0 ? 6 : 12,
+        notes: '',
+        captionText: labels[idx] || `Scene ${idx + 1}`,
+        shotType: idx === 0 ? 'Medium' : 'B-Roll',
+        transition: 'Cut',
+        productionStatus: 'draft',
+      }));
+    }
+
+    const created = buildBlankVideoProject({
+      title: String(s.title).trim(),
+      projectId: activeProject.id,
+      scriptId: selectedScript?.id ?? null,
+      platform: s.platform,
+      aspectRatio: s.aspectRatio,
+      videoType: s.videoType,
+      language: s.language,
+      tone: String(s.voiceoverTone || '').trim() || activeProject.tone,
+      visualStyle: String(s.visualStyle || '').trim() || 'Clean studio + crisp graphic overlays',
+      editingNotes: String(s.editingNotes || '').trim(),
+      scenes,
+      shots: generateShotsFromScenes(scenes),
+      voiceoverSegments: generateVoiceoverSegmentsFromScenes(scenes, s.language),
+      estimatedDurationSec: getTotalScenesDuration(scenes),
+    });
+
+    onCreateVideoProject(created);
+    setActiveVideoProjectId(created.id);
+    setSelectedSceneId(created.scenes[0]?.id || null);
+    setActiveTab('storyboard');
+    setViewMode('studio');
+    notify(
+      isRtl
+        ? `تم إنشاء "${created.title}" عبر المعالج الذكي.`
+        : `Created "${created.title}" via Guided Video Wizard.`
+    );
+  };
 
   const activeVideoProject = useMemo(() => {
     return (
@@ -633,6 +959,15 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsWizardOpen(true)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 min-h-[38px] text-xs font-semibold transition-colors cursor-pointer ${CREATIVE_ACCENT_TOKENS.coral.softSurface}`}
+          >
+            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isRtl ? 'معالج الفيديو' : 'Guided Wizard'}</span>
+          </button>
+
           {/* Library vs Studio Switcher */}
           <div className="inline-flex items-center rounded-xl border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] p-1">
             <button
@@ -1196,6 +1531,24 @@ export const VideoStudioPage: React.FC<VideoStudioPageProps> = ({
           </div>
         </div>
       </ModalDialog>
+
+      <SmartWorkflowAssistant
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        wizardId="video-studio"
+        accent="coral"
+        title={isRtl ? 'معالج إنتاج الفيديو الذكي' : 'Guided Video Production Wizard'}
+        subtitle={
+          isRtl
+            ? 'جهّز القصة المصورة واللقطات خطوة بخطوة انطلاقاً من نص مكتوب أو من الصفر.'
+            : 'Launch a storyboard, shot list, and voiceover plan step by step from a script or fresh brief.'
+        }
+        activeProject={activeProject}
+        initialState={videoWizardInitialState}
+        steps={videoWizardSteps}
+        completeLabel={isRtl ? 'إنشاء وفتح الاستوديو' : 'Create & Open Studio'}
+        onComplete={handleCompleteVideoWizard}
+      />
     </div>
   );
 };

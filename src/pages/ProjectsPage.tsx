@@ -21,8 +21,12 @@ import {
   Search,
   Tag,
   Trash2,
+  Wand2,
 } from 'lucide-react';
 import {
+  AspectRatioOption,
+  ContentFormat,
+  ContentLanguage,
   ContentPlatform,
   IdeaItem,
   MediaAsset,
@@ -49,11 +53,18 @@ import {
   PageHeader,
   ProgressBar,
   SegmentedControl,
+  SmartWorkflowAssistant,
   StatusBadge,
+  type WizardStepDefinition,
 } from '../components/ui';
 import { useToast } from '../components/ui/ToastProvider';
-import { STUDIO_TOKENS, type SemanticTone } from '../styles/designTokens';
 import {
+  CREATIVE_ACCENT_TOKENS,
+  STUDIO_TOKENS,
+  type SemanticTone,
+} from '../styles/designTokens';
+import {
+  COVER_GRADIENT_PRESETS,
   ProjectFormModal,
   type ProjectFormValues,
 } from '../components/projects/ProjectFormModal';
@@ -128,6 +139,20 @@ type SortOption =
   | 'progress'
   | 'createdAt'
   | 'title';
+
+interface ProjectWizardState extends Record<string, unknown> {
+  title: string;
+  objective: string;
+  targetAudience: string;
+  projectType: ProjectType;
+  primaryPlatform: ContentPlatform;
+  contentFormat: ContentFormat;
+  aspectRatio: AspectRatioOption;
+  language: ContentLanguage;
+  status: ProjectStatus;
+  targetDate: string;
+  tagsText: string;
+}
 
 function getProjectStatusTone(status: ProjectStatus): SemanticTone {
   switch (status) {
@@ -220,8 +245,298 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   const [editTarget, setEditTarget] = useState<Project | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const currentActiveProject = useMemo(
+    () => projects.find((p) => p.id === activeProjectId) || null,
+    [projects, activeProjectId]
+  );
+
+  const projectWizardInitialState = useMemo<ProjectWizardState>(
+    () => ({
+      title: '',
+      objective: '',
+      targetAudience: currentActiveProject?.targetAudience || '',
+      projectType: defaultAspectRatio === '9:16' ? 'Shorts / Reels' : 'Explainer',
+      primaryPlatform: defaultPlatform,
+      contentFormat: defaultAspectRatio === '9:16' ? 'Short-form Vertical' : 'Long-form Video',
+      aspectRatio: defaultAspectRatio,
+      language: defaultLanguage,
+      status: 'Draft',
+      targetDate: '',
+      tagsText: '',
+    }),
+    [currentActiveProject?.targetAudience, defaultAspectRatio, defaultLanguage, defaultPlatform]
+  );
+
+  const projectWizardSteps = useMemo<WizardStepDefinition<ProjectWizardState>[]>(
+    () => [
+      {
+        id: 'project-identity',
+        title: isRtl ? 'هوية المشروع والهدف' : 'Project Identity',
+        purpose: isRtl
+          ? 'حدد اسم المشروع والهدف الأساسي والجمهور قبل إعداد التفاصيل التقنية.'
+          : 'Define the project title, objective, and intended audience in one focused step.',
+        validate: (s) => {
+          if (!String(s.title || '').trim()) {
+            return isRtl ? 'يرجى إدخال عنوان المشروع.' : 'Please enter a project title.';
+          }
+          if (!String(s.objective || '').trim()) {
+            return isRtl ? 'يرجى توضيح هدف المشروع.' : 'Please enter the core project objective.';
+          }
+          return null;
+        },
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'اسم المشروع' : 'Project Title'}
+              </label>
+              <input
+                type="text"
+                value={state.title}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder={isRtl ? 'مثال: سلسلة إتقان التصميم البصري' : 'e.g. Creator Studio Workflow Documentary'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الهدف الأساسي' : 'Primary Objective'}
+              </label>
+              <input
+                type="text"
+                value={state.objective}
+                onChange={(e) => updateField('objective', e.target.value)}
+                placeholder={isRtl ? 'ما الأثر أو التحويل المطلوب؟' : 'Educate subscribers and drive template downloads'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'نوع المشروع' : 'Project Type'}
+                </label>
+                <select
+                  value={state.projectType}
+                  onChange={(e) => updateField('projectType', e.target.value as ProjectType)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  {PROJECT_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'الجمهور المستهدف' : 'Target Audience'}
+                </label>
+                <input
+                  type="text"
+                  value={state.targetAudience}
+                  onChange={(e) => updateField('targetAudience', e.target.value)}
+                  placeholder={isRtl ? 'صناع المحتوى المستقلون...' : 'Designers, video editors, creators'}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'video-specs',
+        title: isRtl ? 'مواصفات الإنتاج والمنصة' : 'Video Specs & Channel',
+        purpose: isRtl
+          ? 'اضبط أبعاد الفيديو والمنصة المستهدفة مع تفعيل إعدادات مساحة العمل.'
+          : 'Configure aspect ratio, platform, and language using your workspace defaults.',
+        shouldShow: (s) => s.projectType !== 'Social Post',
+        render: ({ state, updateField }) => (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'المنصة الأساسية' : 'Primary Platform'}
+              </label>
+              <select
+                value={state.primaryPlatform}
+                onChange={(e) => updateField('primaryPlatform', e.target.value as ContentPlatform)}
+                className={`${STUDIO_TOKENS.selectField} w-full`}
+              >
+                {PLATFORMS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'نسبة الأبعاد' : 'Aspect Ratio'}
+              </label>
+              <select
+                value={state.aspectRatio}
+                onChange={(e) => {
+                  const ratio = e.target.value as AspectRatioOption;
+                  updateField('aspectRatio', ratio);
+                  updateField(
+                    'contentFormat',
+                    ratio === '9:16' ? 'Short-form Vertical' : 'Long-form Video'
+                  );
+                }}
+                className={`${STUDIO_TOKENS.selectField} w-full`}
+              >
+                <option value="16:9">16:9 Landscape</option>
+                <option value="9:16">9:16 Vertical</option>
+                <option value="1:1">1:1 Square</option>
+                <option value="4:5">4:5 Portrait</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'اللغة' : 'Language'}
+              </label>
+              <select
+                value={state.language}
+                onChange={(e) => updateField('language', e.target.value as ContentLanguage)}
+                className={`${STUDIO_TOKENS.selectField} w-full`}
+              >
+                <option value="English">English</option>
+                <option value="Arabic">Arabic</option>
+              </select>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'social-specs',
+        title: isRtl ? 'مواصفات المنشور الاجتماعي' : 'Social Format & Channel',
+        purpose: isRtl
+          ? 'اختر المنصة والشكل التحريري المناسب للمحتوى الاجتماعي.'
+          : 'Pick the publishing channel and post format for your social campaign.',
+        shouldShow: (s) => s.projectType === 'Social Post',
+        render: ({ state, updateField }) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'المنصة' : 'Primary Platform'}
+              </label>
+              <select
+                value={state.primaryPlatform}
+                onChange={(e) => updateField('primaryPlatform', e.target.value as ContentPlatform)}
+                className={`${STUDIO_TOKENS.selectField} w-full`}
+              >
+                {PLATFORMS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'صيغة المحتوى' : 'Post Format'}
+              </label>
+              <select
+                value={state.contentFormat}
+                onChange={(e) => updateField('contentFormat', e.target.value as ContentFormat)}
+                className={`${STUDIO_TOKENS.selectField} w-full`}
+              >
+                <option value="Social Visual">Social Visual</option>
+                <option value="Carousel / Thread">Carousel / Thread</option>
+                <option value="Editorial Article">Editorial Article</option>
+              </select>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'schedule-tags',
+        title: isRtl ? 'الموعد المستهدف والوسوم' : 'Target Date & Tags',
+        purpose: isRtl
+          ? 'حدد تاريخ النشر والحالة والوسوم، أو تخطَّ هذه الخطوة للإنشاء السريع.'
+          : 'Optionally set a target launch date, initial status, and tags — or skip to create.',
+        optional: true,
+        render: ({ state, updateField }) => (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'التاريخ المستهدف' : 'Target Date'}
+              </label>
+              <input
+                type="date"
+                value={state.targetDate}
+                onChange={(e) => updateField('targetDate', e.target.value)}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الحالة الأولية' : 'Initial Status'}
+              </label>
+              <select
+                value={state.status}
+                onChange={(e) => updateField('status', e.target.value as ProjectStatus)}
+                className={`${STUDIO_TOKENS.selectField} w-full`}
+              >
+                {STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الوسوم' : 'Tags'}
+              </label>
+              <input
+                type="text"
+                value={state.tagsText}
+                onChange={(e) => updateField('tagsText', e.target.value)}
+                placeholder="series, launch"
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+    ],
+    [isRtl]
+  );
+
+  const handleCompleteProjectWizard = (s: ProjectWizardState) => {
+    const tags = normalizeTags(
+      String(s.tagsText || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+    );
+    const values: ProjectFormValues = {
+      title: String(s.title).trim(),
+      description: String(s.objective).trim(),
+      projectType: s.projectType,
+      targetAudience: String(s.targetAudience || '').trim() || 'Digital creators',
+      objective: String(s.objective).trim(),
+      primaryPlatform: s.primaryPlatform,
+      contentFormat: s.contentFormat,
+      language: s.language,
+      aspectRatio: s.aspectRatio,
+      status: s.status,
+      targetDate: String(s.targetDate || ''),
+      tags,
+      thumbnailGradient: COVER_GRADIENT_PRESETS[0].value,
+    };
+    onCreateProject(values);
+    toast.notify({
+      title: isRtl ? 'تم إنشاء المشروع' : 'Project Created',
+      message: isRtl
+        ? `تمت إضافة "${values.title}" بنجاح عبر المعالج الذكي.`
+        : `Created "${values.title}" via Guided Project Wizard.`,
+      tone: 'success',
+    });
+  };
 
   useEffect(() => {
     if (initialOpenCreateModal) {
@@ -675,6 +990,15 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                 <List className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIsWizardOpen(true)}
+              className={`inline-flex items-center gap-1.5 rounded-[var(--cf-radius-md)] border px-3.5 py-2 text-xs font-semibold min-h-[40px] cursor-pointer transition-colors ${CREATIVE_ACCENT_TOKENS.mint.softSurface}`}
+            >
+              <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isRtl ? 'معالج المشروع' : 'Guided Wizard'}</span>
+            </button>
 
             <button
               type="button"
@@ -1581,6 +1905,24 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
       {/* Safe Deletion Confirmation Dialog */}
       {renderDeleteModal()}
+
+      <SmartWorkflowAssistant
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        wizardId="projects"
+        accent="mint"
+        title={isRtl ? 'معالج إنشاء المشروع الذكي' : 'Guided Project Setup Wizard'}
+        subtitle={
+          isRtl
+            ? 'أطلق مشروعاً متعدد المراحل مع تهيئة ذكية لإعدادات مساحة العمل.'
+            : 'Launch a multi-stage project step by step with your default platform and aspect ratio pre-filled.'
+        }
+        activeProject={currentActiveProject}
+        initialState={projectWizardInitialState}
+        steps={projectWizardSteps}
+        completeLabel={isRtl ? 'إنشاء المشروع' : 'Create Project'}
+        onComplete={handleCompleteProjectWizard}
+      />
     </div>
   );
 };

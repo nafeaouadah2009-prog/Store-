@@ -5,6 +5,7 @@ import {
   MOBILE_PRIMARY_TAB_IDS,
   PAGE_DESTINATION_MAP,
 } from '../../config/navigation';
+import { PAGE_ACCENT_MAP } from '../../styles/designTokens';
 import { MobileNavItem } from '../ui/NavigationPrimitives';
 
 export interface MobileBottomNavProps {
@@ -40,6 +41,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               label={isRtl ? meta.shortLabelAr : meta.shortLabel}
               icon={meta.icon}
               active={activePage === meta.id}
+              accent={PAGE_ACCENT_MAP[meta.id]}
               onClick={() => onSelectPage(meta.id)}
             />
           );

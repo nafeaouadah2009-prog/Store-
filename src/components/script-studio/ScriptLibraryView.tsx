@@ -15,7 +15,9 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Wand2,
 } from 'lucide-react';
+import { CREATIVE_ACCENT_TOKENS } from '../../styles/designTokens';
 import type {
   ContentPlatform,
   IdeaItem,
@@ -48,6 +50,7 @@ interface ScriptLibraryViewProps {
   onOpenScript: (scriptId: string) => void;
   onCreateBlankScript: (opts?: { collectionId?: string | null }) => void;
   onOpenAiGenerator: () => void;
+  onOpenWizard?: () => void;
   onDuplicateScript: (script: StudioScript) => void;
   onToggleArchiveScript: (script: StudioScript) => void;
   onDeleteScript: (scriptId: string) => void;
@@ -97,6 +100,7 @@ export const ScriptLibraryView: React.FC<ScriptLibraryViewProps> = ({
   onOpenScript,
   onCreateBlankScript,
   onOpenAiGenerator,
+  onOpenWizard,
   onDuplicateScript,
   onToggleArchiveScript,
   onDeleteScript,
@@ -206,6 +210,16 @@ export const ScriptLibraryView: React.FC<ScriptLibraryViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onOpenWizard && (
+            <button
+              type="button"
+              onClick={onOpenWizard}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${CREATIVE_ACCENT_TOKENS.purple.softSurface}`}
+            >
+              <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+              Guided Wizard
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onCreateBlankScript()}

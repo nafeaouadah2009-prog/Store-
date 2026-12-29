@@ -21,7 +21,9 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Wand2,
 } from 'lucide-react';
+import { CREATIVE_ACCENT_TOKENS } from '../../styles/designTokens';
 import type {
   BrandKit,
   ContentLanguage,
@@ -81,6 +83,7 @@ interface DesignHomeWorkspaceProps {
   onRenameCollection: (collectionId: string, name: string, description: string) => void;
   onDeleteCollection: (collectionId: string) => void;
   onOpenBrandKits: () => void;
+  onOpenWizard?: () => void;
   onNotify: (title: string, message: string, tone?: 'success' | 'info' | 'warning' | 'error') => void;
 }
 
@@ -106,6 +109,7 @@ export const DesignHomeWorkspace: React.FC<DesignHomeWorkspaceProps> = ({
   onRenameCollection,
   onDeleteCollection,
   onOpenBrandKits,
+  onOpenWizard,
   onNotify,
 }) => {
   const [activeTab, setActiveTab] = useState<HomeTab>('all');
@@ -346,6 +350,16 @@ export const DesignHomeWorkspace: React.FC<DesignHomeWorkspaceProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             From Content
           </button>
+          {onOpenWizard && (
+            <button
+              type="button"
+              onClick={onOpenWizard}
+              className={`inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${CREATIVE_ACCENT_TOKENS.pink.softSurface}`}
+            >
+              <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+              Guided Wizard
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowNewBlankModal(true)}

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleDot, Layers } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowLeft, ArrowRight, Check, CircleDot } from 'lucide-react';
 import {
   IdeaItem,
   MediaAsset,
@@ -14,7 +15,13 @@ import {
   evaluateProjectWorkflow,
 } from '../../utils/projectMetrics';
 import { useI18n } from '../../i18n';
-import { ICON_STROKE_WIDTH, STUDIO_TOKENS } from '../../styles/designTokens';
+import {
+  CREATIVE_ACCENT_TOKENS,
+  ICON_STROKE_WIDTH,
+  STAGE_ACCENT_MAP,
+  STUDIO_TOKENS,
+} from '../../styles/designTokens';
+import { LottieMotionBadge } from '../visuals/LottieMotionBadge';
 
 interface WorkflowProgressBarProps {
   projects: Project[];
@@ -76,13 +83,30 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
     <section
       aria-label={isRtl ? 'شريط مراحل عمل المشروع' : 'Shared Project Workflow Progress'}
       data-cf-ui="true"
-      className={`${STUDIO_TOKENS.surfacePrimary} p-4 sm:p-5 space-y-4 max-w-full min-w-0`}
+      className={`relative overflow-hidden ${STUDIO_TOKENS.surfacePrimary} p-4 sm:p-5 space-y-4 max-w-full min-w-0`}
     >
+      {/* Animated Multi-Accent Top Pipeline Progress Hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-[var(--cf-bg-surface)]"
+      >
+        <motion.div
+          initial={false}
+          animate={{ width: `${Math.max(8, realCompletion)}%` }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="h-full cf-brand-surface"
+        />
+      </div>
+
       {/* Top Row: Active Project Selector + Metadata + Prev/Next Stage Actions */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-[var(--cf-border-subtle)] min-w-0">
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--cf-accent-text)] whitespace-nowrap shrink-0">
-            <Layers className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+            <LottieMotionBadge
+              preset="pipeline"
+              accent={STAGE_ACCENT_MAP[activeProject.workflowStage]}
+              size={22}
+            />
             <span>{dict.workflowBar.activeProject}</span>
           </div>
 
@@ -159,16 +183,18 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
           const isComplete = ev.readiness === 'complete';
           const isInProgress = ev.readiness === 'in-progress';
           const stageLabel = getStageLabel(ev.stage, true);
+          const stageAccent = CREATIVE_ACCENT_TOKENS[STAGE_ACCENT_MAP[ev.stage]];
           return (
-            <button
+            <motion.button
               key={ev.stage}
               type="button"
+              whileTap={{ scale: 0.98 }}
               onClick={() => handleStageSelect(ev.stage)}
               aria-current={isCurrent ? 'step' : undefined}
               title={`${stageLabel}: ${ev.evidence}`}
               className={`group flex items-center justify-between gap-1.5 rounded-[var(--cf-radius-md)] px-2.5 sm:px-3 py-2 text-start text-xs font-medium transition-colors border min-w-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
                 isCurrent
-                  ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)] text-[var(--cf-primary-text)] font-semibold'
+                  ? `${stageAccent.softSurface} font-semibold shadow-[var(--cf-shadow-xs)]`
                   : isComplete
                   ? 'bg-[var(--cf-bg-elevated)] border-[var(--cf-success-border)] text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)]'
                   : isInProgress
@@ -176,11 +202,15 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
                   : 'bg-[var(--cf-bg-inset)] border-[var(--cf-border-subtle)] text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)]'
               }`}
             >
-              <span className="truncate">
-                <span className="font-mono text-[10px] opacity-65 me-1">
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${stageAccent.dot}`}
+                />
+                <span className="font-mono text-[10px] opacity-65">
                   0{idx + 1}.
                 </span>
-                {stageLabel}
+                <span className="truncate">{stageLabel}</span>
               </span>
               {isComplete ? (
                 <Check
@@ -190,12 +220,12 @@ export const WorkflowProgressBar: React.FC<WorkflowProgressBarProps> = ({
                 />
               ) : isInProgress ? (
                 <CircleDot
-                  className="h-3 w-3 text-[var(--cf-accent)] shrink-0"
+                  className={`h-3 w-3 shrink-0 ${stageAccent.icon}`}
                   strokeWidth={ICON_STROKE_WIDTH}
                   aria-label={dict.workflowBar.inProgressLabel}
                 />
               ) : null}
-            </button>
+            </motion.button>
           );
         })}
       </div>

@@ -49,7 +49,10 @@ import {
 } from '../components/ui/DataDisplay';
 import { STAGE_TO_PAGE } from '../components/ui/WorkflowProgressBar';
 import {
+  CREATIVE_ACCENT_TOKENS,
   ICON_STROKE_WIDTH,
+  PAGE_ACCENT_MAP,
+  STAGE_ACCENT_MAP,
   STUDIO_TOKENS,
   SURFACE_TOKENS,
   type SemanticTone,
@@ -60,6 +63,9 @@ import {
   getProjectAssociations,
   getTodayIsoDate,
 } from '../utils/projectMetrics';
+import { CreativePrismStage3D } from '../components/visuals/CreativePrismStage3D';
+import { LottieMotionBadge } from '../components/visuals/LottieMotionBadge';
+import { StaggerCard, StaggerGrid } from '../components/visuals/MotionPrimitives';
 
 interface DashboardPageProps {
   creatorName: string;
@@ -352,95 +358,119 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     onNavigate(STAGE_TO_PAGE[targetStage]);
   };
 
+  const activeStageIndex = useMemo(() => {
+    if (!spotlightProject) return 0;
+    const idx = spotlightStages.findIndex((s) => s.isCurrent);
+    return idx >= 0 ? idx : 0;
+  }, [spotlightProject, spotlightStages]);
+
   return (
     <div data-cf-ui="true" className="space-y-5 sm:space-y-6">
-      {/* A. PERSONALIZED GREETING & SINGLE RECOMMENDED NEXT STEP HERO */}
+      {/* A. PERSONALIZED GREETING, INTERACTIVE 3D PRISM & SINGLE RECOMMENDED NEXT STEP HERO */}
       <section
         aria-label="Workspace Welcome"
-        className={`${SURFACE_TOKENS.cardElevated} p-4 sm:p-6 lg:p-7 space-y-5`}
+        className={`relative overflow-hidden ${SURFACE_TOKENS.cardElevated} p-4 sm:p-6 lg:p-7 space-y-5`}
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--cf-text-muted)]">
-              <span className="font-medium text-[var(--cf-text-secondary)]">
-                {readableDate}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{creatorRole}</span>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={onOpenAuthModal}
-                className="inline-flex items-center gap-1.5 font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-primary-text)] transition-colors cursor-pointer"
-              >
-                {authUser ? (
-                  <>
-                    <Cloud
-                      className="h-3.5 w-3.5 text-[var(--cf-success)]"
-                      strokeWidth={ICON_STROKE_WIDTH}
-                      aria-hidden="true"
-                    />
-                    <span>{dict.common.cloudSynced}</span>
-                  </>
-                ) : (
-                  <>
-                    <HardDrive
-                      className="h-3.5 w-3.5 text-[var(--cf-text-muted)]"
-                      strokeWidth={ICON_STROKE_WIDTH}
-                      aria-hidden="true"
-                    />
-                    <span>{dict.dashboard.syncPrompt}</span>
-                  </>
-                )}
-              </button>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-0 h-[3px] cf-brand-surface"
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:col-span-7 min-w-0 space-y-4">
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--cf-text-muted)]">
+                <span className="font-medium text-[var(--cf-text-secondary)]">
+                  {readableDate}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{creatorRole}</span>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={onOpenAuthModal}
+                  className="inline-flex items-center gap-1.5 font-medium text-[var(--cf-text-secondary)] hover:text-[var(--cf-primary-text)] transition-colors cursor-pointer"
+                >
+                  {authUser ? (
+                    <>
+                      <Cloud
+                        className="h-3.5 w-3.5 text-[var(--cf-mint)]"
+                        strokeWidth={ICON_STROKE_WIDTH}
+                        aria-hidden="true"
+                      />
+                      <span>{dict.common.cloudSynced}</span>
+                    </>
+                  ) : (
+                    <>
+                      <HardDrive
+                        className="h-3.5 w-3.5 text-[var(--cf-cyan)]"
+                        strokeWidth={ICON_STROKE_WIDTH}
+                        aria-hidden="true"
+                      />
+                      <span>{dict.dashboard.syncPrompt}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <LottieMotionBadge preset="spark" accent="purple" size={30} />
+                <h1 className="cf-text-page-title">
+                  {greeting}، {firstName}
+                </h1>
+              </div>
+
+              <p className="text-sm text-[var(--cf-text-secondary)] leading-relaxed max-w-2xl">
+                {authUser
+                  ? dict.dashboard.heroSublineCloud
+                  : dict.dashboard.heroSublineGuest}
+              </p>
             </div>
 
-            <h1 className="cf-text-page-title">
-              {greeting}، {firstName}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onStartNewProject}
+                className={`${STUDIO_TOKENS.btnSecondary} min-h-[42px]`}
+              >
+                <Plus
+                  className="h-4 w-4 shrink-0 text-[var(--cf-cyan)]"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
+                <span>{dict.common.newProject}</span>
+              </button>
 
-            <p className="text-sm text-[var(--cf-text-secondary)] leading-relaxed max-w-2xl">
-              {authUser
-                ? dict.dashboard.heroSublineCloud
-                : dict.dashboard.heroSublineGuest}
-            </p>
+              <button
+                type="button"
+                onClick={handleResumeRecommended}
+                className={`${STUDIO_TOKENS.btnPrimary} min-h-[42px]`}
+              >
+                <Sparkles
+                  className="h-4 w-4 shrink-0"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
+                <span>
+                  {spotlightProject && recommendedStageEval
+                    ? `${dict.dashboard.nextActionResumeLabel} ${getStageLabel(recommendedStageEval.stage, true)}`
+                    : dict.common.newProject}
+                </span>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 rtl:rotate-180"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={onStartNewProject}
-              className={`${STUDIO_TOKENS.btnSecondary} min-h-[42px]`}
-            >
-              <Plus
-                className="h-4 w-4 shrink-0"
-                strokeWidth={ICON_STROKE_WIDTH}
-                aria-hidden="true"
-              />
-              <span>{dict.common.newProject}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleResumeRecommended}
-              className={`${STUDIO_TOKENS.btnPrimary} min-h-[42px]`}
-            >
-              <Sparkles
-                className="h-4 w-4 shrink-0"
-                strokeWidth={ICON_STROKE_WIDTH}
-                aria-hidden="true"
-              />
-              <span>
-                {spotlightProject && recommendedStageEval
-                  ? `${dict.dashboard.nextActionResumeLabel} ${getStageLabel(recommendedStageEval.stage, true)}`
-                  : dict.common.newProject}
-              </span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 rtl:rotate-180"
-                strokeWidth={ICON_STROKE_WIDTH}
-                aria-hidden="true"
-              />
-            </button>
+          <div className="lg:col-span-5">
+            <CreativePrismStage3D
+              variant="compact"
+              isRtl={isRtl}
+              activeStageIndex={activeStageIndex}
+            />
           </div>
         </div>
 
@@ -500,55 +530,67 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* B. 4 MEANINGFUL WORKSPACE KPIS */}
       <section aria-label={isRtl ? 'ملخص الأداء' : 'Workspace Metrics'}>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <KpiTile
-            label={dict.dashboard.kpiActiveProjects}
-            value={formatNumber(activeProjects.length)}
-            caption={
-              spotlightProject
-                ? getStageLabel(spotlightProject.workflowStage, true)
-                : dict.dashboard.kpiActiveProjectsSub
-            }
-            tone="progress"
-            icon={<FolderKanban className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
-          />
-          <KpiTile
-            label={dict.dashboard.kpiScheduledWeek}
-            value={formatNumber(upcomingPlannerItems.length)}
-            caption={
-              upcomingPlannerItems[0]
-                ? formatDate(upcomingPlannerItems[0].plannedDate, {
-                    month: 'short',
-                    day: 'numeric',
-                  })
-                : dict.dashboard.kpiScheduledWeekSub
-            }
-            tone={upcomingPlannerItems.length > 0 ? 'active' : 'muted'}
-            icon={<CalendarRange className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
-          />
-          <KpiTile
-            label={dict.dashboard.kpiReadyPublish}
-            value={formatNumber(publishedOrReadyCount)}
-            caption={dict.dashboard.kpiReadyPublishSub}
-            tone={publishedOrReadyCount > 0 ? 'nominal' : 'muted'}
-            icon={<Send className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
-          />
-          <KpiTile
-            label={dict.dashboard.kpiRecordedViews}
-            value={
-              analyticsSnapshots.length > 0
-                ? formatNumber(totalRecordedViews)
-                : '—'
-            }
-            caption={
-              analyticsSnapshots.length > 0
-                ? dict.dashboard.kpiRecordedViewsSub
-                : dict.dashboard.kpiNoViewsYet
-            }
-            tone={analyticsSnapshots.length > 0 ? 'nominal' : 'muted'}
-            icon={<CheckCircle2 className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
-          />
-        </div>
+        <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <StaggerCard>
+            <KpiTile
+              label={dict.dashboard.kpiActiveProjects}
+              value={formatNumber(activeProjects.length)}
+              caption={
+                spotlightProject
+                  ? getStageLabel(spotlightProject.workflowStage, true)
+                  : dict.dashboard.kpiActiveProjectsSub
+              }
+              tone="progress"
+              accent="purple"
+              icon={<FolderKanban className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
+            />
+          </StaggerCard>
+          <StaggerCard>
+            <KpiTile
+              label={dict.dashboard.kpiScheduledWeek}
+              value={formatNumber(upcomingPlannerItems.length)}
+              caption={
+                upcomingPlannerItems[0]
+                  ? formatDate(upcomingPlannerItems[0].plannedDate, {
+                      month: 'short',
+                      day: 'numeric',
+                    })
+                  : dict.dashboard.kpiScheduledWeekSub
+              }
+              tone={upcomingPlannerItems.length > 0 ? 'active' : 'muted'}
+              accent="cyan"
+              icon={<CalendarRange className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
+            />
+          </StaggerCard>
+          <StaggerCard>
+            <KpiTile
+              label={dict.dashboard.kpiReadyPublish}
+              value={formatNumber(publishedOrReadyCount)}
+              caption={dict.dashboard.kpiReadyPublishSub}
+              tone={publishedOrReadyCount > 0 ? 'nominal' : 'muted'}
+              accent="mint"
+              icon={<Send className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
+            />
+          </StaggerCard>
+          <StaggerCard>
+            <KpiTile
+              label={dict.dashboard.kpiRecordedViews}
+              value={
+                analyticsSnapshots.length > 0
+                  ? formatNumber(totalRecordedViews)
+                  : '—'
+              }
+              caption={
+                analyticsSnapshots.length > 0
+                  ? dict.dashboard.kpiRecordedViewsSub
+                  : dict.dashboard.kpiNoViewsYet
+              }
+              tone={analyticsSnapshots.length > 0 ? 'nominal' : 'muted'}
+              accent="pink"
+              icon={<CheckCircle2 className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} />}
+            />
+          </StaggerCard>
+        </StaggerGrid>
       </section>
 
       {/* C. 8-STAGE INTERACTIVE CREATIVE JOURNEY FOR ACTIVE PROJECT */}
@@ -621,6 +663,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 const isCurrent = ev.isCurrent;
                 const isInProgress = ev.readiness === 'in-progress';
                 const stageTitle = getStageLabel(ev.stage, true);
+                const stageAccent = CREATIVE_ACCENT_TOKENS[STAGE_ACCENT_MAP[ev.stage]];
                 const stateLabel = isComplete
                   ? dict.dashboard.stageDone
                   : isCurrent || isInProgress
@@ -637,17 +680,23 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     }}
                     aria-current={isCurrent ? 'step' : undefined}
                     title={`${stageTitle}: ${ev.evidence}`}
-                    className={`rounded-[var(--cf-radius-md)] border p-3 text-start transition-colors cursor-pointer flex flex-col justify-between gap-2 min-w-0 min-h-[76px] focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
+                    className={`rounded-[var(--cf-radius-md)] border p-3 text-start transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2 min-w-0 min-h-[76px] focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
                       isCurrent
-                        ? 'bg-[var(--cf-primary-soft)] border-[var(--cf-primary-border)]'
+                        ? `${stageAccent.softSurface} shadow-[var(--cf-shadow-xs)]`
                         : isComplete
                         ? 'bg-[var(--cf-bg-elevated)] border-[var(--cf-success-border)] hover:bg-[var(--cf-bg-surface)]'
                         : 'bg-[var(--cf-bg-inset)] border-[var(--cf-border-subtle)] hover:bg-[var(--cf-bg-surface)] hover:border-[var(--cf-border-default)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-mono text-[10px] font-medium text-[var(--cf-text-muted)]">
-                        0{idx + 1}
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 w-2 rounded-full shrink-0 ${stageAccent.dot}`}
+                        />
+                        <span className="font-mono text-[10px] font-medium text-[var(--cf-text-muted)]">
+                          0{idx + 1}
+                        </span>
                       </span>
                       {isComplete ? (
                         <Check
@@ -657,7 +706,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         />
                       ) : isCurrent ? (
                         <CircleDot
-                          className="h-3.5 w-3.5 text-[var(--cf-primary)] shrink-0"
+                          className={`h-3.5 w-3.5 shrink-0 ${stageAccent.icon}`}
                           strokeWidth={ICON_STROKE_WIDTH}
                           aria-label={dict.dashboard.stageCurrent}
                         />
@@ -678,7 +727,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       <div
                         className={`text-xs font-semibold truncate ${
                           isCurrent
-                            ? 'text-[var(--cf-primary-text)]'
+                            ? stageAccent.text
                             : 'text-[var(--cf-text-primary)]'
                         }`}
                       >
@@ -909,43 +958,48 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <SectionPanel
         title={dict.dashboard.toolsTitle}
         subtitle={dict.dashboard.toolsSubtitle}
+        accent="cyan"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {creativeTools.map((tool) => {
             const Icon = tool.icon;
+            const toolAccent = CREATIVE_ACCENT_TOKENS[PAGE_ACCENT_MAP[tool.id]];
             return (
-              <button
-                key={tool.id}
-                type="button"
-                onClick={() => onNavigate(tool.id)}
-                className={`${SURFACE_TOKENS.cardInteractive} p-4 text-start flex items-start gap-3.5 min-h-[78px] cursor-pointer group focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]`}
-              >
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] text-[var(--cf-primary)] group-hover:border-[var(--cf-primary-border)] group-hover:bg-[var(--cf-primary-soft)] transition-colors">
-                  <Icon
-                    className="h-5 w-5"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                    aria-hidden="true"
-                  />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[var(--cf-text-primary)] truncate">
-                      {tool.title}
-                    </span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 text-[var(--cf-text-muted)] opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180 shrink-0"
+              <StaggerCard key={tool.id}>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(tool.id)}
+                  className={`w-full ${SURFACE_TOKENS.cardInteractive} p-4 text-start flex items-start gap-3.5 min-h-[78px] cursor-pointer group focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]`}
+                >
+                  <span
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] border ${toolAccent.softSurface} transition-transform duration-150 group-hover:scale-[1.04]`}
+                  >
+                    <Icon
+                      className="h-5 w-5"
                       strokeWidth={ICON_STROKE_WIDTH}
                       aria-hidden="true"
                     />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[var(--cf-text-primary)] truncate">
+                        {tool.title}
+                      </span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 text-[var(--cf-text-muted)] opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180 shrink-0"
+                        strokeWidth={ICON_STROKE_WIDTH}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--cf-text-muted)] line-clamp-2 leading-relaxed">
+                      {tool.desc}
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs text-[var(--cf-text-muted)] line-clamp-2 leading-relaxed">
-                    {tool.desc}
-                  </p>
-                </div>
-              </button>
+                </button>
+              </StaggerCard>
             );
           })}
-        </div>
+        </StaggerGrid>
       </SectionPanel>
     </div>
   );

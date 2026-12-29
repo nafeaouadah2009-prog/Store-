@@ -111,3 +111,16 @@ export type {
 } from './DataDisplay';
 
 export { WorkflowProgressBar } from './WorkflowProgressBar';
+export {
+  SmartWorkflowAssistant,
+  SMART_WIZARD_DRAFT_STORAGE_KEY,
+  buildWizardDraftKey,
+  readWizardDraft,
+  writeWizardDraft,
+  clearWizardDraft,
+} from './SmartWorkflowAssistant';
+export type {
+  SmartWorkflowAssistantProps,
+  WizardStepDefinition,
+  WizardStepRenderContext,
+} from './SmartWorkflowAssistant';

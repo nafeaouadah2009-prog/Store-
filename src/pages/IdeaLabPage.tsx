@@ -18,6 +18,7 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Wand2,
   X,
 } from 'lucide-react';
 import type {
@@ -45,9 +46,12 @@ import {
   MetadataRow,
   ModalDialog,
   PageHeader,
+  SmartWorkflowAssistant,
   StatusBadge,
+  type WizardStepDefinition,
 } from '../components/ui';
-import { STUDIO_TOKENS } from '../styles/designTokens';
+import { CREATIVE_ACCENT_TOKENS, STUDIO_TOKENS } from '../styles/designTokens';
+import { getTodayIsoDate } from '../utils/projectMetrics';
 import { useI18n } from '../i18n';
 import { IdeaCollectionsBar } from '../components/ideas/IdeaCollectionsBar';
 import { IdeaGeneratorModal } from '../components/ideas/IdeaGeneratorModal';
@@ -62,6 +66,20 @@ import {
   IdeaWorkspaceView,
   normalizeIdeaItem,
 } from '../utils/ideaLabUtils';
+
+interface IdeaWizardState extends Record<string, unknown> {
+  title: string;
+  topic: string;
+  platform: ContentPlatform;
+  contentFormat: IdeaItem['contentFormat'];
+  language: IdeaItem['language'];
+  targetAudience: string;
+  goal: string;
+  videoHook: string;
+  editorialAngle: string;
+  tagsText: string;
+  researchNotes: string;
+}
 
 export interface IdeaLabPageProps {
   projects: Project[];
@@ -165,12 +183,265 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
   const [openedIdeaId, setOpenedIdeaId] = useState<string | null>(null);
   const [generatorOpen, setGeneratorOpen] = useState(false);
   const [manualModalOpen, setManualModalOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [editingIdea, setEditingIdea] = useState<IdeaItem | null>(null);
   const [pendingDeleteIds, setPendingDeleteIds] = useState<string[] | null>(null);
 
   // Multi-selection for Bulk Actions
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+
+  const ideaWizardInitialState = useMemo<IdeaWizardState>(
+    () => ({
+      title: '',
+      topic: activeProject.objective || '',
+      platform: activeProject.primaryPlatform,
+      contentFormat: activeProject.contentFormat,
+      language: activeProject.language,
+      targetAudience: activeProject.targetAudience || '',
+      goal: activeProject.objective || '',
+      videoHook: '',
+      editorialAngle: '',
+      tagsText: (activeProject.tags || []).slice(0, 3).join(', '),
+      researchNotes: '',
+    }),
+    [activeProject]
+  );
+
+  const ideaWizardSteps = useMemo<WizardStepDefinition<IdeaWizardState>[]>(
+    () => [
+      {
+        id: 'core',
+        title: isRtl ? 'الفكرة والمنصة' : 'Concept & Platform',
+        purpose: isRtl
+          ? 'حدد عنوان الفكرة والموضوع والمنصة المستهدفة مع الاستفادة من إعدادات المشروع النشط.'
+          : 'Define the idea title, core topic, and target channel pre-seeded from your active project.',
+        validate: (s) => {
+          if (!String(s.title || '').trim()) {
+            return isRtl ? 'يرجى إدخال عنوان للفكرة.' : 'Please enter a working title for your idea.';
+          }
+          if (!String(s.topic || '').trim()) {
+            return isRtl ? 'يرجى تحديد الموضوع الرئيسي.' : 'Please specify the main topic.';
+          }
+          return null;
+        },
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'عنوان الفكرة' : 'Idea Title'}
+              </label>
+              <input
+                type="text"
+                value={state.title}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder={isRtl ? 'مثال: 5 أخطاء تبطئ نمو قناتك' : 'e.g. 5 Retention Mistakes Slowing Down Creators'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الموضوع الأساسي' : 'Topic & Goal'}
+              </label>
+              <input
+                type="text"
+                value={state.topic}
+                onChange={(e) => updateField('topic', e.target.value)}
+                placeholder={isRtl ? 'ماذا سيتعلم المشاهد أو يحصل عليه؟' : 'Core subject and audience takeaway'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'المنصة' : 'Platform'}
+                </label>
+                <select
+                  value={state.platform}
+                  onChange={(e) => updateField('platform', e.target.value as ContentPlatform)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  {PLATFORMS.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'الجمهور المستهدف' : 'Target Audience'}
+                </label>
+                <input
+                  type="text"
+                  value={state.targetAudience}
+                  onChange={(e) => updateField('targetAudience', e.target.value)}
+                  placeholder={isRtl ? 'صناع المحتوى المبتدئون...' : 'Solo creators, founders...'}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'video-hook',
+        title: isRtl ? 'الخطاف البصري للفيديو' : 'Video Hook & Promise',
+        purpose: isRtl
+          ? 'صمم جملة الافتتاح لأول 3 ثوانٍ بما يناسب منصات الفيديو.'
+          : 'Craft an attention-grabbing opening hook tailored for video viewers.',
+        shouldShow: (s) =>
+          s.platform === 'YouTube' || s.platform === 'TikTok' || s.platform === 'Instagram',
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الخطاف الافتتاحي (أول 5 ثوانٍ)' : 'Opening Hook (First 5 Seconds)'}
+              </label>
+              <textarea
+                rows={3}
+                value={state.videoHook}
+                onChange={(e) => updateField('videoHook', e.target.value)}
+                placeholder={isRtl ? 'توقف عن فعل هذا قبل تصوير الفيديو القادم...' : 'Most creators lose 60% of viewers in the first 4 seconds because...'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'هدف الفيديو' : 'Viewer Goal'}
+              </label>
+              <input
+                type="text"
+                value={state.goal}
+                onChange={(e) => updateField('goal', e.target.value)}
+                placeholder={isRtl ? 'زيادة الاحتفاظ بالمشاهدات / التحويل' : 'Improve retention & drive saves'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'editorial-angle',
+        title: isRtl ? 'زاوية الطرح التحريري' : 'Editorial Angle & Thesis',
+        purpose: isRtl
+          ? 'حدد الأطروحة الأساسية أو خط القصة للمنشور أو البودكاست أو النشرة.'
+          : 'Shape the core narrative thesis for newsletters, podcasts, or long-form social posts.',
+        shouldShow: (s) =>
+          s.platform === 'Newsletter' ||
+          s.platform === 'Podcast' ||
+          s.platform === 'LinkedIn' ||
+          s.platform === 'X / Twitter',
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'زاوية الطرح الرئيسية' : 'Core Editorial Angle'}
+              </label>
+              <textarea
+                rows={3}
+                value={state.editorialAngle}
+                onChange={(e) => updateField('editorialAngle', e.target.value)}
+                placeholder={isRtl ? 'ما الفكرة غير التقليدية التي تطرحها؟' : 'Counter-intuitive takeaway or structured lesson'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'النتيجة المطلوبة' : 'Audience Outcome'}
+              </label>
+              <input
+                type="text"
+                value={state.goal}
+                onChange={(e) => updateField('goal', e.target.value)}
+                placeholder={isRtl ? 'بدء نقاش / اشتراك في النشرة' : 'Spark replies & newsletter signups'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'notes-tags',
+        title: isRtl ? 'الوسوم وملاحظات البحث' : 'Tags & Research Notes',
+        purpose: isRtl
+          ? 'أضف وسوماً ومصادر أولية إن توفرت، أو تخطَّ هذه الخطوة للبدء فوراً.'
+          : 'Capture quick tags and starter research notes, or skip straight to saving.',
+        optional: true,
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الوسوم (مفصولة بفاصلة)' : 'Tags (comma-separated)'}
+              </label>
+              <input
+                type="text"
+                value={state.tagsText}
+                onChange={(e) => updateField('tagsText', e.target.value)}
+                placeholder="growth, storytelling, workflow"
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'ملاحظات بحث أولية' : 'Initial Research Notes'}
+              </label>
+              <textarea
+                rows={3}
+                value={state.researchNotes}
+                onChange={(e) => updateField('researchNotes', e.target.value)}
+                placeholder={isRtl ? 'أمثلة أو إحصائيات تريد التحقق منها لاحقاً...' : 'Key examples, stats, or angles to verify later...'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+    ],
+    [isRtl]
+  );
+
+  const handleCompleteIdeaWizard = (s: IdeaWizardState) => {
+    const today = getTodayIsoDate();
+    const tags = String(s.tagsText || '')
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const created = normalizeIdeaItem({
+      id: `idea-wiz-${Date.now().toString(36)}`,
+      title: String(s.title).trim(),
+      topic: String(s.topic).trim(),
+      targetAudience: String(s.targetAudience || '').trim() || activeProject.targetAudience,
+      goal: String(s.goal || '').trim() || activeProject.objective,
+      platform: s.platform,
+      language: s.language,
+      contentFormat: s.contentFormat,
+      hook: String(s.videoHook || s.editorialAngle || '').trim(),
+      coreConcept: String(s.editorialAngle || s.goal || s.topic).trim(),
+      description: String(s.editorialAngle || s.researchNotes || '').trim(),
+      suggestedOutline: [
+        String(s.videoHook || s.editorialAngle || 'Opening Hook').trim(),
+        `Core insight on ${String(s.topic).trim()}`,
+        'Actionable takeaway & CTA',
+      ],
+      tags,
+      notes: String(s.researchNotes || '').trim(),
+      status: s.researchNotes.trim() ? 'developing' : 'draft',
+      isSaved: true,
+      linkedProjectId: activeProject.id,
+      collectionId: activeView === 'collection' ? activeCollectionId : null,
+      createdAt: today,
+      updatedAt: today,
+      isSampleData: false,
+    });
+    onCreateIdeas([created]);
+    setOpenedIdeaId(created.id);
+    setFeedbackMsg(
+      isRtl
+        ? `تم إنشاء الفكرة "${created.title}" عبر المعالج الذكي.`
+        : `Created idea "${created.title}" via Smart Workflow Assistant.`
+    );
+  };
 
   // Sync incoming project filter from ProjectDetailView navigation
   useEffect(() => {
@@ -438,6 +709,15 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
         }
         actions={
           <>
+            <button
+              type="button"
+              onClick={() => setWizardOpen(true)}
+              className={`inline-flex items-center gap-1.5 rounded-[var(--cf-radius-md)] border px-3.5 py-2 text-xs font-semibold min-h-[40px] cursor-pointer transition-colors ${CREATIVE_ACCENT_TOKENS.orange.softSurface}`}
+            >
+              <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isRtl ? 'معالج الفكرة' : 'Guided Wizard'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -1248,6 +1528,24 @@ export const IdeaLabPage: React.FC<IdeaLabPageProps> = ({
           </div>
         </div>
       </ModalDialog>
+
+      <SmartWorkflowAssistant
+        isOpen={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        wizardId="idea-lab"
+        accent="orange"
+        title={isRtl ? 'معالج صياغة الفكرة الذكي' : 'Guided Idea Capture Wizard'}
+        subtitle={
+          isRtl
+            ? 'خطوات متسلسلة لتحويل أي خاطرة إلى مفهوم متكامل مرتبط بمشروعك.'
+            : 'Structured step-by-step capture tailored to your target platform and active project.'
+        }
+        activeProject={activeProject}
+        initialState={ideaWizardInitialState}
+        steps={ideaWizardSteps}
+        completeLabel={isRtl ? 'إنشاء وفتح الفكرة' : 'Create & Open Idea'}
+        onComplete={handleCompleteIdeaWizard}
+      />
     </div>
   );
 };

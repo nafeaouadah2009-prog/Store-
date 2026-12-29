@@ -1,6 +1,8 @@
 import React from 'react';
 import { Info } from 'lucide-react';
 import {
+  CREATIVE_ACCENT_TOKENS,
+  type CreativeAccentKey,
   ICON_STROKE_WIDTH,
   SEMANTIC_STATUS_TONES,
   STUDIO_TOKENS,
@@ -100,6 +102,7 @@ interface PageHeaderProps {
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
+  accent?: CreativeAccentKey;
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({
@@ -107,14 +110,30 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   subtitle,
   actions,
+  accent,
 }) => {
+  const accentStyle = accent ? CREATIVE_ACCENT_TOKENS[accent] : null;
   return (
     <div
       data-cf-ui="true"
       className="flex flex-col lg:flex-row lg:items-end justify-between gap-4"
     >
       <div className="min-w-0">
-        {eyebrow && <div className={STUDIO_TOKENS.eyebrow}>{eyebrow}</div>}
+        {eyebrow && (
+          <div
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+              accentStyle ? accentStyle.text : 'text-[var(--cf-accent-text)]'
+            }`}
+          >
+            {accentStyle && (
+              <span
+                className={`h-2 w-2 rounded-full shrink-0 ${accentStyle.dot}`}
+                aria-hidden="true"
+              />
+            )}
+            <span>{eyebrow}</span>
+          </div>
+        )}
         <h1 className={`${eyebrow ? 'mt-1.5' : ''} ${STUDIO_TOKENS.pageTitle}`}>
           {title}
         </h1>
@@ -137,6 +156,7 @@ interface SectionPanelProps {
   title?: string;
   subtitle?: string;
   headerAction?: React.ReactNode;
+  accent?: CreativeAccentKey;
   className?: string;
   padding?: 'sm' | 'md' | 'none';
   children: React.ReactNode;
@@ -146,6 +166,7 @@ export const SectionPanel: React.FC<SectionPanelProps> = ({
   title,
   subtitle,
   headerAction,
+  accent,
   className = '',
   padding = 'md',
   children,
@@ -156,12 +177,19 @@ export const SectionPanel: React.FC<SectionPanelProps> = ({
       : padding === 'sm'
       ? 'p-4 sm:p-5'
       : 'p-5 sm:p-6';
+  const accentStyle = accent ? CREATIVE_ACCENT_TOKENS[accent] : null;
 
   return (
     <section
       data-cf-ui="true"
-      className={`${STUDIO_TOKENS.surfacePrimary} ${paddingClass} ${className}`}
+      className={`relative overflow-hidden ${STUDIO_TOKENS.surfacePrimary} ${paddingClass} ${className}`}
     >
+      {accentStyle && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-0 inset-x-0 h-[2px] ${accentStyle.dot} opacity-75`}
+        />
+      )}
       {(title || headerAction) && (
         <div
           className={`${STUDIO_TOKENS.panelHeader} ${
@@ -244,6 +272,7 @@ interface KpiTileProps {
   value: string | number;
   caption?: string;
   tone?: keyof typeof SEMANTIC_STATUS_TONES;
+  accent?: CreativeAccentKey;
   icon?: React.ReactNode;
   className?: string;
 }
@@ -253,20 +282,35 @@ export const KpiTile: React.FC<KpiTileProps> = ({
   value,
   caption,
   tone = 'active',
+  accent,
   icon,
   className = '',
 }) => {
+  const accentStyle = accent ? CREATIVE_ACCENT_TOKENS[accent] : null;
   return (
     <div
       data-cf-ui="true"
-      className={`${STUDIO_TOKENS.surfacePrimary} p-4 sm:p-5 min-w-0 overflow-hidden ${className}`}
+      className={`relative ${STUDIO_TOKENS.surfacePrimary} p-4 sm:p-5 min-w-0 overflow-hidden ${className}`}
     >
+      {accentStyle && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-0 inset-x-0 h-[2.5px] ${accentStyle.dot} opacity-85`}
+        />
+      )}
       <div className="flex items-center justify-between gap-2">
         <div className="text-xs font-medium text-[var(--cf-text-muted)] truncate">
           {label}
         </div>
         {icon && (
-          <span className="text-[var(--cf-text-muted)] shrink-0" aria-hidden="true">
+          <span
+            className={`shrink-0 ${
+              accentStyle
+                ? `inline-flex h-7 w-7 items-center justify-center rounded-[var(--cf-radius-sm)] border ${accentStyle.softSurface}`
+                : 'text-[var(--cf-text-muted)]'
+            }`}
+            aria-hidden="true"
+          >
             {icon}
           </span>
         )}

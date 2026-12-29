@@ -35,7 +35,9 @@ import {
   PAGE_DESTINATION_MAP,
 } from '../../config/navigation';
 import {
+  CREATIVE_ACCENT_TOKENS,
   ICON_STROKE_WIDTH,
+  PAGE_ACCENT_MAP,
   STUDIO_TOKENS,
   SURFACE_TOKENS,
 } from '../../styles/designTokens';
@@ -191,7 +193,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         : 'Start an 8-stage content production project',
       icon: (
         <FolderPlus
-          className="h-3.5 w-3.5 text-[var(--cf-primary)]"
+          className="h-3.5 w-3.5 text-[var(--cf-cyan)]"
           strokeWidth={ICON_STROKE_WIDTH}
         />
       ),
@@ -206,7 +208,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         : 'Capture or generate a new hook in Idea Lab',
       icon: (
         <Lightbulb
-          className="h-3.5 w-3.5 text-[var(--cf-accent)]"
+          className="h-3.5 w-3.5 text-[var(--cf-orange)]"
           strokeWidth={ICON_STROKE_WIDTH}
         />
       ),
@@ -221,7 +223,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         : 'Draft hook, intro, body, and outro in Script Studio',
       icon: (
         <FileText
-          className="h-3.5 w-3.5 text-[var(--cf-success)]"
+          className="h-3.5 w-3.5 text-[var(--cf-electric)]"
           strokeWidth={ICON_STROKE_WIDTH}
         />
       ),
@@ -236,7 +238,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         : 'Add clips, images, or audio to Media Library',
       icon: (
         <ImagePlus
-          className="h-3.5 w-3.5 text-[var(--cf-primary-text)]"
+          className="h-3.5 w-3.5 text-[var(--cf-pink)]"
           strokeWidth={ICON_STROKE_WIDTH}
         />
       ),
@@ -339,7 +341,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           type="button"
           onClick={() => onNavigate?.('dashboard')}
           aria-label={isRtl ? 'الرئيسية - CreatorFlow' : 'CreatorFlow Home'}
-          className="lg:hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-[var(--cf-shadow-xs)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
+          className="lg:hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] cf-brand-surface text-white shadow-[var(--cf-shadow-xs)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
         >
           <svg
             viewBox="0 0 24 24"
@@ -372,9 +374,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <span
             aria-current="page"
             title={pageTitle}
-            className="hidden sm:inline font-semibold text-[14px] sm:text-[15px] text-[var(--cf-text-primary)] whitespace-nowrap truncate min-w-0"
+            className="hidden sm:inline-flex items-center gap-2 font-semibold text-[14px] sm:text-[15px] text-[var(--cf-text-primary)] whitespace-nowrap truncate min-w-0"
           >
-            {pageTitle}
+            <span
+              className={`h-2 w-2 rounded-full shrink-0 ${CREATIVE_ACCENT_TOKENS[PAGE_ACCENT_MAP[activePage]].dot}`}
+              aria-hidden="true"
+            />
+            <span className="truncate">{pageTitle}</span>
           </span>
           <span
             aria-current="page"

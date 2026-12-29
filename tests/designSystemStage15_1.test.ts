@@ -68,11 +68,17 @@ describe('Phase 15.1 — Premium Design System Foundation', () => {
 
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));');
     expect(css).toContain(':root.dark,');
-    expect(css).toContain('--cf-bg-canvas: #F8FAFC;');
-    expect(css).toContain('--cf-bg-canvas: #0B1120;');
+    expect(css).toContain('--cf-bg-canvas: #FAF9FC;');
+    expect(css).toContain('--cf-bg-canvas: #0A0B0F;');
     expect(css).toContain('--cf-bg-sidebar:');
-    expect(css).toContain('--cf-primary: #4F46E5;');
-    expect(css).toContain('--cf-primary: #6366F1;');
+    expect(css).toContain('--cf-primary: #7C3AED;');
+    expect(css).toContain('--cf-primary: #8B5CF6;');
+    expect(css).toContain('--cf-electric: #7C3AED;');
+    expect(css).toContain('--cf-cyan: #06B6D4;');
+    expect(css).toContain('--cf-coral: #F43F5E;');
+    expect(css).toContain('--cf-orange: #F97316;');
+    expect(css).toContain('--cf-pink: #EC4899;');
+    expect(css).toContain('--cf-mint: #10B981;');
     expect(css).toContain('--font-sans-ar:');
     expect(css).toContain('html[dir="rtl"] body');
     expect(css).toContain('inset-inline-start: 1rem;');

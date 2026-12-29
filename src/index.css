@@ -2,9 +2,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * CreatorFlow — Phase 15.1 Premium Design System Foundation
- * Semantic color, typography, spacing, layout, radius, elevation, and motion tokens
- * supporting Light Mode, Dark Mode, English LTR, and Arabic RTL.
+ * CreatorFlow — Multi-Accent Creative Studio Design System
+ * Coordinated spectrum: Electric Purple, Cyan, Coral, Orange, Pink, and Mint
+ * paired with crisp Studio Porcelain (Light) and Carbon Obsidian (Dark) surfaces.
  */
 
 @layer base {
@@ -12,7 +12,7 @@
     /* ---------------- Typography Families ---------------- */
     --font-sans: 'Plus Jakarta Sans', 'Roboto', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-sans-ar: 'Cairo', 'Tajawal', 'Noto Sans Arabic', 'Droid Arabic Naskh', 'Plus Jakarta Sans', 'Roboto', -apple-system, sans-serif;
-    --font-display: 'Fraunces', Georgia, serif;
+    --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
     --font-display-ar: 'Cairo', 'Tajawal', 'Noto Sans Arabic', 'Droid Arabic Naskh', sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -32,176 +32,252 @@
     /* ---------------- Consistent Border Radius Scale ---------------- */
     --cf-radius-xs: 6px;
     --cf-radius-sm: 8px;
-    --cf-radius-md: 10px;
-    --cf-radius-lg: 14px;
-    --cf-radius-xl: 18px;
+    --cf-radius-md: 12px;
+    --cf-radius-lg: 16px;
+    --cf-radius-xl: 20px;
     --cf-radius-full: 9999px;
 
-    /* ---------------- Restrained Motion Curve & Budgets ---------------- */
+    /* ---------------- Motion Curve & Budgets ---------------- */
     --cf-ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
     --cf-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --cf-duration-fast: 140ms;
-    --cf-duration-base: 180ms;
-    --cf-duration-slow: 220ms;
+    --cf-duration-base: 190ms;
+    --cf-duration-slow: 260ms;
 
-    /* ---------------- Semantic Surfaces — Light Mode ---------------- */
-    --cf-bg-canvas: #F8FAFC;
+    /* ---------------- Semantic Surfaces — Light Mode (Studio Porcelain) ---------------- */
+    --cf-bg-canvas: #FAF9FC;
     --cf-bg-app: var(--cf-bg-canvas);
     --cf-bg-sidebar: #FFFFFF;
-    --cf-bg-header: rgba(255, 255, 255, 0.92);
+    --cf-bg-header: rgba(255, 255, 255, 0.90);
     --cf-bg-elevated: #FFFFFF;
-    --cf-bg-surface: #F1F5F9;
-    --cf-bg-interactive: #E2E8F0;
-    --cf-bg-inset: #F8FAFC;
-    --cf-bg-overlay: rgba(15, 23, 42, 0.45);
-    --cf-bg-tooltip: #0F172A;
+    --cf-bg-surface: #F3F2F8;
+    --cf-bg-interactive: #E8E6F2;
+    --cf-bg-inset: #F6F5FA;
+    --cf-bg-overlay: rgba(15, 16, 26, 0.48);
+    --cf-bg-tooltip: #141620;
 
     /* ---------------- Semantic Borders — Light Mode ---------------- */
-    --cf-border-subtle: #E2E8F0;
-    --cf-border-default: #CBD5E1;
-    --cf-border-strong: #94A3B8;
-    --cf-border-focus: #4F46E5;
+    --cf-border-subtle: #E6E4F0;
+    --cf-border-default: #D2CFE0;
+    --cf-border-strong: #9E99B4;
+    --cf-border-focus: #7C3AED;
     --cf-focus-ring: var(--cf-border-focus);
 
     /* ---------------- Semantic Text — Light Mode ---------------- */
-    --cf-text-primary: #0F172A;
-    --cf-text-secondary: #334155;
-    --cf-text-muted: #64748B;
+    --cf-text-primary: #12131C;
+    --cf-text-secondary: #393C4E;
+    --cf-text-muted: #64677E;
     --cf-text-inverse: #FFFFFF;
-    --cf-text-tooltip: #F8FAFC;
+    --cf-text-tooltip: #F8F8FC;
 
-    /* ---------------- Semantic Brand & Accents — Light Mode ---------------- */
-    --cf-primary: #4F46E5;
-    --cf-primary-hover: #4338CA;
-    --cf-primary-active: #3730A3;
-    --cf-primary-soft: rgba(79, 70, 229, 0.09);
-    --cf-primary-border: rgba(79, 70, 229, 0.28);
-    --cf-primary-text: #4338CA;
+    /* ---------------- Coordinated 6-Color Creative Palette — Light Mode ---------------- */
+    /* Electric Purple (Primary Brand Action) */
+    --cf-primary: #7C3AED;
+    --cf-primary-hover: #6D28D9;
+    --cf-primary-active: #5B21B6;
+    --cf-primary-soft: rgba(124, 58, 237, 0.10);
+    --cf-primary-border: rgba(124, 58, 237, 0.28);
+    --cf-primary-text: #6D28D9;
     --cf-primary-foreground: #FFFFFF;
+    --cf-electric: #7C3AED;
+    --cf-electric-soft: rgba(124, 58, 237, 0.10);
+    --cf-electric-border: rgba(124, 58, 237, 0.28);
+    --cf-electric-text: #6D28D9;
 
-    --cf-secondary: #2563EB;
-    --cf-secondary-soft: rgba(37, 99, 235, 0.09);
-    --cf-secondary-text: #1D4ED8;
-
-    --cf-accent: #0891B2;
-    --cf-accent-soft: rgba(8, 145, 178, 0.09);
-    --cf-accent-border: rgba(8, 145, 178, 0.25);
+    /* Cyan */
+    --cf-accent: #06B6D4;
+    --cf-accent-soft: rgba(6, 182, 212, 0.11);
+    --cf-accent-border: rgba(6, 182, 212, 0.28);
     --cf-accent-text: #0E7490;
+    --cf-cyan: #06B6D4;
+    --cf-cyan-soft: rgba(6, 182, 212, 0.11);
+    --cf-cyan-border: rgba(6, 182, 212, 0.28);
+    --cf-cyan-text: #0E7490;
+
+    /* Coral */
+    --cf-coral: #F43F5E;
+    --cf-coral-soft: rgba(244, 63, 94, 0.10);
+    --cf-coral-border: rgba(244, 63, 94, 0.28);
+    --cf-coral-text: #BE123C;
+
+    /* Orange */
+    --cf-orange: #F97316;
+    --cf-orange-soft: rgba(249, 115, 22, 0.11);
+    --cf-orange-border: rgba(249, 115, 22, 0.28);
+    --cf-orange-text: #C2410C;
+
+    /* Pink */
+    --cf-pink: #EC4899;
+    --cf-pink-soft: rgba(236, 72, 153, 0.10);
+    --cf-pink-border: rgba(236, 72, 153, 0.28);
+    --cf-pink-text: #BE185D;
+
+    /* Mint */
+    --cf-mint: #10B981;
+    --cf-mint-soft: rgba(16, 185, 129, 0.11);
+    --cf-mint-border: rgba(16, 185, 129, 0.28);
+    --cf-mint-text: #047857;
+
+    --cf-secondary: #0891B2;
+    --cf-secondary-soft: rgba(8, 145, 178, 0.10);
+    --cf-secondary-text: #0E7490;
+
+    --cf-brand-gradient: linear-gradient(135deg, #7C3AED 0%, #EC4899 54%, #06B6D4 100%);
+    --cf-warm-gradient: linear-gradient(135deg, #F97316 0%, #F43F5E 55%, #EC4899 100%);
+    --cf-cool-gradient: linear-gradient(135deg, #06B6D4 0%, #10B981 100%);
 
     /* Backward-compatible accent token aliases */
-    --cf-accent-violet: var(--cf-primary);
-    --cf-accent-cyan: var(--cf-accent);
+    --cf-accent-violet: var(--cf-electric);
+    --cf-accent-cyan: var(--cf-cyan);
 
     /* ---------------- Semantic Statuses — Light Mode ---------------- */
-    --cf-status-nominal: #059669;
-    --cf-status-warning: #D97706;
-    --cf-status-danger: #E11D48;
+    --cf-status-nominal: #10B981;
+    --cf-status-warning: #F97316;
+    --cf-status-danger: #F43F5E;
 
-    --cf-success: #059669;
+    --cf-success: #10B981;
     --cf-success-soft: #ECFDF5;
     --cf-success-border: #A7F3D0;
-    --cf-success-text: #065F46;
+    --cf-success-text: #047857;
 
-    --cf-warning: #D97706;
-    --cf-warning-soft: #FFFBEB;
-    --cf-warning-border: #FDE68A;
-    --cf-warning-text: #92400E;
+    --cf-warning: #F97316;
+    --cf-warning-soft: #FFF7ED;
+    --cf-warning-border: #FED7AA;
+    --cf-warning-text: #C2410C;
 
-    --cf-danger: #E11D48;
-    --cf-danger-hover: #BE123C;
+    --cf-danger: #F43F5E;
+    --cf-danger-hover: #E11D48;
     --cf-danger-soft: #FFF1F2;
     --cf-danger-border: #FECDD3;
-    --cf-danger-text: #9F1239;
+    --cf-danger-text: #BE123C;
 
-    --cf-info: #0284C7;
-    --cf-info-soft: #F0F9FF;
-    --cf-info-border: #BAE6FD;
-    --cf-info-text: #075985;
+    --cf-info: #06B6D4;
+    --cf-info-soft: #ECFEFF;
+    --cf-info-border: #A5F3FC;
+    --cf-info-text: #0E7490;
 
-    /* ---------------- Restrained Elevation — Light Mode ---------------- */
-    --cf-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --cf-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-    --cf-shadow-md: 0 6px 16px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
-    --cf-shadow-lg: 0 16px 36px -8px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+    /* ---------------- Elevation — Light Mode ---------------- */
+    --cf-shadow-xs: 0 1px 2px rgba(18, 19, 28, 0.04);
+    --cf-shadow-sm: 0 2px 6px rgba(18, 19, 28, 0.06), 0 1px 2px rgba(18, 19, 28, 0.04);
+    --cf-shadow-md: 0 8px 22px -6px rgba(18, 19, 28, 0.10), 0 2px 6px -2px rgba(18, 19, 28, 0.04);
+    --cf-shadow-lg: 0 20px 42px -10px rgba(18, 19, 28, 0.16), 0 6px 14px -4px rgba(18, 19, 28, 0.06);
 
     color-scheme: light;
   }
 
-  /* ---------------- Semantic Tokens — Dark Mode (Layered Deep Navy / Slate) ---------------- */
+  /* ---------------- Semantic Tokens — Dark Mode (Carbon Obsidian Studio) ---------------- */
   :root.dark,
   .dark {
-    --cf-bg-canvas: #0B1120;
+    --cf-bg-canvas: #0A0B0F;
     --cf-bg-app: var(--cf-bg-canvas);
-    --cf-bg-sidebar: #090E1B;
-    --cf-bg-header: rgba(11, 17, 32, 0.92);
-    --cf-bg-elevated: #111827;
-    --cf-bg-surface: #162033;
-    --cf-bg-interactive: #1E293B;
-    --cf-bg-inset: #080D1A;
-    --cf-bg-overlay: rgba(2, 6, 23, 0.74);
-    --cf-bg-tooltip: #1E293B;
+    --cf-bg-sidebar: #0D0E14;
+    --cf-bg-header: rgba(13, 14, 20, 0.88);
+    --cf-bg-elevated: #141620;
+    --cf-bg-surface: #1C1F2D;
+    --cf-bg-interactive: #262A3B;
+    --cf-bg-inset: #0E1017;
+    --cf-bg-overlay: rgba(4, 5, 10, 0.78);
+    --cf-bg-tooltip: #1C1F2D;
 
-    --cf-border-subtle: rgba(148, 163, 184, 0.14);
-    --cf-border-default: rgba(148, 163, 184, 0.22);
-    --cf-border-strong: rgba(148, 163, 184, 0.34);
-    --cf-border-focus: #818CF8;
+    --cf-border-subtle: rgba(255, 255, 255, 0.08);
+    --cf-border-default: rgba(255, 255, 255, 0.15);
+    --cf-border-strong: rgba(255, 255, 255, 0.28);
+    --cf-border-focus: #A78BFA;
     --cf-focus-ring: var(--cf-border-focus);
 
-    --cf-text-primary: #F1F5F9;
-    --cf-text-secondary: #CBD5E1;
-    --cf-text-muted: #94A3B8;
-    --cf-text-inverse: #0F172A;
-    --cf-text-tooltip: #F8FAFC;
+    --cf-text-primary: #F5F5FA;
+    --cf-text-secondary: #D2D5E4;
+    --cf-text-muted: #9498B0;
+    --cf-text-inverse: #0A0B0F;
+    --cf-text-tooltip: #F8F8FC;
 
-    --cf-primary: #6366F1;
-    --cf-primary-hover: #4F46E5;
-    --cf-primary-active: #4338CA;
-    --cf-primary-soft: rgba(99, 102, 241, 0.16);
-    --cf-primary-border: rgba(129, 140, 248, 0.36);
-    --cf-primary-text: #A5B4FC;
+    /* Electric Purple */
+    --cf-primary: #8B5CF6;
+    --cf-primary-hover: #7C3AED;
+    --cf-primary-active: #6D28D9;
+    --cf-primary-soft: rgba(139, 92, 246, 0.16);
+    --cf-primary-border: rgba(167, 139, 250, 0.36);
+    --cf-primary-text: #C4B5FD;
     --cf-primary-foreground: #FFFFFF;
+    --cf-electric: #8B5CF6;
+    --cf-electric-soft: rgba(139, 92, 246, 0.16);
+    --cf-electric-border: rgba(167, 139, 250, 0.36);
+    --cf-electric-text: #C4B5FD;
 
-    --cf-secondary: #3B82F6;
-    --cf-secondary-soft: rgba(59, 130, 246, 0.16);
-    --cf-secondary-text: #93C5FD;
-
+    /* Cyan */
     --cf-accent: #22D3EE;
-    --cf-accent-soft: rgba(34, 211, 238, 0.12);
-    --cf-accent-border: rgba(34, 211, 238, 0.3);
+    --cf-accent-soft: rgba(34, 211, 238, 0.14);
+    --cf-accent-border: rgba(34, 211, 238, 0.32);
     --cf-accent-text: #67E8F9;
+    --cf-cyan: #22D3EE;
+    --cf-cyan-soft: rgba(34, 211, 238, 0.14);
+    --cf-cyan-border: rgba(34, 211, 238, 0.32);
+    --cf-cyan-text: #67E8F9;
 
-    --cf-accent-violet: var(--cf-primary);
-    --cf-accent-cyan: var(--cf-accent);
+    /* Coral */
+    --cf-coral: #FB7185;
+    --cf-coral-soft: rgba(251, 113, 133, 0.15);
+    --cf-coral-border: rgba(251, 113, 133, 0.32);
+    --cf-coral-text: #FDA4AF;
 
-    --cf-status-nominal: #10B981;
-    --cf-status-warning: #F59E0B;
-    --cf-status-danger: #F43F5E;
+    /* Orange */
+    --cf-orange: #FB923C;
+    --cf-orange-soft: rgba(251, 146, 60, 0.15);
+    --cf-orange-border: rgba(251, 146, 60, 0.32);
+    --cf-orange-text: #FDBA74;
 
-    --cf-success: #10B981;
-    --cf-success-soft: rgba(16, 185, 129, 0.12);
-    --cf-success-border: rgba(52, 211, 153, 0.28);
+    /* Pink */
+    --cf-pink: #F472B6;
+    --cf-pink-soft: rgba(244, 114, 182, 0.15);
+    --cf-pink-border: rgba(244, 114, 182, 0.32);
+    --cf-pink-text: #F9A8D4;
+
+    /* Mint */
+    --cf-mint: #34D399;
+    --cf-mint-soft: rgba(52, 211, 153, 0.14);
+    --cf-mint-border: rgba(52, 211, 153, 0.30);
+    --cf-mint-text: #6EE7B7;
+
+    --cf-secondary: #22D3EE;
+    --cf-secondary-soft: rgba(34, 211, 238, 0.14);
+    --cf-secondary-text: #67E8F9;
+
+    --cf-brand-gradient: linear-gradient(135deg, #8B5CF6 0%, #F472B6 52%, #22D3EE 100%);
+    --cf-warm-gradient: linear-gradient(135deg, #FB923C 0%, #FB7185 55%, #F472B6 100%);
+    --cf-cool-gradient: linear-gradient(135deg, #22D3EE 0%, #34D399 100%);
+
+    --cf-accent-violet: var(--cf-electric);
+    --cf-accent-cyan: var(--cf-cyan);
+
+    --cf-status-nominal: #34D399;
+    --cf-status-warning: #FB923C;
+    --cf-status-danger: #FB7185;
+
+    --cf-success: #34D399;
+    --cf-success-soft: rgba(52, 211, 153, 0.14);
+    --cf-success-border: rgba(52, 211, 153, 0.30);
     --cf-success-text: #6EE7B7;
 
-    --cf-warning: #F59E0B;
-    --cf-warning-soft: rgba(245, 158, 11, 0.12);
-    --cf-warning-border: rgba(251, 191, 36, 0.28);
-    --cf-warning-text: #FCD34D;
+    --cf-warning: #FB923C;
+    --cf-warning-soft: rgba(251, 146, 60, 0.15);
+    --cf-warning-border: rgba(251, 146, 60, 0.32);
+    --cf-warning-text: #FDBA74;
 
-    --cf-danger: #E11D48;
-    --cf-danger-hover: #F43F5E;
-    --cf-danger-soft: rgba(244, 63, 94, 0.14);
-    --cf-danger-border: rgba(251, 113, 133, 0.3);
+    --cf-danger: #F43F5E;
+    --cf-danger-hover: #FB7185;
+    --cf-danger-soft: rgba(244, 63, 94, 0.16);
+    --cf-danger-border: rgba(251, 113, 133, 0.34);
     --cf-danger-text: #FDA4AF;
 
-    --cf-info: #38BDF8;
-    --cf-info-soft: rgba(56, 189, 248, 0.12);
-    --cf-info-border: rgba(56, 189, 248, 0.28);
-    --cf-info-text: #7DD3FC;
+    --cf-info: #22D3EE;
+    --cf-info-soft: rgba(34, 211, 238, 0.14);
+    --cf-info-border: rgba(34, 211, 238, 0.32);
+    --cf-info-text: #67E8F9;
 
-    --cf-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.28);
-    --cf-shadow-sm: 0 2px 6px rgba(2, 6, 23, 0.32);
-    --cf-shadow-md: 0 10px 24px -6px rgba(2, 6, 23, 0.45);
-    --cf-shadow-lg: 0 20px 44px -10px rgba(2, 6, 23, 0.62);
+    --cf-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --cf-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.38);
+    --cf-shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.52);
+    --cf-shadow-lg: 0 24px 48px -10px rgba(0, 0, 0, 0.68);
 
     color-scheme: dark;
   }
@@ -277,33 +353,33 @@
 /* ---------------- Semantic Typography Utilities ---------------- */
 .cf-text-display {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3vw, 2.375rem);
-  font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--cf-text-primary);
   text-wrap: balance;
 }
 
 html[dir="rtl"] .cf-text-display {
   font-family: var(--font-display-ar);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0;
 }
 
 .cf-text-page-title {
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 2.2vw, 1.875rem);
-  font-weight: 600;
-  line-height: 1.24;
-  letter-spacing: -0.015em;
+  font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
   color: var(--cf-text-primary);
   text-wrap: balance;
 }
 
 html[dir="rtl"] .cf-text-page-title {
   font-family: var(--font-display-ar);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0;
 }
 
@@ -338,6 +414,17 @@ html[dir="rtl"] .cf-text-section-title {
   color: var(--cf-text-primary);
 }
 
+.cf-brand-surface {
+  background-image: var(--cf-brand-gradient);
+}
+
+.cf-gradient-text {
+  background-image: var(--cf-brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* Accessible Skip Link (RTL-aware logical positioning) */
 .cf-skip-link {
   position: fixed;
@@ -359,11 +446,11 @@ html[dir="rtl"] .cf-text-section-title {
   top: 0.75rem;
 }
 
-/* ---------------- Compositor-Only Micro-Interactions (<= 200ms) ---------------- */
+/* ---------------- Compositor-Only Motion & Subtle GPU Ambient ---------------- */
 @keyframes cfFadeSlideIn {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -435,6 +522,18 @@ html[dir="rtl"] .cf-text-section-title {
   }
 }
 
+@keyframes cfAmbientDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -12px, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .cf-animate-in {
   animation: cfFadeSlideIn var(--cf-duration-base) var(--cf-ease-standard) forwards;
 }
@@ -464,6 +563,11 @@ html[dir="rtl"] .cf-drawer-enter,
   animation: cfRouteFadeIn var(--cf-duration-fast) var(--cf-ease-standard) forwards;
 }
 
+.cf-ambient-drift {
+  animation: cfAmbientDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
 /* Reduced Motion: OS preference AND in-app Settings preference */
 .motion-reduce *,
 .motion-reduce *::before,
@@ -474,6 +578,10 @@ html[dir="rtl"] .cf-drawer-enter,
   scroll-behavior: auto !important;
 }
 
+.motion-reduce .cf-ambient-drift {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cf-animate-in,
   .cf-animate-scale,
@@ -481,6 +589,7 @@ html[dir="rtl"] .cf-drawer-enter,
   .cf-backdrop-enter,
   .cf-drawer-enter,
   .cf-route-enter,
+  .cf-ambient-drift,
   *,
   *::before,
   *::after {
@@ -512,9 +621,8 @@ html[dir="rtl"] .cf-drawer-enter,
 
 /*
  * Compatibility Bridge for Legacy Hardcoded Dark Classes in Light Mode
- * Preserves full Light Mode legibility across all 15 existing pages during
- * phased page-by-page adoption (Phases 15.2+). Native token components
- * marked with [data-cf-ui="true"] bypass legacy class inversions cleanly.
+ * Preserves full Light Mode legibility across all 15 existing pages.
+ * Native token components marked with [data-cf-ui="true"] bypass cleanly.
  */
 html.cf-theme-light,
 html.cf-theme-light body,
@@ -536,7 +644,7 @@ html.cf-theme-light body,
 .cf-theme-light [class*="from-[#1"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
 .cf-theme-light [class*="from-slate-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]),
 .cf-theme-light [class*="from-slate-900"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *):not([data-cf-ui="true"]) {
-  background-image: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+  background-image: linear-gradient(135deg, #ffffff 0%, #f6f5fa 100%) !important;
   background-color: var(--cf-bg-elevated) !important;
   color: var(--cf-text-primary) !important;
   border-color: var(--cf-border-subtle) !important;
@@ -555,9 +663,9 @@ html.cf-theme-light body,
 }
 
 .cf-theme-light [class*="bg-violet-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {
-  background-color: #EEF2FF !important;
-  color: #3730A3 !important;
-  border-color: #C7D2FE !important;
+  background-color: var(--cf-primary-soft) !important;
+  color: var(--cf-primary-text) !important;
+  border-color: var(--cf-primary-border) !important;
 }
 
 .cf-theme-light [class*="bg-amber-950"]:not([data-design-canvas-stage="true"]):not([data-design-canvas-stage="true"] *) {

@@ -1,10 +1,12 @@
+import type { PageId, WorkflowStage } from '../types/creatorflow';
+
 /**
- * CreatorFlow — Phase 15.1 Premium Design System Tokens
+ * CreatorFlow — Coordinated Multi-Accent Creative Design System Tokens
  *
- * Semantic, theme-aware design tokens consumed across Light Mode, Dark Mode,
- * English LTR, and Arabic RTL. All existing STUDIO_TOKENS and
- * SEMANTIC_STATUS_TONES exports remain 100% backward-compatible with all 15
- * workspace pages while adopting calm, refined SaaS surfaces and typography.
+ * Semantic, theme-aware design tokens across Light Mode, Dark Mode,
+ * English LTR, and Arabic RTL using Electric Purple, Cyan, Coral, Orange,
+ * Pink, and Mint while preserving 100% backward compatibility with all
+ * existing STUDIO_TOKENS, SURFACE_TOKENS, and SEMANTIC_* exports.
  */
 
 export const ICON_STROKE_WIDTH = 1.75;
@@ -18,6 +20,126 @@ export const ICON_SIZES = {
 } as const;
 
 export type IconSize = keyof typeof ICON_SIZES;
+
+export type CreativeAccentKey =
+  | 'purple'
+  | 'cyan'
+  | 'coral'
+  | 'orange'
+  | 'pink'
+  | 'mint';
+
+export interface CreativeAccentStyle {
+  key: CreativeAccentKey;
+  solidBg: string;
+  softSurface: string;
+  border: string;
+  text: string;
+  icon: string;
+  dot: string;
+  ring: string;
+}
+
+export const CREATIVE_ACCENT_TOKENS: Record<
+  CreativeAccentKey,
+  CreativeAccentStyle
+> = {
+  purple: {
+    key: 'purple',
+    solidBg: 'bg-[var(--cf-electric)] text-white',
+    softSurface:
+      'bg-[var(--cf-electric-soft)] border-[var(--cf-electric-border)] text-[var(--cf-electric-text)]',
+    border: 'border-[var(--cf-electric-border)]',
+    text: 'text-[var(--cf-electric-text)]',
+    icon: 'text-[var(--cf-electric)]',
+    dot: 'bg-[var(--cf-electric)]',
+    ring: 'focus-visible:outline-[var(--cf-electric)]',
+  },
+  cyan: {
+    key: 'cyan',
+    solidBg: 'bg-[var(--cf-cyan)] text-slate-950',
+    softSurface:
+      'bg-[var(--cf-cyan-soft)] border-[var(--cf-cyan-border)] text-[var(--cf-cyan-text)]',
+    border: 'border-[var(--cf-cyan-border)]',
+    text: 'text-[var(--cf-cyan-text)]',
+    icon: 'text-[var(--cf-cyan)]',
+    dot: 'bg-[var(--cf-cyan)]',
+    ring: 'focus-visible:outline-[var(--cf-cyan)]',
+  },
+  coral: {
+    key: 'coral',
+    solidBg: 'bg-[var(--cf-coral)] text-white',
+    softSurface:
+      'bg-[var(--cf-coral-soft)] border-[var(--cf-coral-border)] text-[var(--cf-coral-text)]',
+    border: 'border-[var(--cf-coral-border)]',
+    text: 'text-[var(--cf-coral-text)]',
+    icon: 'text-[var(--cf-coral)]',
+    dot: 'bg-[var(--cf-coral)]',
+    ring: 'focus-visible:outline-[var(--cf-coral)]',
+  },
+  orange: {
+    key: 'orange',
+    solidBg: 'bg-[var(--cf-orange)] text-white',
+    softSurface:
+      'bg-[var(--cf-orange-soft)] border-[var(--cf-orange-border)] text-[var(--cf-orange-text)]',
+    border: 'border-[var(--cf-orange-border)]',
+    text: 'text-[var(--cf-orange-text)]',
+    icon: 'text-[var(--cf-orange)]',
+    dot: 'bg-[var(--cf-orange)]',
+    ring: 'focus-visible:outline-[var(--cf-orange)]',
+  },
+  pink: {
+    key: 'pink',
+    solidBg: 'bg-[var(--cf-pink)] text-white',
+    softSurface:
+      'bg-[var(--cf-pink-soft)] border-[var(--cf-pink-border)] text-[var(--cf-pink-text)]',
+    border: 'border-[var(--cf-pink-border)]',
+    text: 'text-[var(--cf-pink-text)]',
+    icon: 'text-[var(--cf-pink)]',
+    dot: 'bg-[var(--cf-pink)]',
+    ring: 'focus-visible:outline-[var(--cf-pink)]',
+  },
+  mint: {
+    key: 'mint',
+    solidBg: 'bg-[var(--cf-mint)] text-slate-950',
+    softSurface:
+      'bg-[var(--cf-mint-soft)] border-[var(--cf-mint-border)] text-[var(--cf-mint-text)]',
+    border: 'border-[var(--cf-mint-border)]',
+    text: 'text-[var(--cf-mint-text)]',
+    icon: 'text-[var(--cf-mint)]',
+    dot: 'bg-[var(--cf-mint)]',
+    ring: 'focus-visible:outline-[var(--cf-mint)]',
+  },
+};
+
+export const STAGE_ACCENT_MAP: Record<WorkflowStage, CreativeAccentKey> = {
+  Idea: 'orange',
+  Planning: 'cyan',
+  Script: 'purple',
+  Production: 'coral',
+  Design: 'pink',
+  Review: 'cyan',
+  Publish: 'mint',
+  Analytics: 'purple',
+};
+
+export const PAGE_ACCENT_MAP: Record<PageId, CreativeAccentKey> = {
+  dashboard: 'purple',
+  projects: 'cyan',
+  productivity: 'mint',
+  'ai-assistant': 'pink',
+  'idea-lab': 'orange',
+  planner: 'cyan',
+  calendar: 'cyan',
+  'script-studio': 'purple',
+  'video-studio': 'coral',
+  'design-studio': 'pink',
+  'publish-center': 'mint',
+  analytics: 'purple',
+  'media-library': 'orange',
+  templates: 'mint',
+  settings: 'purple',
+};
 
 export const RADIUS_TOKENS = {
   xs: 'rounded-[var(--cf-radius-xs)]',
@@ -71,7 +193,7 @@ export const TYPOGRAPHY_TOKENS = {
   label: 'block text-xs font-medium text-[var(--cf-text-secondary)] mb-1.5',
   kpi: 'cf-text-kpi',
   eyebrow:
-    'inline-flex items-center gap-1.5 text-xs font-medium text-[var(--cf-accent-text)]',
+    'inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cf-accent-text)]',
 } as const;
 
 export const MOTION_TOKENS = {
@@ -81,19 +203,19 @@ export const MOTION_TOKENS = {
   scaleIn: 'cf-animate-scale',
   toastIn: 'cf-animate-toast',
   interactiveCard:
-    'transition-[border-color,background-color,box-shadow] duration-150',
+    'transition-[transform,border-color,background-color,box-shadow] duration-150 hover:-translate-y-[1px]',
 } as const;
 
 export const SURFACE_TOKENS = {
   canvas: 'bg-[var(--cf-bg-canvas)] text-[var(--cf-text-primary)]',
   sidebar: 'bg-[var(--cf-bg-sidebar)] border-[var(--cf-border-subtle)]',
   header:
-    'bg-[var(--cf-bg-header)] border-b border-[var(--cf-border-subtle)] backdrop-blur-sm',
+    'bg-[var(--cf-bg-header)] border-b border-[var(--cf-border-subtle)] backdrop-blur-md',
   card: 'rounded-[var(--cf-radius-lg)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] shadow-[var(--cf-shadow-xs)]',
   cardElevated:
     'rounded-[var(--cf-radius-lg)] border border-[var(--cf-border-default)] bg-[var(--cf-bg-elevated)] shadow-[var(--cf-shadow-sm)]',
   cardInteractive:
-    'rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] hover:bg-[var(--cf-bg-surface)] hover:border-[var(--cf-border-default)] transition-colors duration-150',
+    'rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-elevated)] hover:bg-[var(--cf-bg-surface)] hover:border-[var(--cf-border-default)] hover:shadow-[var(--cf-shadow-sm)] transition-[transform,border-color,background-color,box-shadow] duration-150',
   cardSubtle:
     'rounded-[var(--cf-radius-md)] border border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)]',
   cardInset:
@@ -166,11 +288,11 @@ export const SEMANTIC_TONE_CLASSES: Record<
 };
 
 /**
- * Backward-compatible STUDIO_TOKENS map upgraded to Phase 15.1 semantic tokens.
+ * Backward-compatible STUDIO_TOKENS map upgraded with multi-accent studio polish.
  * Consumed by all 15 existing pages with zero breaking API changes.
  */
 export const STUDIO_TOKENS = {
-  // Surfaces (Restrained single-elevation dual-theme hierarchy)
+  // Surfaces
   canvas: SURFACE_TOKENS.canvas,
   surfacePrimary: SURFACE_TOKENS.card,
   surfaceInteractive: SURFACE_TOKENS.cardInteractive,
@@ -197,17 +319,17 @@ export const STUDIO_TOKENS = {
   selectField:
     'max-w-full min-w-0 rounded-[var(--cf-radius-md)] border border-[var(--cf-border-default)] bg-[var(--cf-bg-inset)] px-3.5 py-2 text-xs font-medium text-[var(--cf-text-primary)] transition-colors duration-150 focus:border-[var(--cf-border-focus)] focus:outline-none min-h-[40px]',
 
-  // Action Controls (restrained primary Indigo CTA, clean neutral secondary, single-line)
+  // Action Controls (Electric Purple primary CTA, tactile scale, accessible focus)
   btnPrimary:
-    'inline-flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-primary)] hover:bg-[var(--cf-primary-hover)] active:scale-[0.99] px-4 py-2 text-xs font-semibold text-[var(--cf-primary-foreground)] shadow-[var(--cf-shadow-xs)] transition-all duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
+    'inline-flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-primary)] hover:bg-[var(--cf-primary-hover)] active:scale-[0.985] px-4 py-2 text-xs font-semibold text-[var(--cf-primary-foreground)] shadow-[var(--cf-shadow-xs)] transition-all duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
   btnSecondary:
-    'inline-flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-elevated)] hover:bg-[var(--cf-bg-surface)] active:scale-[0.99] border border-[var(--cf-border-default)] hover:border-[var(--cf-border-strong)] px-4 py-2 text-xs font-semibold text-[var(--cf-text-primary)] transition-all duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
+    'inline-flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-bg-elevated)] hover:bg-[var(--cf-bg-surface)] active:scale-[0.985] border border-[var(--cf-border-default)] hover:border-[var(--cf-border-strong)] px-4 py-2 text-xs font-semibold text-[var(--cf-text-primary)] transition-all duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
   btnTertiary:
-    'inline-flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-primary-soft)] hover:bg-[var(--cf-primary-border)] active:scale-[0.99] border border-[var(--cf-primary-border)] px-4 py-2 text-xs font-semibold text-[var(--cf-primary-text)] transition-all duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
+    'inline-flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-primary-soft)] hover:bg-[var(--cf-primary-border)] active:scale-[0.985] border border-[var(--cf-primary-border)] px-4 py-2 text-xs font-semibold text-[var(--cf-primary-text)] transition-all duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
   btnGhost:
     'inline-flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-md)] px-3 py-2 text-xs font-medium text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)] transition-colors duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
   btnDanger:
-    'inline-flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger)] hover:bg-[var(--cf-danger-hover)] active:scale-[0.99] px-4 py-2 text-xs font-semibold text-white transition-all duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
+    'inline-flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger)] hover:bg-[var(--cf-danger-hover)] active:scale-[0.985] px-4 py-2 text-xs font-semibold text-white transition-all duration-150 whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
   btnIcon:
     'inline-flex items-center justify-center rounded-[var(--cf-radius-md)] p-2 min-h-[40px] min-w-[40px] text-[var(--cf-text-muted)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] transition-colors duration-150 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] disabled:opacity-50 disabled:cursor-not-allowed',
 } as const;

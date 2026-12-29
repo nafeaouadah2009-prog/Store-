@@ -1,6 +1,10 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import { ICON_STROKE_WIDTH } from '../../styles/designTokens';
+import {
+  CREATIVE_ACCENT_TOKENS,
+  type CreativeAccentKey,
+  ICON_STROKE_WIDTH,
+} from '../../styles/designTokens';
 import { Tooltip } from './Tooltip';
 
 export interface NavItemProps {
@@ -10,6 +14,7 @@ export interface NavItemProps {
   collapsed?: boolean;
   badgeCount?: number;
   stageNumber?: number;
+  accent?: CreativeAccentKey;
   tooltipPlacement?: 'left' | 'right' | 'top' | 'bottom' | 'start' | 'end';
   onClick: () => void;
   className?: string;
@@ -17,7 +22,7 @@ export interface NavItemProps {
 
 /**
  * Standardized sidebar navigation item supporting collapsed tooltips,
- * subtle logical active rail, pressed feedback, accessible aria-current,
+ * coordinated multi-accent active states, pressed feedback, accessible aria-current,
  * and seamless RTL/LTR alignment.
  */
 export const NavItem: React.FC<NavItemProps> = ({
@@ -27,10 +32,13 @@ export const NavItem: React.FC<NavItemProps> = ({
   collapsed = false,
   badgeCount,
   stageNumber,
+  accent = 'purple',
   tooltipPlacement = 'end',
   onClick,
   className = '',
 }) => {
+  const accentStyle = CREATIVE_ACCENT_TOKENS[accent];
+
   const buttonEl = (
     <button
       type="button"
@@ -42,14 +50,14 @@ export const NavItem: React.FC<NavItemProps> = ({
         collapsed ? 'justify-center px-2' : 'justify-between px-3'
       } gap-2.5 rounded-[var(--cf-radius-md)] py-2 text-[13px] transition-all duration-150 active:scale-[0.985] whitespace-nowrap shrink-0 min-h-[38px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
         active
-          ? 'bg-[var(--cf-primary-soft)] text-[var(--cf-primary-text)] font-semibold shadow-[var(--cf-shadow-xs)]'
-          : 'text-[var(--cf-text-secondary)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] font-medium'
+          ? `${accentStyle.softSurface} border font-semibold shadow-[var(--cf-shadow-xs)]`
+          : 'border border-transparent text-[var(--cf-text-secondary)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] font-medium'
       } ${className}`}
     >
       {/* Subtle logical inline-start active rail (compositor opacity/scale) */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute start-1 top-1/2 -translate-y-1/2 w-[3px] rounded-full bg-[var(--cf-primary)] transition-all duration-150 ${
+        className={`pointer-events-none absolute start-1 top-1/2 -translate-y-1/2 w-[3px] rounded-full ${accentStyle.dot} transition-all duration-150 ${
           active ? 'h-4 opacity-100 scale-y-100' : 'h-2 opacity-0 scale-y-50'
         }`}
       />
@@ -58,7 +66,7 @@ export const NavItem: React.FC<NavItemProps> = ({
         <Icon
           className={`h-[17px] w-[17px] shrink-0 transition-colors duration-150 ${
             active
-              ? 'text-[var(--cf-primary)]'
+              ? accentStyle.icon
               : 'text-[var(--cf-text-muted)] group-hover:text-[var(--cf-text-primary)]'
           }`}
           strokeWidth={active ? 2 : ICON_STROKE_WIDTH}
@@ -70,9 +78,7 @@ export const NavItem: React.FC<NavItemProps> = ({
       {!collapsed && (typeof badgeCount === 'number' || typeof stageNumber === 'number') && (
         <span
           className={`text-[11px] font-mono tabular-nums ms-2 shrink-0 ${
-            active
-              ? 'text-[var(--cf-primary-text)] font-semibold'
-              : 'text-[var(--cf-text-muted)]'
+            active ? `${accentStyle.text} font-semibold` : 'text-[var(--cf-text-muted)]'
           }`}
         >
           {typeof badgeCount === 'number' ? badgeCount : `0${stageNumber}`}
@@ -311,6 +317,7 @@ export interface MobileNavItemProps {
   active?: boolean;
   /** Subtle highlight when a secondary destination inside a drawer is active (does not set aria-current) */
   highlighted?: boolean;
+  accent?: CreativeAccentKey;
   ariaExpanded?: boolean;
   ariaControls?: string;
   ariaLabel?: string;
@@ -323,6 +330,7 @@ export const MobileNavItem: React.FC<MobileNavItemProps> = ({
   icon: Icon,
   active = false,
   highlighted = false,
+  accent = 'purple',
   ariaExpanded,
   ariaControls,
   ariaLabel,
@@ -330,6 +338,7 @@ export const MobileNavItem: React.FC<MobileNavItemProps> = ({
   className = '',
 }) => {
   const isEmphasized = active || highlighted;
+  const accentStyle = CREATIVE_ACCENT_TOKENS[accent];
   return (
     <button
       type="button"
@@ -341,20 +350,20 @@ export const MobileNavItem: React.FC<MobileNavItemProps> = ({
       data-cf-ui="true"
       className={`relative flex flex-col items-center justify-center rounded-[var(--cf-radius-md)] py-1.5 px-1 min-h-[46px] min-w-0 transition-all duration-150 active:scale-[0.96] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] ${
         isEmphasized
-          ? 'text-[var(--cf-primary-text)] bg-[var(--cf-primary-soft)] font-semibold'
-          : 'text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)] font-medium'
+          ? `${accentStyle.softSurface} border font-semibold`
+          : 'border border-transparent text-[var(--cf-text-muted)] hover:text-[var(--cf-text-primary)] hover:bg-[var(--cf-bg-surface)] font-medium'
       } ${className}`}
     >
       {/* Subtle top active bar */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute top-0.5 inset-x-3 h-[2.5px] rounded-full bg-[var(--cf-primary)] transition-all duration-150 ${
+        className={`pointer-events-none absolute top-0.5 inset-x-3 h-[2.5px] rounded-full ${accentStyle.dot} transition-all duration-150 ${
           isEmphasized ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-50'
         }`}
       />
       <Icon
         className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
-          isEmphasized ? 'text-[var(--cf-primary)]' : ''
+          isEmphasized ? accentStyle.icon : ''
         }`}
         strokeWidth={isEmphasized ? 2 : ICON_STROKE_WIDTH}
         aria-hidden="true"

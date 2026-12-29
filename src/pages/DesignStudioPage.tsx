@@ -15,9 +15,11 @@ import {
 } from 'lucide-react';
 import type {
   BrandKit,
+  ContentLanguage,
   CustomColorPalette,
   DesignCanvasBackground,
   DesignCollection,
+  DesignDimensionPresetId,
   DesignElement,
   DesignFontFamily,
   DesignProject,
@@ -35,9 +37,11 @@ import {
   alignDesignElements,
   type AlignMode,
   cloneDesignElements,
+  createBlankDesignProject,
   createDesignFromTemplate,
   createDesignId,
   createSnapshotFromDesign,
+  DESIGN_DIMENSION_PRESETS,
   distributeDesignElements,
   duplicateDesignProject,
   groupSelectedElements,
@@ -47,6 +51,11 @@ import {
 import { useFlushPendingSave } from '../lib/androidBackHandler';
 import { renderDesignThumbnailDataUrl } from '../utils/designCanvasRenderer';
 import { ModalDialog } from '../components/ui/ModalDialog';
+import {
+  SmartWorkflowAssistant,
+  type WizardStepDefinition,
+} from '../components/ui';
+import { CREATIVE_ACCENT_TOKENS, STUDIO_TOKENS } from '../styles/designTokens';
 import { useToast } from '../components/ui/ToastProvider';
 import { useI18n } from '../i18n';
 import { DesignHomeWorkspace } from '../components/design-studio/DesignHomeWorkspace';
@@ -62,6 +71,53 @@ import {
   DesignExportCenterModal,
   DesignHistoryAndLinksModal,
 } from '../components/design-studio/DesignModals';
+
+type PaletteMoodId = 'electric-purple' | 'cyan-studio' | 'coral-energy' | 'mint-fresh';
+
+interface DesignWizardState extends Record<string, unknown> {
+  title: string;
+  purpose: 'thumbnail-cover' | 'social-graphic' | 'blank-quick';
+  presetId: DesignDimensionPresetId;
+  paletteMood: PaletteMoodId;
+  headline: string;
+  subheadline: string;
+  ctaText: string;
+  language: ContentLanguage;
+}
+
+const MOOD_PALETTES: Record<
+  PaletteMoodId,
+  { label: string; from: string; via: string; to: string; accent: string }
+> = {
+  'electric-purple': {
+    label: 'Electric Studio',
+    from: '#0A0B0F',
+    via: '#3B0764',
+    to: '#7C3AED',
+    accent: '#22D3EE',
+  },
+  'cyan-studio': {
+    label: 'Cyan Horizon',
+    from: '#082F49',
+    via: '#0E7490',
+    to: '#0A0B0F',
+    accent: '#34D399',
+  },
+  'coral-energy': {
+    label: 'Coral Spotlight',
+    from: '#18181B',
+    via: '#881337',
+    to: '#FB7185',
+    accent: '#FB923C',
+  },
+  'mint-fresh': {
+    label: 'Mint Editorial',
+    from: '#064E3B',
+    via: '#0F172A',
+    to: '#10B981',
+    accent: '#F472B6',
+  },
+};
 
 interface DesignStudioPageProps {
   project: Project;
@@ -107,6 +163,7 @@ interface HistorySnapshot {
 const MAX_UNDO_HISTORY = 40;
 
 export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
+  project,
   projects,
   designs,
   designTemplates,
@@ -168,6 +225,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   const [showBrandKitModal, setShowBrandKitModal] = useState(false);
   const [showAiModal, setShowAiModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [historyLinksModal, setHistoryLinksModal] = useState<{
     open: boolean;
     tab: 'history' | 'links';
@@ -225,6 +283,296 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
     },
     [notify, onCreateDesign]
   );
+
+  const designWizardInitialState = useMemo<DesignWizardState>(() => {
+    const defaultPreset: DesignDimensionPresetId =
+      project.aspectRatio === '9:16'
+        ? 'ig-story'
+        : project.aspectRatio === '4:5'
+        ? 'ig-portrait'
+        : project.aspectRatio === '1:1'
+        ? 'ig-square'
+        : 'yt-thumbnail';
+    return {
+      title: '',
+      purpose: 'thumbnail-cover',
+      presetId: defaultPreset,
+      paletteMood: 'electric-purple',
+      headline: project.title || '',
+      subheadline: project.objective || '',
+      ctaText: 'WATCH NOW',
+      language: project.language,
+    };
+  }, [project]);
+
+  const designWizardSteps = useMemo<WizardStepDefinition<DesignWizardState>[]>(
+    () => [
+      {
+        id: 'format-purpose',
+        title: isRtl ? 'الغرض وأبعاد اللوحة' : 'Format & Canvas Size',
+        purpose: isRtl
+          ? 'سمِّ التصميم واختر مقاس المنصة مع تفعيل أبعاد المشروع النشط تلقائياً.'
+          : 'Name your artwork and pick the canvas preset pre-matched to your active project.',
+        validate: (s) => {
+          if (!String(s.title || '').trim()) {
+            return isRtl ? 'يرجى إدخال عنوان للتصميم.' : 'Please enter a design title.';
+          }
+          return null;
+        },
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'عنوان التصميم' : 'Design Title'}
+              </label>
+              <input
+                type="text"
+                value={state.title}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder={isRtl ? 'مثال: غلاف الحلقة الرابعة' : 'e.g. Episode 04 Launch Thumbnail'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(
+                [
+                  {
+                    id: 'thumbnail-cover' as const,
+                    label: isRtl ? 'صورة مصغرة / غلاف' : 'Cover / Thumbnail',
+                  },
+                  {
+                    id: 'social-graphic' as const,
+                    label: isRtl ? 'منشور اجتماعي' : 'Social Graphic',
+                  },
+                  {
+                    id: 'blank-quick' as const,
+                    label: isRtl ? 'لوحة سريعة فارغة' : 'Quick Blank Canvas',
+                  },
+                ]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateField('purpose', opt.id)}
+                  className={`rounded-[var(--cf-radius-md)] border px-3 py-2.5 text-xs font-semibold cursor-pointer transition-colors ${
+                    state.purpose === opt.id
+                      ? CREATIVE_ACCENT_TOKENS.pink.softSurface
+                      : 'border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] text-[var(--cf-text-secondary)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'مقاس المنصة' : 'Dimension Preset'}
+                </label>
+                <select
+                  value={state.presetId}
+                  onChange={(e) =>
+                    updateField('presetId', e.target.value as DesignDimensionPresetId)
+                  }
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  {DESIGN_DIMENSION_PRESETS.filter((p) => p.id !== 'custom').map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} ({p.width}×{p.height})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'لغة التصميم' : 'Language Direction'}
+                </label>
+                <select
+                  value={state.language}
+                  onChange={(e) => updateField('language', e.target.value as ContentLanguage)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  <option value="English">English (LTR)</option>
+                  <option value="Arabic">Arabic (RTL)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'color-mood',
+        title: isRtl ? 'المزاج اللوني المتناسق' : 'Coordinated Palette Mood',
+        purpose: isRtl
+          ? 'اختر تدرج الألوان المتناسق لتجهيز خلفية اللوحة وعناصر الإبراز.'
+          : 'Select a studio gradient mood to seed background and accent layers.',
+        shouldShow: (s) => s.purpose !== 'blank-quick',
+        render: ({ state, updateField }) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {(Object.keys(MOOD_PALETTES) as PaletteMoodId[]).map((moodKey) => {
+              const p = MOOD_PALETTES[moodKey];
+              const active = state.paletteMood === moodKey;
+              return (
+                <button
+                  key={moodKey}
+                  type="button"
+                  onClick={() => updateField('paletteMood', moodKey)}
+                  className={`flex items-center gap-3 rounded-[var(--cf-radius-md)] border p-3 text-start cursor-pointer transition-colors ${
+                    active
+                      ? CREATIVE_ACCENT_TOKENS.pink.softSurface
+                      : 'border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] text-[var(--cf-text-primary)]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-8 w-8 rounded-lg shrink-0 border border-white/20"
+                    style={{
+                      background: `linear-gradient(135deg, ${p.from}, ${p.to})`,
+                    }}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">{p.label}</div>
+                    <div className="text-[10px] font-mono text-[var(--cf-text-muted)]">
+                      {p.to} · {p.accent}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ),
+      },
+      {
+        id: 'starter-copy',
+        title: isRtl ? 'العنوان والملصق الافتتاحي' : 'Headline & CTA Sticker',
+        purpose: isRtl
+          ? 'أضف عنواناً رئيسياً وملصق إجراء على اللوحة، أو تخطَّ للفتح مباشرة.'
+          : 'Optionally set starter canvas copy and a CTA sticker — or skip straight to the canvas.',
+        optional: true,
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'العنوان البارز على التصميم' : 'Canvas Headline'}
+              </label>
+              <input
+                type="text"
+                value={state.headline}
+                onChange={(e) => updateField('headline', e.target.value)}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'العنوان الفرعي' : 'Subheadline'}
+                </label>
+                <input
+                  type="text"
+                  value={state.subheadline}
+                  onChange={(e) => updateField('subheadline', e.target.value)}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'نص الشارة (Sticker)' : 'Badge / Sticker Label'}
+                </label>
+                <input
+                  type="text"
+                  value={state.ctaText}
+                  onChange={(e) => updateField('ctaText', e.target.value)}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+            </div>
+          </div>
+        ),
+      },
+    ],
+    [isRtl]
+  );
+
+  const handleCompleteDesignWizard = (s: DesignWizardState) => {
+    const base = createBlankDesignProject({
+      title: String(s.title).trim(),
+      presetId: s.presetId,
+      language: s.language,
+      projectId: project.id,
+    });
+    const mood = MOOD_PALETTES[s.paletteMood] || MOOD_PALETTES['electric-purple'];
+    const isArabicLang = s.language === 'Arabic';
+
+    const updatedElements: DesignElement[] = [
+      {
+        ...base.elements[0],
+        text: String(s.headline || s.title).trim(),
+      },
+    ];
+
+    if (s.purpose !== 'blank-quick' && String(s.subheadline || '').trim()) {
+      updatedElements.push({
+        id: createDesignId('el'),
+        name: 'Subheadline',
+        type: 'text',
+        x: Math.round(base.width * 0.1),
+        y: Math.round(base.height * 0.6),
+        width: Math.round(base.width * 0.78),
+        height: Math.round(base.height * 0.14),
+        rotation: 0,
+        opacity: 0.9,
+        visible: true,
+        locked: false,
+        text: String(s.subheadline).trim(),
+        fontFamily: isArabicLang ? 'Tajawal' : 'Plus Jakarta Sans',
+        fontSize: Math.max(24, Math.round(Math.min(base.width, base.height) * 0.042)),
+        fontWeight: 500,
+        textAlign: isArabicLang ? 'right' : 'left',
+        textDirection: isArabicLang ? 'rtl' : 'ltr',
+        color: '#E2E8F0',
+        letterSpacing: 0,
+        lineHeight: 1.25,
+      });
+    }
+
+    if (s.purpose !== 'blank-quick' && String(s.ctaText || '').trim()) {
+      updatedElements.push({
+        id: createDesignId('el'),
+        name: 'CTA Sticker',
+        type: 'sticker',
+        x: Math.round(base.width * 0.1),
+        y: Math.round(base.height * 0.16),
+        width: Math.round(base.width * 0.28),
+        height: Math.round(base.height * 0.11),
+        rotation: 0,
+        opacity: 1,
+        visible: true,
+        locked: false,
+        stickerText: String(s.ctaText).trim(),
+        fillColor: mood.accent,
+        color: '#0A0B0F',
+        fontFamily: isArabicLang ? 'Cairo' : 'Outfit',
+      });
+    }
+
+    const created: DesignProject = {
+      ...base,
+      background:
+        s.purpose === 'blank-quick'
+          ? base.background
+          : {
+              ...base.background,
+              kind: 'gradient',
+              gradientFrom: mood.from,
+              gradientVia: mood.via,
+              gradientTo: mood.to,
+              gradientAngle: 135,
+            },
+      elements: updatedElements,
+    };
+
+    handleCreateAndOpen(created);
+  };
 
   const persistDraftNow = useCallback(
     async (targetDraft: DesignProject, generateThumb = false) => {
@@ -784,6 +1132,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             notify('Collection removed', 'Designs inside were preserved uncategorized.', 'info');
           }}
           onOpenBrandKits={() => setShowBrandKitModal(true)}
+          onOpenWizard={() => setIsWizardOpen(true)}
           onNotify={notify}
         />
 
@@ -799,6 +1148,24 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             onDeleteBrandKit(kitId);
             notify('Brand kit deleted', 'Removed brand kit safely.', 'info');
           }}
+        />
+
+        <SmartWorkflowAssistant
+          isOpen={isWizardOpen}
+          onClose={() => setIsWizardOpen(false)}
+          wizardId="design-studio"
+          accent="pink"
+          title={isRtl ? 'معالج إعداد التصميم الذكي' : 'Guided Design Canvas Wizard'}
+          subtitle={
+            isRtl
+              ? 'اختر مقاس المنصة والمزاج اللوني والنصوص الافتتاحية خطوة بخطوة.'
+              : 'Pick your format preset, gradient palette mood, and starter headline in three quick steps.'
+          }
+          activeProject={project}
+          initialState={designWizardInitialState}
+          steps={designWizardSteps}
+          completeLabel={isRtl ? 'فتح في المحرر' : 'Create & Open Canvas'}
+          onComplete={handleCompleteDesignWizard}
         />
       </div>
     );

@@ -17,6 +17,8 @@ import {
   Wand2,
 } from 'lucide-react';
 import type {
+  ContentLanguage,
+  ContentPlatform,
   IdeaItem,
   MediaAsset,
   PageId,
@@ -25,6 +27,7 @@ import type {
   SavedHook,
   ScriptAnalysisReport,
   ScriptCollection,
+  ScriptFormatType,
   ScriptSection,
   ScriptTemplate,
   ScriptVersionSnapshot,
@@ -37,6 +40,11 @@ import { useToast } from '../components/ui/ToastProvider';
 import { useI18n } from '../i18n';
 import { LoadingSkeleton, ErrorState } from '../components/ui/StateViews';
 import { ModalDialog } from '../components/ui/ModalDialog';
+import {
+  SmartWorkflowAssistant,
+  type WizardStepDefinition,
+} from '../components/ui';
+import { CREATIVE_ACCENT_TOKENS, STUDIO_TOKENS } from '../styles/designTokens';
 import { useFlushPendingSave } from '../lib/androidBackHandler';
 import {
   buildBlankStudioScript,
@@ -45,6 +53,7 @@ import {
   createScriptVersionSnapshot,
   duplicateStudioScript,
   restoreScriptFromVersionSnapshot,
+  SCRIPT_FORMAT_TYPES,
   SCRIPT_STATUS_META,
 } from '../utils/scriptStudioUtils';
 import { ScriptLibraryView } from '../components/script-studio/ScriptLibraryView';
@@ -57,6 +66,21 @@ import { ScriptAnalyzerPanel } from '../components/script-studio/ScriptAnalyzerP
 import { ScriptVersionsPanel } from '../components/script-studio/ScriptVersionsPanel';
 import { TeleprompterModal } from '../components/script-studio/TeleprompterModal';
 import { ScriptExportModal } from '../components/script-studio/ScriptExportModal';
+
+interface ScriptWizardState extends Record<string, unknown> {
+  title: string;
+  scriptType: ScriptFormatType;
+  platform: ContentPlatform;
+  language: ContentLanguage;
+  targetAudience: string;
+  tone: string;
+  objective: string;
+  openingHook: string;
+  mainPointsText: string;
+  podcastGuest: string;
+  estimatedDurationSec: number;
+  cta: string;
+}
 
 type StudioWorkspaceTab =
   | 'editor'
@@ -138,11 +162,314 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
   const [refineTargetSectionId, setRefineTargetSectionId] = useState<string | null>(null);
 
   const [isAiGenOpen, setIsAiGenOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isTeleprompterOpen, setIsTeleprompterOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isSaveTemplateOpen, setIsSaveTemplateOpen] = useState(false);
   const [templateNameInput, setTemplateNameInput] = useState('');
   const [templateDescInput, setTemplateDescInput] = useState('');
+
+  const scriptWizardInitialState = useMemo<ScriptWizardState>(
+    () => ({
+      title: '',
+      scriptType: project.aspectRatio === '9:16' ? 'Short-form Video' : 'YouTube Video',
+      platform: project.primaryPlatform,
+      language: project.language,
+      targetAudience: project.targetAudience || '',
+      tone: project.tone || 'Clear, engaging, practical',
+      objective: project.objective || '',
+      openingHook: '',
+      mainPointsText: '',
+      podcastGuest: '',
+      estimatedDurationSec: project.aspectRatio === '9:16' ? 45 : 180,
+      cta: '',
+    }),
+    [project]
+  );
+
+  const scriptWizardSteps = useMemo<WizardStepDefinition<ScriptWizardState>[]>(
+    () => [
+      {
+        id: 'script-brief',
+        title: isRtl ? 'موجز النص والمنصة' : 'Script Brief & Format',
+        purpose: isRtl
+          ? 'حدد عنوان النص والصيغة والمنصة مع الاستفادة من بيانات المشروع النشط.'
+          : 'Name your script and select its format and channel pre-seeded from your active project.',
+        validate: (s) => {
+          if (!String(s.title || '').trim()) {
+            return isRtl ? 'يرجى إدخال عنوان النص.' : 'Please enter a script title.';
+          }
+          return null;
+        },
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'عنوان النص' : 'Script Title'}
+              </label>
+              <input
+                type="text"
+                value={state.title}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder={isRtl ? 'مثال: دليل المونتاج السريع في 60 ثانية' : 'e.g. How to Cut Editing Time in Half'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'نوع النص' : 'Script Format'}
+                </label>
+                <select
+                  value={state.scriptType}
+                  onChange={(e) => updateField('scriptType', e.target.value as ScriptFormatType)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  {SCRIPT_FORMAT_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'المنصة المستهدفة' : 'Platform'}
+                </label>
+                <select
+                  value={state.platform}
+                  onChange={(e) => updateField('platform', e.target.value as ContentPlatform)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  {(
+                    [
+                      'YouTube',
+                      'TikTok',
+                      'Instagram',
+                      'LinkedIn',
+                      'X / Twitter',
+                      'Newsletter',
+                      'Podcast',
+                    ] as ContentPlatform[]
+                  ).map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'hook-beats',
+        title: isRtl ? 'الافتتاحية ومحاور النص' : 'Opening Hook & Key Beats',
+        purpose: isRtl
+          ? 'اكتب الخطاف الافتتاحي والنقاط الأساسية التي سيبنى عليها محرر المشاهد.'
+          : 'Outline the opening hook, duration target, and core talking points.',
+        shouldShow: (s) => s.scriptType !== 'Podcast' && s.scriptType !== 'Interview',
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الجملة الافتتاحية (Hook)' : 'Opening Hook'}
+              </label>
+              <textarea
+                rows={2}
+                value={state.openingHook}
+                onChange={(e) => updateField('openingHook', e.target.value)}
+                placeholder={isRtl ? 'هل لاحظت أن معظم المقاطع تفقد المشاهد هنا؟' : 'Start with a bold question or visual contrast...'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'النقاط الرئيسية (نقطة في كل سطر)' : 'Key Talking Points (one per line)'}
+                </label>
+                <textarea
+                  rows={3}
+                  value={state.mainPointsText}
+                  onChange={(e) => updateField('mainPointsText', e.target.value)}
+                  placeholder={'Setup the core problem\nWalk through the 3-step workflow\nShow concrete before/after result'}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'المدة التقديرية (ثانية)' : 'Est. Duration (sec)'}
+                </label>
+                <input
+                  type="number"
+                  min={15}
+                  max={3600}
+                  value={state.estimatedDurationSec}
+                  onChange={(e) =>
+                    updateField('estimatedDurationSec', Math.max(15, Number(e.target.value) || 60))
+                  }
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'interview-setup',
+        title: isRtl ? 'محاور الحوار والضيف' : 'Guest & Discussion Prompts',
+        purpose: isRtl
+          ? 'جهز زاوية الضيف وأسئلة الحلقة الخاصة بالبودكاست أو المقابلة.'
+          : 'Capture guest context and core interview prompts for your episode rundown.',
+        shouldShow: (s) => s.scriptType === 'Podcast' || s.scriptType === 'Interview',
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الضيف أو محور الحلقة' : 'Guest / Episode Focus'}
+              </label>
+              <input
+                type="text"
+                value={state.podcastGuest}
+                onChange={(e) => updateField('podcastGuest', e.target.value)}
+                placeholder={isRtl ? 'الاسم والمجال الرئيسي للحلقة' : 'Guest name or episode central theme'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الأسئلة والمحاور' : 'Core Discussion Prompts'}
+              </label>
+              <textarea
+                rows={3}
+                value={state.mainPointsText}
+                onChange={(e) => updateField('mainPointsText', e.target.value)}
+                placeholder={'Opening story\nTurning point lesson\nPractical advice for listeners'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'tone-cta',
+        title: isRtl ? 'النبرة والدعوة لاتخاذ إجراء' : 'Tone, Audience & CTA',
+        purpose: isRtl
+          ? 'خصص نبرة النص والجمهور والخاتمة، أو تخطَّ هذه الخطوة لفتح المحرر مباشرة.'
+          : 'Fine-tune voice tone, audience, and closing CTA — or skip right into the editor.',
+        optional: true,
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'نبرة الأسلوب' : 'Voice & Tone'}
+                </label>
+                <input
+                  type="text"
+                  value={state.tone}
+                  onChange={(e) => updateField('tone', e.target.value)}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'الجمهور المستهدف' : 'Target Audience'}
+                </label>
+                <input
+                  type="text"
+                  value={state.targetAudience}
+                  onChange={(e) => updateField('targetAudience', e.target.value)}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'الدعوة لاتخاذ إجراء (CTA)' : 'Closing Call to Action'}
+              </label>
+              <input
+                type="text"
+                value={state.cta}
+                onChange={(e) => updateField('cta', e.target.value)}
+                placeholder={isRtl ? 'اشترك وحمّل القالب من الوصف' : 'Subscribe and grab the workflow template below'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+    ],
+    [isRtl]
+  );
+
+  const handleCompleteScriptWizard = (s: ScriptWizardState) => {
+    const base = buildBlankStudioScript({
+      title: String(s.title).trim(),
+      platform: s.platform,
+      language: s.language,
+      scriptType: s.scriptType,
+      projectId: project.id,
+    });
+    const nowStamp = Date.now();
+    const bodyText =
+      String(s.mainPointsText || '').trim() ||
+      (s.podcastGuest ? `Guest / Focus: ${s.podcastGuest}` : '');
+
+    const sections: ScriptSection[] = [
+      {
+        id: `sec-wiz-${nowStamp}-1`,
+        type: 'hook',
+        title: s.scriptType === 'Podcast' || s.scriptType === 'Interview' ? 'Cold Open' : 'Opening Hook (0–5s)',
+        order: 1,
+        content: String(s.openingHook || s.podcastGuest || '').trim(),
+        estimatedSec: 6,
+      },
+      {
+        id: `sec-wiz-${nowStamp}-2`,
+        type: 'main-content',
+        title: s.scriptType === 'Podcast' || s.scriptType === 'Interview' ? 'Discussion Rundown' : 'Main Script Body',
+        order: 2,
+        content: bodyText,
+        estimatedSec: Math.max(20, Number(s.estimatedDurationSec || 90) - 16),
+      },
+      {
+        id: `sec-wiz-${nowStamp}-3`,
+        type: 'cta',
+        title: 'Conclusion & CTA',
+        order: 3,
+        content: String(s.cta || '').trim(),
+        estimatedSec: 10,
+      },
+    ];
+
+    const created: StudioScript = {
+      ...base,
+      targetAudience: String(s.targetAudience || '').trim() || project.targetAudience,
+      tone: String(s.tone || '').trim() || base.tone,
+      objective: String(s.objective || '').trim() || project.objective,
+      estimatedDurationSec: Number(s.estimatedDurationSec) || base.estimatedDurationSec,
+      cta: String(s.cta || '').trim(),
+      sections,
+    };
+
+    onCreateScript(created);
+    setActiveScriptId(created.id);
+    lastSyncedScriptIdRef.current = created.id;
+    setDraft(created);
+    setUndoStack([]);
+    setRedoStack([]);
+    setSaveStatus('saved');
+    setMode('studio');
+    setStudioTab('editor');
+    toast.notify({
+      title: isRtl ? 'تم إنشاء النص' : 'Script Created',
+      message: isRtl
+        ? `تم إعداد "${created.title}" عبر معالج العمل الذكي.`
+        : `Prepared "${created.title}" via Guided Script Wizard.`,
+      tone: 'success',
+    });
+  };
 
   // Draft editing state + Undo/Redo + Auto-save
   const persistedActiveScript = useMemo(
@@ -639,6 +966,7 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
           onOpenScript={handleOpenScript}
           onCreateBlankScript={handleCreateBlankScript}
           onOpenAiGenerator={() => setIsAiGenOpen(true)}
+          onOpenWizard={() => setIsWizardOpen(true)}
           onDuplicateScript={handleDuplicateScript}
           onToggleArchiveScript={handleToggleArchive}
           onDeleteScript={handleDeleteScript}
@@ -712,6 +1040,14 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIsWizardOpen(true)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl border text-xs font-semibold transition cursor-pointer ${CREATIVE_ACCENT_TOKENS.purple.softSurface}`}
+                >
+                  <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  {isRtl ? 'معالج النص' : 'Guided Wizard'}
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsAiGenOpen(true)}
@@ -1083,6 +1419,24 @@ export const ScriptStudioPage: React.FC<ScriptStudioPageProps> = ({
           </div>
         </form>
       </ModalDialog>
+
+      <SmartWorkflowAssistant
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        wizardId="script-studio"
+        accent="purple"
+        title={isRtl ? 'معالج كتابة النص الإبداعي' : 'Guided Script Setup Wizard'}
+        subtitle={
+          isRtl
+            ? 'ابنِ هيكل النص خطوة بخطوة مع تكييف الأسئلة حسب صيغة الفيديو أو البودكاست.'
+            : 'Structure your opening hook, talking points, and CTA step by step.'
+        }
+        activeProject={project}
+        initialState={scriptWizardInitialState}
+        steps={scriptWizardSteps}
+        completeLabel={isRtl ? 'إنشاء وفتح المحرر' : 'Create & Open Script'}
+        onComplete={handleCompleteScriptWizard}
+      />
     </div>
   );
 };

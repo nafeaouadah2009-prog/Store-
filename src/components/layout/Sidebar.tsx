@@ -9,7 +9,7 @@ import {
 import type { AppwriteAuthUser } from '../../lib/appwriteClient';
 import { PageId, UserSettings } from '../../types/creatorflow';
 import { NAVIGATION_GROUPS } from '../../config/navigation';
-import { ICON_STROKE_WIDTH } from '../../styles/designTokens';
+import { ICON_STROKE_WIDTH, PAGE_ACCENT_MAP } from '../../styles/designTokens';
 import { Tooltip } from '../ui/Tooltip';
 import { NavItem } from '../ui/NavigationPrimitives';
 import { Avatar } from '../ui/DataDisplay';
@@ -111,7 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               aria-label={isRtl ? 'الرئيسية - CreatorFlow' : 'CreatorFlow Home'}
               className="flex items-center gap-2.5 text-start rounded-[var(--cf-radius-md)] min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)] transition-opacity duration-150 hover:opacity-90"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] bg-[var(--cf-primary)] text-[var(--cf-primary-foreground)] shadow-[var(--cf-shadow-xs)]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--cf-radius-md)] cf-brand-surface text-white shadow-[var(--cf-shadow-xs)]">
                 <svg
                   viewBox="0 0 24 24"
                   className="h-5 w-5"
@@ -191,6 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     collapsed={collapsed}
                     badgeCount={getBadgeCount(item.badgeKey)}
                     stageNumber={item.stageNumber}
+                    accent={PAGE_ACCENT_MAP[item.id]}
                     tooltipPlacement="end"
                     onClick={() => handleNavClick(item.id)}
                   />

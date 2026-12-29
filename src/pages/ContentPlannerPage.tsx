@@ -23,11 +23,13 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Wand2,
   X,
 } from 'lucide-react';
 import type {
   ContentFormat,
   ContentLanguage,
+  ContentPlatform,
   IdeaItem,
   MediaAsset,
   PageId,
@@ -45,8 +47,13 @@ import type { AiModelId, AiProviderStatus, AiUsageRecord } from '../types/ai';
 import { WorkflowProgressBar } from '../components/ui/WorkflowProgressBar';
 import { EmptyState, MilestoneBanner } from '../components/ui/StateViews';
 import { ModalDialog } from '../components/ui/ModalDialog';
-import { KpiTile, PageHeader } from '../components/ui';
-import { STUDIO_TOKENS } from '../styles/designTokens';
+import {
+  KpiTile,
+  PageHeader,
+  SmartWorkflowAssistant,
+  type WizardStepDefinition,
+} from '../components/ui';
+import { CREATIVE_ACCENT_TOKENS, STUDIO_TOKENS } from '../styles/designTokens';
 import { useI18n } from '../i18n';
 import { PlannerItemModal } from '../components/planner/PlannerItemModal';
 import { PlannerItemDetailDrawer } from '../components/planner/PlannerItemDetailDrawer';
@@ -93,6 +100,21 @@ export type PlannerWorkspaceView =
   | 'kanban'
   | 'overview'
   | 'campaigns';
+
+interface PlannerWizardState extends Record<string, unknown> {
+  title: string;
+  objective: string;
+  platform: ContentPlatform;
+  contentFormat: ContentFormat;
+  scheduleMode: 'single' | 'series';
+  plannedDate: string;
+  plannedTime: string;
+  seriesCount: number;
+  intervalDays: number;
+  priority: PlannerPriority;
+  campaignId: string;
+  notes: string;
+}
 
 interface ContentPlannerPageProps {
   projects: Project[];
@@ -195,6 +217,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
 
   const [isSmartAiOpen, setIsSmartAiOpen] = useState(false);
   const [isBestTimeOpen, setIsBestTimeOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isPipelineModalOpen, setIsPipelineModalOpen] = useState(false);
   const [pipelineTab, setPipelineTab] = useState<'projects' | 'ideas' | 'scripts' | 'storyboards'>(
     'projects'
@@ -207,6 +230,316 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const plannerWizardInitialState = useMemo<PlannerWizardState>(
+    () => ({
+      title: '',
+      objective: activeProject.objective || '',
+      platform: activeProject.primaryPlatform,
+      contentFormat: activeProject.contentFormat,
+      scheduleMode: 'single',
+      plannedDate: addDaysIso(todayIso, 1),
+      plannedTime: '18:00',
+      seriesCount: 3,
+      intervalDays: 3,
+      priority: 'medium',
+      campaignId: '',
+      notes: '',
+    }),
+    [activeProject, todayIso]
+  );
+
+  const plannerWizardSteps = useMemo<WizardStepDefinition<PlannerWizardState>[]>(
+    () => [
+      {
+        id: 'slot-basics',
+        title: isRtl ? 'العنصر والمنصة' : 'Item & Channel',
+        purpose: isRtl
+          ? 'حدد عنوان المنشور والصيغة والمنصة مع تعبئة افتراضية من المشروع النشط.'
+          : 'Name your deliverable and pick the channel pre-filled from your active project.',
+        validate: (s) => {
+          if (!String(s.title || '').trim()) {
+            return isRtl ? 'يرجى إدخال عنوان للجدولة.' : 'Please enter a schedule title.';
+          }
+          return null;
+        },
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'عنوان الجدولة' : 'Schedule Title'}
+              </label>
+              <input
+                type="text"
+                value={state.title}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder={isRtl ? 'مثال: إطلاق الحلقة الجديدة' : 'e.g. Product Launch Walkthrough'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'المنصة' : 'Platform'}
+                </label>
+                <select
+                  value={state.platform}
+                  onChange={(e) => updateField('platform', e.target.value as ContentPlatform)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  {(
+                    [
+                      'YouTube',
+                      'TikTok',
+                      'Instagram',
+                      'LinkedIn',
+                      'X / Twitter',
+                      'Newsletter',
+                      'Podcast',
+                    ] as ContentPlatform[]
+                  ).map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'الصيغة' : 'Content Format'}
+                </label>
+                <select
+                  value={state.contentFormat}
+                  onChange={(e) => updateField('contentFormat', e.target.value as ContentFormat)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  {CONTENT_FORMAT_LIST.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'schedule-mode',
+        title: isRtl ? 'نمط الجدولة والتاريخ' : 'Schedule & Timing',
+        purpose: isRtl
+          ? 'اختر بين عنصر واحد أو سلسلة حلقات مجدولة تلقائياً.'
+          : 'Schedule a single release or generate an evenly spaced content series.',
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              {(
+                [
+                  {
+                    id: 'single' as const,
+                    label: isRtl ? 'منشور منفرد' : 'Single Deliverable',
+                    desc: isRtl ? 'موعد نشر محدد' : 'One target publish slot',
+                  },
+                  {
+                    id: 'series' as const,
+                    label: isRtl ? 'سلسلة مجدولة' : 'Multi-Part Series',
+                    desc: isRtl ? 'توليد عدة مواعيد متتالية' : 'Auto-space multiple dates',
+                  },
+                ]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateField('scheduleMode', opt.id)}
+                  className={`text-start rounded-[var(--cf-radius-md)] border p-3 cursor-pointer transition-colors ${
+                    state.scheduleMode === opt.id
+                      ? CREATIVE_ACCENT_TOKENS.cyan.softSurface
+                      : 'border-[var(--cf-border-subtle)] bg-[var(--cf-bg-surface)] text-[var(--cf-text-secondary)]'
+                  }`}
+                >
+                  <div className="text-xs font-semibold">{opt.label}</div>
+                  <div className="text-[11px] opacity-80 mt-0.5">{opt.desc}</div>
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {state.scheduleMode === 'series'
+                    ? isRtl
+                      ? 'تاريخ البداية'
+                      : 'Start Date'
+                    : isRtl
+                    ? 'تاريخ النشر'
+                    : 'Planned Date'}
+                </label>
+                <input
+                  type="date"
+                  value={state.plannedDate}
+                  onChange={(e) => updateField('plannedDate', e.target.value)}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'الوقت' : 'Publish Time'}
+                </label>
+                <input
+                  type="time"
+                  value={state.plannedTime}
+                  onChange={(e) => updateField('plannedTime', e.target.value)}
+                  className={STUDIO_TOKENS.inputField}
+                />
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'series-cadence',
+        title: isRtl ? 'إيقاع السلسلة' : 'Series Cadence',
+        purpose: isRtl
+          ? 'حدد عدد الحلقات والفاصل الزمني بالأيام بين كل نشر.'
+          : 'Configure how many installments to create and the spacing between releases.',
+        shouldShow: (s) => s.scheduleMode === 'series',
+        render: ({ state, updateField }) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'عدد الأجزاء (2–6)' : 'Number of Entries (2–6)'}
+              </label>
+              <input
+                type="number"
+                min={2}
+                max={6}
+                value={state.seriesCount}
+                onChange={(e) =>
+                  updateField('seriesCount', Math.max(2, Math.min(6, Number(e.target.value) || 2)))
+                }
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'كل كم يوم؟' : 'Days Between Releases'}
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={14}
+                value={state.intervalDays}
+                onChange={(e) =>
+                  updateField('intervalDays', Math.max(1, Math.min(14, Number(e.target.value) || 3)))
+                }
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'campaign-notes',
+        title: isRtl ? 'الحملة والأولوية' : 'Campaign & Notes',
+        purpose: isRtl
+          ? 'اربط الجدولة بحملة قائمة وأضف أولوية وملاحظات تنفيذية، أو تخطَّ للحفظ فوراً.'
+          : 'Optionally attach a campaign, set priority, or skip right to scheduling.',
+        optional: true,
+        render: ({ state, updateField }) => (
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'الأولوية' : 'Priority'}
+                </label>
+                <select
+                  value={state.priority}
+                  onChange={(e) => updateField('priority', e.target.value as PlannerPriority)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                  {isRtl ? 'الحملة المرتبطة' : 'Campaign'}
+                </label>
+                <select
+                  value={state.campaignId}
+                  onChange={(e) => updateField('campaignId', e.target.value)}
+                  className={`${STUDIO_TOKENS.selectField} w-full`}
+                >
+                  <option value="">{isRtl ? 'بدون حملة' : 'No campaign'}</option>
+                  {campaigns.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--cf-text-secondary)] mb-1">
+                {isRtl ? 'ملاحظات التحضير' : 'Preparation Notes'}
+              </label>
+              <textarea
+                rows={2}
+                value={state.notes}
+                onChange={(e) => updateField('notes', e.target.value)}
+                placeholder={isRtl ? 'متطلبات الصور المصغرة أو الكابشن...' : 'Thumbnail reminder, CTA link, or collab note...'}
+                className={STUDIO_TOKENS.inputField}
+              />
+            </div>
+          </div>
+        ),
+      },
+    ],
+    [campaigns, isRtl]
+  );
+
+  const handleCompletePlannerWizard = (s: PlannerWizardState) => {
+    const count = s.scheduleMode === 'series' ? Math.max(2, Math.min(6, Number(s.seriesCount) || 3)) : 1;
+    const stepDays = Math.max(1, Number(s.intervalDays) || 3);
+    const created: PlannerItem[] = [];
+    const baseDate = s.plannedDate || addDaysIso(todayIso, 1);
+
+    for (let i = 0; i < count; i += 1) {
+      const targetDate = addDaysIso(baseDate, i * stepDays);
+      const itemTitle =
+        count > 1 ? `${String(s.title).trim()} — Part ${i + 1}` : String(s.title).trim();
+      created.push(
+        normalizePlannerItem({
+          id: `plan-wiz-${Date.now().toString(36)}-${i}`,
+          projectId: activeProject.id,
+          title: itemTitle,
+          objective: String(s.objective || activeProject.objective || itemTitle).trim(),
+          platform: s.platform,
+          platformDetail: resolvePlannerPlatformId({ platform: s.platform }),
+          contentFormat: s.contentFormat,
+          status: 'Draft',
+          plannerStatus: 'planned',
+          priority: s.priority,
+          campaignId: s.campaignId || null,
+          plannedDate: targetDate,
+          plannedTime: s.plannedTime || '18:00',
+          isConfirmedDate: true,
+          weekLabel: computeWeekLabelForDate(targetDate),
+          notes: String(s.notes || '').trim(),
+          isSampleData: false,
+        })
+      );
+    }
+
+    onCreatePlannerItems(created);
+    setAnchorDate(created[0].plannedDate);
+    setFeedback(
+      isRtl
+        ? `تمت جدولة ${created.length} عنصر عبر المعالج الذكي.`
+        : `Scheduled ${created.length} item${created.length === 1 ? '' : 's'} via Guided Wizard.`
+    );
+  };
 
   const normalizedItems = useMemo(
     () => plannerItems.map(normalizePlannerItem),
@@ -550,6 +883,15 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsWizardOpen(true)}
+              className={`inline-flex items-center gap-1.5 rounded-[var(--cf-radius-md)] border px-3.5 py-2 text-xs font-semibold min-h-[40px] cursor-pointer transition-colors ${CREATIVE_ACCENT_TOKENS.cyan.softSurface}`}
+            >
+              <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isRtl ? 'معالج الجدولة' : 'Guided Wizard'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => onNavigate('calendar')}
@@ -1966,6 +2308,24 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
           setFeedback('Saved preferred scheduling timezone and platform time windows.');
         }}
         onRecordAiUsage={onRecordAiUsage}
+      />
+
+      <SmartWorkflowAssistant
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        wizardId="content-planner"
+        accent="cyan"
+        title={isRtl ? 'معالج جدولة المحتوى' : 'Guided Schedule Wizard'}
+        subtitle={
+          isRtl
+            ? 'جدول منشوراً واحداً أو سلسلة متباعدة خطوة بخطوة مع حفظ المسودة تلقائياً.'
+            : 'Plan a single release or an evenly spaced series step by step with active project defaults.'
+        }
+        activeProject={activeProject}
+        initialState={plannerWizardInitialState}
+        steps={plannerWizardSteps}
+        completeLabel={isRtl ? 'حفظ في المخطط' : 'Add to Planner'}
+        onComplete={handleCompletePlannerWizard}
       />
     </div>
   );

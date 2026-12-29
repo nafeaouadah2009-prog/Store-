@@ -176,6 +176,11 @@ import { fetchAiProviderStatus } from './services/aiClientService';
 import { AiToolDrawer } from './components/ai/AiToolDrawer';
 import type { AiToolkitTransferPayload } from './components/ai/AiToolkitPanel';
 import {
+  AnimatedAmbientBackdrop,
+  AnimatedPageContainer,
+  CreatorMotionRoot,
+} from './components/visuals/MotionPrimitives';
+import {
   buildPlannerItemFromIdea,
   buildProjectFromIdea,
   buildScenesFromIdea,
@@ -5835,6 +5840,7 @@ export default function App() {
   };
 
   return (
+    <CreatorMotionRoot reducedMotion={settings.appearance.reducedMotion}>
     <LocaleProvider
       locale={settings.localization.language}
       onChangeLocale={handleChangeLocale}
@@ -5863,32 +5869,11 @@ export default function App() {
             {isRtl ? 'تخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
           </a>
 
-          {/* Restrained Ambient Surface Light (Dark Mode only, ultra-subtle for long sessions) */}
-          {effectiveTheme === 'dark' && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none fixed inset-0 overflow-hidden z-0"
-            >
-              <div
-                className={`absolute -top-48 -start-40 w-[26rem] h-[26rem] rounded-full bg-indigo-500/6 blur-3xl transition-opacity ${
-                  settings.appearance.glowIntensity === 'subtle'
-                    ? 'opacity-30'
-                    : settings.appearance.glowIntensity === 'vibrant'
-                    ? 'opacity-75'
-                    : 'opacity-50'
-                }`}
-              />
-              <div
-                className={`absolute top-1/3 -end-48 w-[24rem] h-[24rem] rounded-full bg-cyan-500/5 blur-3xl transition-opacity ${
-                  settings.appearance.glowIntensity === 'subtle'
-                    ? 'opacity-25'
-                    : settings.appearance.glowIntensity === 'vibrant'
-                    ? 'opacity-70'
-                    : 'opacity-45'
-                }`}
-              />
-            </div>
-          )}
+          {/* Battery-conscious multi-accent ambient studio wash */}
+          <AnimatedAmbientBackdrop
+            reducedMotion={settings.appearance.reducedMotion}
+            lowPowerMode={settings.appearance.glowIntensity === 'subtle'}
+          />
 
           {/* Navigation Sidebar */}
           <Sidebar
@@ -5995,7 +5980,7 @@ export default function App() {
               : 'px-4 sm:px-8 py-6 sm:py-8'
           }`}
         >
-          <div key={activePage} className="cf-route-enter">
+          <AnimatedPageContainer pageKey={activePage}>
           {activePage === 'dashboard' && (
             <DashboardPage
               creatorName={settings.profile.displayName}
@@ -6602,7 +6587,7 @@ export default function App() {
               initialSection={settingsInitialSection}
             />
           )}
-          </div>
+          </AnimatedPageContainer>
         </main>
       </div>
       </div>
@@ -6679,5 +6664,6 @@ export default function App() {
         }}
       />
     </LocaleProvider>
+    </CreatorMotionRoot>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { ICON_STROKE_WIDTH, SURFACE_TOKENS } from '../../styles/designTokens';
 import { useBackLayer } from '../../lib/androidBackHandler';
@@ -106,74 +107,87 @@ export const ModalDialog: React.FC<ModalDialogProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   const modalContent = (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[var(--cf-bg-overlay)] backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      aria-describedby={subtitle ? subtitleId : undefined}
-    >
-      <div
-        className="fixed inset-0"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        data-cf-ui="true"
-        className={`cf-animate-scale relative z-10 w-full ${
-          maxWidthClass || SIZE_CLASSES[size]
-        } ${SURFACE_TOKENS.modal} max-h-[90dvh] flex flex-col outline-none`}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--cf-border-subtle)] px-5 sm:px-6 py-4 shrink-0">
-          <div className="min-w-0">
-            <h2
-              id={titleId}
-              className="font-editorial text-lg sm:text-xl font-medium text-[var(--cf-text-primary)] tracking-tight"
-            >
-              {title}
-            </h2>
-            {subtitle && (
-              <p
-                id={subtitleId}
-                className="mt-1 text-xs text-[var(--cf-text-muted)] leading-relaxed"
-              >
-                {subtitle}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="cf-modal-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[var(--cf-bg-overlay)] backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-describedby={subtitle ? subtitleId : undefined}
+        >
+          <div
+            className="fixed inset-0"
             onClick={onClose}
-            aria-label={
-              typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
-                ? 'إغلاق النافذة'
-                : 'Close dialog'
-            }
-            className="inline-flex items-center justify-center rounded-[var(--cf-radius-md)] p-2 min-h-[40px] min-w-[40px] text-[var(--cf-text-muted)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
+            aria-hidden="true"
+          />
+          <motion.div
+            ref={panelRef}
+            tabIndex={-1}
+            data-cf-ui="true"
+            initial={{ opacity: 0, scale: 0.97, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 6 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className={`relative z-10 w-full ${
+              maxWidthClass || SIZE_CLASSES[size]
+            } ${SURFACE_TOKENS.modal} max-h-[90dvh] flex flex-col outline-none`}
           >
-            <X className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-          </button>
-        </div>
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--cf-border-subtle)] px-5 sm:px-6 py-4 shrink-0">
+              <div className="min-w-0">
+                <h2
+                  id={titleId}
+                  className="font-editorial text-lg sm:text-xl font-medium text-[var(--cf-text-primary)] tracking-tight"
+                >
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p
+                    id={subtitleId}
+                    className="mt-1 text-xs text-[var(--cf-text-muted)] leading-relaxed"
+                  >
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={
+                  typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
+                    ? 'إغلاق النافذة'
+                    : 'Close dialog'
+                }
+                className="inline-flex items-center justify-center rounded-[var(--cf-radius-md)] p-2 min-h-[40px] min-w-[40px] text-[var(--cf-text-muted)] hover:bg-[var(--cf-bg-surface)] hover:text-[var(--cf-text-primary)] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--cf-border-focus)]"
+              >
+                <X className="h-4 w-4" strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+              </button>
+            </div>
 
-        <div className="px-5 sm:px-6 py-5 overflow-y-auto flex-1">
-          {children}
-        </div>
+            <div className="px-5 sm:px-6 py-5 overflow-y-auto flex-1">
+              {children}
+            </div>
 
-        {footer && (
-          <div className="px-5 sm:px-6 py-4 border-t border-[var(--cf-border-subtle)] flex flex-wrap items-center justify-end gap-2.5 shrink-0">
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>
+            {footer && (
+              <div className="px-5 sm:px-6 py-4 border-t border-[var(--cf-border-subtle)] flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+                {footer}
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 
   return typeof document !== 'undefined'
     ? createPortal(modalContent, document.body)
-    : modalContent;
+    : isOpen
+    ? modalContent
+    : null;
 };
