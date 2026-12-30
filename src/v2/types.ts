@@ -30,6 +30,16 @@ export type TwistType = 'bolder' | 'shorter' | 'story' | 'curiosity';
 
 export type SparkEstimatedSeconds = 30 | 45 | 60 | 90;
 
+export interface SparkShot {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export type HookStyle = 'default' | 'bolder' | 'shorter' | 'curiosity';
+
+export type ScriptRewriteMode = 'draft' | 'shorten30s' | 'punchier';
+
 export interface SparkIdea {
   id: string;
   title: string;
@@ -44,12 +54,15 @@ export interface SparkIdea {
   status: SparkIdeaStatus;
   createdAt: string;
   updatedAt: string;
-  // Optional fields prepared for Phase 3 Studio Builder
+  // Phase 3 Studio Builder fields
   selectedHook?: string;
+  hookOptions?: string[];
   scriptBody?: string;
-  shots?: string[];
+  scriptCta?: string;
+  shots?: SparkShot[];
   caption?: string;
   hashtags?: string[];
+  builderStep?: 1 | 2 | 3;
   notes?: string;
 }
 
@@ -94,7 +107,7 @@ export interface V2WorkspaceState {
 }
 
 export interface V2CopilotContext {
-  screen: V2TabId | 'onboarding';
+  screen: V2TabId | 'onboarding' | 'builder';
   screenTitle: string;
   niche: string;
   platform: V2Platform;

@@ -41,6 +41,7 @@ export interface V2Copy {
     finishBtn: string;
   };
   spark: {
+    sparkTitle: string;
     streakLabel: (days: number) => string;
     remixBtn: string;
     refreshBtn: string;
@@ -61,6 +62,7 @@ export interface V2Copy {
     actionUndo: string;
     savedToast: string;
     viewToastCta: string;
+    openBuilderCta: string;
     addedToDeckToast: string;
     captureBtnLabel: string;
     captureTitle: string;
@@ -95,6 +97,14 @@ export interface V2Copy {
   flow: {
     title: string;
     subtitle: string;
+    newIdeaBtn: string;
+    newIdeaTitle: string;
+    newIdeaTitleLabel: string;
+    newIdeaTitlePlaceholder: string;
+    newIdeaHookLabel: string;
+    newIdeaHookPlaceholder: string;
+    newIdeaCreateBtn: string;
+    newIdeaCancel: string;
     filterAll: string;
     searchToggleLabel: string;
     searchPlaceholder: string;
@@ -114,9 +124,78 @@ export interface V2Copy {
     notesPlaceholder: string;
     closePreview: string;
     secondsShort: (sec: number) => string;
+    shotsDoneLabel: (done: number, total: number) => string;
     todayLabel: string;
     yesterdayLabel: string;
     daysAgoLabel: (days: number) => string;
+  };
+  builder: {
+    backLabel: string;
+    untitledPlaceholder: string;
+    savedIndicator: string;
+    savingIndicator: string;
+    step1Label: string;
+    step2Label: string;
+    step3Label: string;
+    hookSectionLabel: string;
+    hookPlaceholder: string;
+    aiSuggest3Hooks: string;
+    aiHookBolder: string;
+    aiHookShorter: string;
+    aiHookCuriosity: string;
+    hookSuggestionsTitle: string;
+    useHookHint: string;
+    nextToScript: string;
+    scriptHookLabel: string;
+    scriptHookPlaceholder: string;
+    scriptBodyLabel: string;
+    scriptBodyPlaceholder: string;
+    scriptCtaLabel: string;
+    scriptCtaPlaceholder: string;
+    speakingTimeLabel: (sec: number) => string;
+    aiDraftScript: string;
+    aiTrim30s: string;
+    aiMakePunchier: string;
+    teleprompterBtn: string;
+    backToHook: string;
+    nextToReady: string;
+    aiReadyKitBannerTitle: string;
+    aiReadyKitBannerSubtitle: string;
+    aiReadyKitBtn: string;
+    shotsSectionLabel: string;
+    shotPlaceholder: (idx: number) => string;
+    addShotBtn: string;
+    removeShotLabel: string;
+    captionSectionLabel: string;
+    captionPlaceholder: string;
+    hashtagsLabel: string;
+    hashtagPlaceholder: string;
+    addHashtagBtn: string;
+    copyCaptionBtn: string;
+    copiedCaptionToast: string;
+    backToScript: string;
+    markReadyBtn: string;
+    markPostedBtn: string;
+    readyCelebrateToast: string;
+    postedCelebrateToast: string;
+    deleteIdeaBtn: string;
+    confirmDeleteHint: string;
+    aiWorking: string;
+  };
+  teleprompter: {
+    title: string;
+    closeLabel: string;
+    playLabel: string;
+    pauseLabel: string;
+    resetLabel: string;
+    mirrorLabel: string;
+    speedLabel: string;
+    fontSizeLabel: string;
+    sizeSmall: string;
+    sizeMedium: string;
+    sizeLarge: string;
+    countdownToggle: string;
+    emptyScriptText: string;
   };
   profile: {
     title: string;
@@ -261,6 +340,7 @@ const AR_COPY: V2Copy = {
     finishBtn: 'ابدأ الآن',
   },
   spark: {
+    sparkTitle: 'الشرارة',
     streakLabel: (days) => `${days}`,
     remixBtn: 'ريمكس',
     refreshBtn: 'دفعة جديدة',
@@ -281,6 +361,7 @@ const AR_COPY: V2Copy = {
     actionUndo: 'تراجع',
     savedToast: 'تم حفظ الفكرة في ورشتي',
     viewToastCta: 'عرض',
+    openBuilderCta: 'افتح الورشة',
     addedToDeckToast: 'تمت إضافة الفكرة إلى البطاقات',
     captureBtnLabel: 'التقاط يدوي',
     captureTitle: 'فكرة جديدة',
@@ -326,11 +407,19 @@ const AR_COPY: V2Copy = {
   flow: {
     title: 'ورشتي',
     subtitle: 'الأفكار التي تلتقطها وتبنيها حتى تصبح جاهزة للنشر.',
+    newIdeaBtn: 'فكرة جديدة',
+    newIdeaTitle: 'فكرة جديدة في ورشتي',
+    newIdeaTitleLabel: 'عنوان الفكرة',
+    newIdeaTitlePlaceholder: 'مثال: 3 أخطاء تضعف الإضاءة أثناء التصوير بالهاتف',
+    newIdeaHookLabel: 'الخطاف المبدئي (اختياري)',
+    newIdeaHookPlaceholder: 'لو فيديوهاتك تطلع باهتة رغم جودة الكاميرا، هذا السبب...',
+    newIdeaCreateBtn: 'إنشاء وفتح الورشة',
+    newIdeaCancel: 'إلغاء',
     filterAll: 'الكل',
     searchToggleLabel: 'بحث في الأفكار',
     searchPlaceholder: 'ابحث بعنوان الفكرة أو الخطاف...',
     emptyTitle: 'ورشتك بانتظار أول شرارة',
-    emptyBody: 'اسحب أي بطاقة تعجبك يميناً في الشرارة أو استخدم الريمكس لتبدأ بناء أول محتوى.',
+    emptyBody: 'اسحب أي بطاقة تعجبك يميناً في الشرارة أو أنشئ فكرتك الخاصة لتبدأ البناء فوراً.',
     emptyCta: 'انتقل إلى الشرارة',
     noFilterMatches: 'لا توجد أفكار بهذه الحالة حالياً.',
     noSearchMatches: 'لا توجد نتائج مطابقة لبحثك.',
@@ -339,15 +428,84 @@ const AR_COPY: V2Copy = {
     previewNotesLabel: 'ملاحظات التصوير',
     previewStatusLabel: 'حالة التنفيذ',
     previewContinueBtn: 'متابعة البناء',
-    previewPhase3Hint: 'مُحرر السكربت والمشاهد التفصيلي يصل في المرحلة 3 — يمكنك الآن تحسين الفكرة مع المساعد الذكي.',
+    previewPhase3Hint: 'مُحرر السكربت والملقّن ولقطات التصوير جاهز الآن.',
     askAi: 'تطوير بالمساعد',
     deleteIdea: 'حذف الفكرة',
     notesPlaceholder: 'أضف ملاحظة سريعة أو خطوات التصوير...',
     closePreview: 'إغلاق',
     secondsShort: (sec) => `${sec}ث`,
+    shotsDoneLabel: (done, total) => `${done}/${total} لقطات`,
     todayLabel: 'اليوم',
     yesterdayLabel: 'أمس',
     daysAgoLabel: (days) => `منذ ${days} أيام`,
+  },
+  builder: {
+    backLabel: 'رجوع',
+    untitledPlaceholder: 'عنوان الفكرة...',
+    savedIndicator: 'تم الحفظ',
+    savingIndicator: 'يحفظ...',
+    step1Label: '١. الخطّاف',
+    step2Label: '٢. السكربت',
+    step3Label: '٣. التجهيز',
+    hookSectionLabel: 'الجملة الافتتاحية (أول 3 ثوانٍ)',
+    hookPlaceholder: 'اكتب الجملة التي توقف المشاهد عن التمرير فوراً...',
+    aiSuggest3Hooks: 'اقترح 3 خطافات',
+    aiHookBolder: 'أكثر جرأة',
+    aiHookShorter: 'أقصر (3ث)',
+    aiHookCuriosity: 'فضول أعلى',
+    hookSuggestionsTitle: 'اختر خطافاً بالذكاء أو عدّل عليه',
+    useHookHint: 'اضغط لاعتماد هذا الخطاف',
+    nextToScript: 'التالي: السكربت',
+    scriptHookLabel: 'الافتتاحية (متزامنة مع الخطوة 1)',
+    scriptHookPlaceholder: 'الجملة الافتتاحية...',
+    scriptBodyLabel: 'النقاط الأساسية والمحتوى',
+    scriptBodyPlaceholder: 'اكتب ما ستقوله بوضوح وجمل قصيرة مريحة للقراءة...',
+    scriptCtaLabel: 'الخاتمة ودعوة التفاعل (CTA)',
+    scriptCtaPlaceholder: 'مثال: احفظ الفيديو للعودة إليه، واكتب لي سؤالك في التعليقات.',
+    speakingTimeLabel: (sec) => `~${sec} ث`,
+    aiDraftScript: 'اكتب مسودة السكربت',
+    aiTrim30s: 'اختصر لـ 30ث',
+    aiMakePunchier: 'اجعله أقوى إيقاعاً',
+    teleprompterBtn: 'الملقّن (Teleprompter)',
+    backToHook: 'الخطّاف',
+    nextToReady: 'التالي: التجهيز',
+    aiReadyKitBannerTitle: 'جهّز قائمة التصوير والوصف تلقائياً',
+    aiReadyKitBannerSubtitle: 'يقرأ السكربت الحالي ويستخرج 3 لقطات واضحة وكابشن وهاشتاغات جاهزة.',
+    aiReadyKitBtn: 'توليد عدة التجهيز',
+    shotsSectionLabel: 'قائمة لقطات التصوير',
+    shotPlaceholder: (idx) => `اللقطة ${idx}...`,
+    addShotBtn: 'إضافة لقطة',
+    removeShotLabel: 'حذف اللقطة',
+    captionSectionLabel: 'وصف المنشور (Caption)',
+    captionPlaceholder: 'اكتب وصفاً قصيراً يدفع للتعليق والحفظ...',
+    hashtagsLabel: 'الهاشتاغات',
+    hashtagPlaceholder: 'أضف هاشتاغ مثل #تصوير',
+    addHashtagBtn: 'إضافة',
+    copyCaptionBtn: 'نسخ الوصف والهاشتاغات',
+    copiedCaptionToast: 'تم نسخ الوصف والهاشتاغات',
+    backToScript: 'السكربت',
+    markReadyBtn: 'تحديد كجاهز للنشر',
+    markPostedBtn: 'تم النشر',
+    readyCelebrateToast: 'أحسنت! الفكرة الآن جاهزة للتصوير والنشر.',
+    postedCelebrateToast: 'مبارك النشر! استمرارك اليوم يعزّز سلسلتك.',
+    deleteIdeaBtn: 'حذف الفكرة',
+    confirmDeleteHint: 'اضغط مجدداً للتأكيد',
+    aiWorking: 'الذكاء يكتب الآن...',
+  },
+  teleprompter: {
+    title: 'وضع الملقّن',
+    closeLabel: 'إغلاق الملقّن',
+    playLabel: 'تشغيل',
+    pauseLabel: 'إيقاف مؤقت',
+    resetLabel: 'من البداية',
+    mirrorLabel: 'عكس النص',
+    speedLabel: 'السرعة',
+    fontSizeLabel: 'الحجم',
+    sizeSmall: 'S',
+    sizeMedium: 'M',
+    sizeLarge: 'L',
+    countdownToggle: 'عد تنازلي 3-2-1',
+    emptyScriptText: 'اكتب الخطّاف أو نص السكربت أولاً لتظهر كلماته هنا بخط واضح للتصوير.',
   },
   profile: {
     title: 'حسابي',
@@ -496,6 +654,7 @@ const EN_COPY: V2Copy = {
     finishBtn: 'Start Creating',
   },
   spark: {
+    sparkTitle: 'Spark',
     streakLabel: (days) => `${days}`,
     remixBtn: 'Remix',
     refreshBtn: 'Fresh Batch',
@@ -516,6 +675,7 @@ const EN_COPY: V2Copy = {
     actionUndo: 'Undo',
     savedToast: 'Saved to My Flow',
     viewToastCta: 'View',
+    openBuilderCta: 'Open Builder',
     addedToDeckToast: 'Added idea to your Spark deck',
     captureBtnLabel: 'Quick capture',
     captureTitle: 'New Spark',
@@ -561,11 +721,19 @@ const EN_COPY: V2Copy = {
   flow: {
     title: 'My Flow',
     subtitle: 'Saved ideas moving smoothly from rough spark to posted.',
+    newIdeaBtn: 'New Idea',
+    newIdeaTitle: 'Create New Idea',
+    newIdeaTitleLabel: 'Idea Title',
+    newIdeaTitlePlaceholder: 'e.g. 3 lighting mistakes making phone videos look flat',
+    newIdeaHookLabel: 'Opening Hook (optional)',
+    newIdeaHookPlaceholder: 'If your phone clips look dull even in daylight, fix this...',
+    newIdeaCreateBtn: 'Create & Open Builder',
+    newIdeaCancel: 'Cancel',
     filterAll: 'All',
     searchToggleLabel: 'Search ideas',
     searchPlaceholder: 'Search titles, hooks, or angles...',
     emptyTitle: 'Nothing in your flow yet',
-    emptyBody: 'Swipe right on any Spark card or Remix a topic to save your first ready-to-build idea.',
+    emptyBody: 'Swipe right on any Spark card or create your own idea to start building right away.',
     emptyCta: 'Go to Spark',
     noFilterMatches: 'No ideas in this stage yet.',
     noSearchMatches: 'No saved ideas match your search.',
@@ -574,15 +742,84 @@ const EN_COPY: V2Copy = {
     previewNotesLabel: 'Production Notes',
     previewStatusLabel: 'Stage',
     previewContinueBtn: 'Continue Building',
-    previewPhase3Hint: 'Full script & shot builder arrives in Phase 3 — tap Ask AI below to sharpen hooks or structure right now.',
+    previewPhase3Hint: 'Script editor, teleprompter, and shot checklist are ready inside the builder.',
     askAi: 'Ask AI',
     deleteIdea: 'Delete',
     notesPlaceholder: 'Add a quick shot note or CTA...',
     closePreview: 'Close',
     secondsShort: (sec) => `${sec}s`,
+    shotsDoneLabel: (done, total) => `${done}/${total} shots`,
     todayLabel: 'Today',
     yesterdayLabel: 'Yesterday',
     daysAgoLabel: (days) => `${days}d ago`,
+  },
+  builder: {
+    backLabel: 'Back',
+    untitledPlaceholder: 'Idea title...',
+    savedIndicator: 'Saved',
+    savingIndicator: 'Saving...',
+    step1Label: '1. Hook',
+    step2Label: '2. Script',
+    step3Label: '3. Ready',
+    hookSectionLabel: 'Opening Hook (first 3 seconds)',
+    hookPlaceholder: 'Write the opening line that stops the scroll immediately...',
+    aiSuggest3Hooks: 'Suggest 3 Hooks',
+    aiHookBolder: 'Bolder',
+    aiHookShorter: 'Shorter (3s)',
+    aiHookCuriosity: 'More Curiosity',
+    hookSuggestionsTitle: 'Tap an AI hook to use or customize it',
+    useHookHint: 'Tap to use this hook',
+    nextToScript: 'Next: Script',
+    scriptHookLabel: 'Opening Hook (synced with Step 1)',
+    scriptHookPlaceholder: 'Opening line...',
+    scriptBodyLabel: 'Core Points & Body',
+    scriptBodyPlaceholder: 'Write crisp, short sentences built to speak naturally...',
+    scriptCtaLabel: 'Closing / Call to Action',
+    scriptCtaPlaceholder: 'e.g. Save this for your next shoot and drop your question below.',
+    speakingTimeLabel: (sec) => `~${sec}s`,
+    aiDraftScript: 'Draft Script',
+    aiTrim30s: 'Trim to 30s',
+    aiMakePunchier: 'Make Punchier',
+    teleprompterBtn: 'Teleprompter',
+    backToHook: 'Hook',
+    nextToReady: 'Next: Ready Kit',
+    aiReadyKitBannerTitle: 'Auto-Generate Filming Shots & Caption',
+    aiReadyKitBannerSubtitle: 'Reads your current script to build 3 practical shots, caption, and hashtags.',
+    aiReadyKitBtn: 'Generate from Script',
+    shotsSectionLabel: 'Filming Shot Checklist',
+    shotPlaceholder: (idx) => `Shot ${idx}...`,
+    addShotBtn: 'Add Shot',
+    removeShotLabel: 'Remove shot',
+    captionSectionLabel: 'Post Caption',
+    captionPlaceholder: 'Write a short, engaging caption ready to paste...',
+    hashtagsLabel: 'Hashtags',
+    hashtagPlaceholder: 'Add hashtag e.g. #filmmaking',
+    addHashtagBtn: 'Add',
+    copyCaptionBtn: 'Copy Caption & Hashtags',
+    copiedCaptionToast: 'Caption & hashtags copied',
+    backToScript: 'Script',
+    markReadyBtn: 'Mark Ready',
+    markPostedBtn: 'Mark Posted',
+    readyCelebrateToast: 'Nice! This idea is marked Ready to film and post.',
+    postedCelebrateToast: 'Shipped! Marked Posted — your daily streak stays strong.',
+    deleteIdeaBtn: 'Delete Idea',
+    confirmDeleteHint: 'Tap again to confirm',
+    aiWorking: 'AI is writing...',
+  },
+  teleprompter: {
+    title: 'Teleprompter',
+    closeLabel: 'Close Teleprompter',
+    playLabel: 'Play',
+    pauseLabel: 'Pause',
+    resetLabel: 'Reset Top',
+    mirrorLabel: 'Mirror',
+    speedLabel: 'Speed',
+    fontSizeLabel: 'Size',
+    sizeSmall: 'S',
+    sizeMedium: 'M',
+    sizeLarge: 'L',
+    countdownToggle: '3-2-1 Countdown',
+    emptyScriptText: 'Write your hook or script lines first so they appear large and ready to read while filming.',
   },
   profile: {
     title: 'Profile',

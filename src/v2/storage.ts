@@ -4,6 +4,7 @@ import type {
   SparkFormat,
   SparkIdea,
   SparkIdeaStatus,
+  SparkShot,
   SparkSource,
   SparkStats,
   V2CreatorProfile,
@@ -164,6 +165,39 @@ function normalizeSeconds(raw: unknown): SparkEstimatedSeconds {
   return 45;
 }
 
+function normalizeShots(raw: unknown): SparkShot[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const list: SparkShot[] = [];
+  raw.forEach((entry, idx) => {
+    if (typeof entry === 'string') {
+      const clean = entry.trim();
+      if (clean) {
+        list.push({ id: `shot-${idx + 1}`, text: clean, done: false });
+      }
+      return;
+    }
+    if (entry && typeof entry === 'object') {
+      const rec = entry as Record<string, unknown>;
+      const text = typeof rec.text === 'string' ? rec.text : '';
+      if (!text.trim() && typeof rec.id !== 'string') return;
+      list.push({
+        id:
+          typeof rec.id === 'string' && rec.id.trim()
+            ? rec.id
+            : `shot-${idx + 1}-${Date.now().toString(36)}`,
+        text,
+        done: Boolean(rec.done),
+      });
+    }
+  });
+  return list;
+}
+
+function normalizeBuilderStep(raw: unknown): 1 | 2 | 3 | undefined {
+  if (raw === 1 || raw === 2 || raw === 3) return raw;
+  return undefined;
+}
+
 function normalizeSparkIdea(
   raw: unknown,
   fallbackProfile: V2CreatorProfile
@@ -215,14 +249,17 @@ function normalizeSparkIdea(
     createdAt: typeof obj.createdAt === 'string' ? obj.createdAt : now,
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : now,
     selectedHook: typeof obj.selectedHook === 'string' ? obj.selectedHook : undefined,
-    scriptBody: typeof obj.scriptBody === 'string' ? obj.scriptBody : undefined,
-    shots: Array.isArray(obj.shots)
-      ? obj.shots.filter((s): s is string => typeof s === 'string')
+    hookOptions: Array.isArray(obj.hookOptions)
+      ? obj.hookOptions.filter((h): h is string => typeof h === 'string' && Boolean(h.trim()))
       : undefined,
+    scriptBody: typeof obj.scriptBody === 'string' ? obj.scriptBody : undefined,
+    scriptCta: typeof obj.scriptCta === 'string' ? obj.scriptCta : undefined,
+    shots: normalizeShots(obj.shots),
     caption: typeof obj.caption === 'string' ? obj.caption : undefined,
     hashtags: Array.isArray(obj.hashtags)
-      ? obj.hashtags.filter((h): h is string => typeof h === 'string')
+      ? obj.hashtags.filter((h): h is string => typeof h === 'string' && Boolean(h.trim()))
       : undefined,
+    builderStep: normalizeBuilderStep(obj.builderStep),
     notes: typeof obj.notes === 'string' ? obj.notes : undefined,
   };
 }

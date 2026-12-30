@@ -38,7 +38,8 @@ interface SparkScreenProps {
   onConsumeTopAndSave: (idea: SparkIdea) => void;
   onConsumeTopAsSkip: (idea: SparkIdea) => void;
   onRestoreSkippedIdea: (idea: SparkIdea) => void;
-  onSaveDirectIdea: (idea: SparkIdea) => void;
+  onBuildAndOpen: (idea: SparkIdea) => void;
+  onOpenIdea: (id: string) => void;
   onOpenCopilot: (idea?: SparkIdea | null) => void;
   onGoToFlow: () => void;
   onActiveTopCardChange?: (idea: SparkIdea | null) => void;
@@ -58,7 +59,8 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
   onConsumeTopAndSave,
   onConsumeTopAsSkip,
   onRestoreSkippedIdea,
-  onSaveDirectIdea,
+  onBuildAndOpen,
+  onOpenIdea,
   onOpenCopilot,
   onGoToFlow,
   onActiveTopCardChange,
@@ -74,7 +76,7 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
   const [remixOpen, setRemixOpen] = useState(false);
   const [twistOpen, setTwistOpen] = useState(false);
 
-  const [savedToastVisible, setSavedToastVisible] = useState(false);
+  const [savedToastIdeaId, setSavedToastIdeaId] = useState<string | null>(null);
   const [deckAddedToastVisible, setDeckAddedToastVisible] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
   const fetchingRef = useRef(false);
@@ -101,19 +103,19 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
     };
   }, []);
 
-  const triggerSavedToast = useCallback(() => {
+  const triggerSavedToast = useCallback((ideaId: string) => {
     setDeckAddedToastVisible(false);
-    setSavedToastVisible(true);
+    setSavedToastIdeaId(ideaId);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
     toastTimerRef.current = window.setTimeout(() => {
-      setSavedToastVisible(false);
-    }, 3400);
+      setSavedToastIdeaId(null);
+    }, 3600);
   }, []);
 
   const triggerDeckAddedToast = useCallback(() => {
-    setSavedToastVisible(false);
+    setSavedToastIdeaId(null);
     setDeckAddedToastVisible(true);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
@@ -189,7 +191,7 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
   const handleCommitRight = useCallback(
     (idea: SparkIdea) => {
       onConsumeTopAndSave(idea);
-      triggerSavedToast();
+      triggerSavedToast(idea.id);
     },
     [onConsumeTopAndSave, triggerSavedToast]
   );
@@ -218,15 +220,15 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Clean Single-Row Top Header */}
+      {/* Clean Single-Row Top Header (fits 360px cleanly with zero truncation) */}
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.08)] text-[#FF5A36] shrink-0">
-            <Zap className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+          <div className="inline-flex items-center gap-1.5 min-w-0">
+            <Zap className="h-5 w-5 text-[#FF5A36] shrink-0" strokeWidth={2.1} aria-hidden="true" />
+            <h1 className="cf-heading text-lg font-extrabold text-[#F5F6FA] whitespace-nowrap">
+              {copy.spark.sparkTitle}
+            </h1>
           </div>
-          <span className="text-base font-bold text-[#F5F6FA] tracking-tight truncate">
-            {copy.brand}
-          </span>
           <div
             aria-label={copy.profile.statsStreak}
             className="inline-flex items-center gap-1 rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.08)] px-2.5 py-1 text-xs font-bold text-[#F5F6FA] shrink-0 tabular-nums"
@@ -236,11 +238,11 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setRemixOpen(true)}
-            className="min-h-[44px] px-3 rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.09)] text-[#F5F6FA] hover:border-[#FF5A36] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
+            className="min-h-[42px] px-3 rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.09)] text-[#F5F6FA] hover:border-[#FF5A36] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
           >
             <Wand2 className="h-3.5 w-3.5 text-[#FF5A36] shrink-0" strokeWidth={1.85} aria-hidden="true" />
             <span>{copy.spark.remixBtn}</span>
@@ -248,6 +250,7 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
 
           <AiAssistButton
             language={profile.language}
+            className="!min-h-[42px] !px-3"
             onClick={() => onOpenCopilot(topCard)}
           />
         </div>
@@ -364,7 +367,10 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
         <button
           type="button"
           disabled={!topCard}
-          onClick={() => deckRef.current?.swipe('right')}
+          onClick={() => {
+            if (!topCard) return;
+            onBuildAndOpen(topCard);
+          }}
           className="min-h-[56px] px-6 rounded-full cf-coral-cta text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-95 disabled:opacity-45 disabled:shadow-none transition-all cursor-pointer whitespace-nowrap"
         >
           <span>{copy.spark.actionBuild}</span>
@@ -372,26 +378,39 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
         </button>
       </section>
 
-      {/* Actionable Toast: Saved to My Flow + View CTA */}
-      {savedToastVisible && (
+      {/* Actionable Toast after Right Swipe: Saved to My Flow + Open Builder CTA */}
+      {savedToastIdeaId && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 inset-x-4 z-40 mx-auto max-w-md rounded-2xl bg-[#161821] border border-[rgba(34,197,94,0.4)] px-4 py-3 shadow-2xl flex items-center justify-between gap-3"
+          className="fixed bottom-24 inset-x-4 z-40 mx-auto max-w-md rounded-2xl bg-[#161821] border border-[rgba(34,197,94,0.4)] px-4 py-3 shadow-2xl flex items-center justify-between gap-2.5"
         >
-          <span className="text-xs sm:text-sm font-semibold text-[#F5F6FA]">
+          <span className="text-xs sm:text-sm font-semibold text-[#F5F6FA] truncate">
             {copy.spark.savedToast}
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              setSavedToastVisible(false);
-              onGoToFlow();
-            }}
-            className="min-h-[36px] px-3.5 rounded-xl bg-[rgba(34,197,94,0.16)] text-xs font-bold text-[#4ADE80] hover:bg-[rgba(34,197,94,0.25)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            {copy.spark.viewToastCta}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const targetId = savedToastIdeaId;
+                setSavedToastIdeaId(null);
+                onOpenIdea(targetId);
+              }}
+              className="min-h-[36px] px-3 rounded-xl bg-[rgba(34,197,94,0.16)] text-xs font-bold text-[#4ADE80] hover:bg-[rgba(34,197,94,0.25)] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {copy.spark.openBuilderCta}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSavedToastIdeaId(null);
+                onGoToFlow();
+              }}
+              className="min-h-[36px] px-2.5 rounded-xl bg-[#101219] border border-[rgba(255,255,255,0.08)] text-xs font-semibold text-[#C6C9D8] hover:text-[#F5F6FA] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {copy.spark.viewToastCta}
+            </button>
+          </div>
         </div>
       )}
 
@@ -411,8 +430,7 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
         onClose={() => setRemixOpen(false)}
         profile={profile}
         onSaveAndBuild={(idea) => {
-          onSaveDirectIdea(idea);
-          triggerSavedToast();
+          onBuildAndOpen(idea);
         }}
         onAddToDeck={(idea) => {
           onPrependToQueue(idea);

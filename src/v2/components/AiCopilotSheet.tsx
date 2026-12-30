@@ -130,8 +130,29 @@ export const AiCopilotSheet: React.FC<AiCopilotSheetProps> = ({
     abortRef.current = controller;
 
     const langLabel: ContentLanguage = context.language === 'ar' ? 'Arabic' : 'English';
+    const activeHookText =
+      context.activeIdea?.selectedHook?.trim() || context.activeIdea?.hookPreview?.trim() || '';
+    const activeShotsText =
+      context.activeIdea?.shots && context.activeIdea.shots.length > 0
+        ? context.activeIdea.shots.map((s) => s.text).filter(Boolean).join('; ')
+        : '';
+
     const ideaSnippet = context.activeIdea
-      ? `Active idea: "${context.activeIdea.title}" (Hook: "${context.activeIdea.hookPreview || 'none'}", Angle: "${context.activeIdea.angle || 'none'}", Format: ${context.activeIdea.format}, Status: ${context.activeIdea.status}).`
+      ? [
+          `Active idea: "${context.activeIdea.title}"`,
+          `Hook: "${activeHookText || 'none'}"`,
+          `Angle: "${context.activeIdea.angle || 'none'}"`,
+          context.activeIdea.scriptBody?.trim()
+            ? `Script Body: "${context.activeIdea.scriptBody.trim().slice(0, 600)}"`
+            : '',
+          context.activeIdea.scriptCta?.trim()
+            ? `CTA: "${context.activeIdea.scriptCta.trim()}"`
+            : '',
+          activeShotsText ? `Filming Shots: "${activeShotsText.slice(0, 350)}"` : '',
+          `Format: ${context.activeIdea.format}, Status: ${context.activeIdea.status}`,
+        ]
+          .filter(Boolean)
+          .join(' | ')
       : '';
 
     const contextHeader = [
@@ -161,13 +182,13 @@ export const AiCopilotSheet: React.FC<AiCopilotSheetProps> = ({
             language: langLabel,
             tone: context.tone,
             status: 'In Progress',
-            workflowStage: 'Idea',
+            workflowStage: context.screen === 'builder' ? 'Script' : 'Idea',
             ideas: context.activeIdea
               ? [
                   {
                     title: context.activeIdea.title,
                     topic: context.niche,
-                    hook: context.activeIdea.hookPreview,
+                    hook: activeHookText,
                   },
                 ]
               : undefined,
