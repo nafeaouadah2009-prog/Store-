@@ -4,6 +4,7 @@ import {
   Flame,
   RefreshCw,
   RotateCcw,
+  Shuffle,
   Sparkles,
   Wand2,
   X,
@@ -15,6 +16,7 @@ import {
   SparkCardDeck,
   type SparkCardDeckHandle,
 } from '../components/SparkCardDeck';
+import { SparkSlotMachineModal } from '../components/SparkSlotMachineModal';
 import { TwistIdeaSheet } from '../components/TwistIdeaSheet';
 import { getV2Copy } from '../i18n';
 import { generateSparkBatch } from '../services/sparkAiService';
@@ -73,11 +75,12 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
   const [engineMode, setEngineMode] = useState<'ai' | 'fallback' | null>(null);
   const [lastSkippedIdea, setLastSkippedIdea] = useState<SparkIdea | null>(null);
 
+  const [mixerOpen, setMixerOpen] = useState(false);
   const [remixOpen, setRemixOpen] = useState(false);
   const [twistOpen, setTwistOpen] = useState(false);
 
   const [savedToastIdeaId, setSavedToastIdeaId] = useState<string | null>(null);
-  const [deckAddedToastVisible, setDeckAddedToastVisible] = useState(false);
+  const [deckAddedToastMessage, setDeckAddedToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const fetchingRef = useRef(false);
   const contextKeyRef = useRef(
@@ -104,7 +107,7 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
   }, []);
 
   const triggerSavedToast = useCallback((ideaId: string) => {
-    setDeckAddedToastVisible(false);
+    setDeckAddedToastMessage(null);
     setSavedToastIdeaId(ideaId);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
@@ -114,16 +117,16 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
     }, 3600);
   }, []);
 
-  const triggerDeckAddedToast = useCallback(() => {
+  const triggerDeckAddedToast = useCallback((message?: string) => {
     setSavedToastIdeaId(null);
-    setDeckAddedToastVisible(true);
+    setDeckAddedToastMessage(message || copy.spark.addedToDeckToast);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
     toastTimerRef.current = window.setTimeout(() => {
-      setDeckAddedToastVisible(false);
-    }, 2600);
-  }, []);
+      setDeckAddedToastMessage(null);
+    }, 2800);
+  }, [copy.spark.addedToDeckToast]);
 
   const fetchBatch = useCallback(
     async (mode: 'replace' | 'append', filterOverride?: FormatFilter) => {
@@ -238,11 +241,20 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMixerOpen(true)}
+            className="min-h-[40px] px-2.5 sm:px-3 rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.09)] text-[#F5F6FA] hover:border-[#FF5A36] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
+          >
+            <Shuffle className="h-3.5 w-3.5 text-[#FF5A36] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+            <span>{copy.spark.mixerBtn}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setRemixOpen(true)}
-            className="min-h-[42px] px-3 rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.09)] text-[#F5F6FA] hover:border-[#FF5A36] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
+            className="min-h-[40px] px-2.5 sm:px-3 rounded-2xl bg-[#161821] border border-[rgba(255,255,255,0.09)] text-[#F5F6FA] hover:border-[#FF5A36] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
           >
             <Wand2 className="h-3.5 w-3.5 text-[#FF5A36] shrink-0" strokeWidth={1.85} aria-hidden="true" />
             <span>{copy.spark.remixBtn}</span>
@@ -250,7 +262,7 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
 
           <AiAssistButton
             language={profile.language}
-            className="!min-h-[42px] !px-3"
+            className="!min-h-[40px] !px-2.5 sm:!px-3"
             onClick={() => onOpenCopilot(topCard)}
           />
         </div>
@@ -414,15 +426,30 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
         </div>
       )}
 
-      {deckAddedToastVisible && (
+      {deckAddedToastMessage && (
         <div
           role="status"
           aria-live="polite"
           className="fixed bottom-24 inset-x-4 z-40 mx-auto max-w-md rounded-2xl bg-[#161821] border border-[rgba(255,90,54,0.38)] px-4 py-3 shadow-2xl text-xs sm:text-sm font-semibold text-[#F5F6FA]"
         >
-          {copy.spark.addedToDeckToast}
+          {deckAddedToastMessage}
         </div>
       )}
+
+      {/* Spark Slot Machine Mixer Modal */}
+      <SparkSlotMachineModal
+        isOpen={mixerOpen}
+        onClose={() => setMixerOpen(false)}
+        profile={profile}
+        onAddToDeck={(idea) => {
+          onPrependToQueue(idea);
+          triggerDeckAddedToast(copy.mixer.addedToDeckToast);
+        }}
+        onBuildNow={(idea) => {
+          onBuildAndOpen(idea);
+        }}
+        onEngineModeDetected={(mode) => setEngineMode(mode)}
+      />
 
       {/* Remix Mode Sheet */}
       <RemixSheet
@@ -434,7 +461,7 @@ export const SparkScreen: React.FC<SparkScreenProps> = ({
         }}
         onAddToDeck={(idea) => {
           onPrependToQueue(idea);
-          triggerDeckAddedToast();
+          triggerDeckAddedToast(copy.spark.addedToDeckToast);
         }}
         onEngineModeDetected={(mode) => setEngineMode(mode)}
       />

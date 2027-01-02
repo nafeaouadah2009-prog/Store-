@@ -11,10 +11,10 @@
   :root.dark,
   .dark {
     /* Typography */
-    --font-sans: 'Plus Jakarta Sans', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-display: 'Outfit', 'Plus Jakarta Sans', 'Roboto', sans-serif;
-    --font-sans-ar: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Roboto', sans-serif;
-    --font-display-ar: 'Alexandria', 'IBM Plex Sans Arabic', 'Noto Sans Arabic', sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Readex Pro', 'Roboto', system-ui, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Readex Pro', 'Roboto', system-ui, sans-serif;
+    --font-sans-ar: 'Readex Pro', 'Noto Sans Arabic', system-ui, sans-serif;
+    --font-display-ar: 'Readex Pro', 'Noto Sans Arabic', system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
     /* Radius Scale */
@@ -139,6 +139,7 @@
   h3,
   .cf-heading {
     font-family: var(--font-display);
+    font-weight: 700;
     line-height: 1.3;
   }
 
@@ -151,7 +152,8 @@
   [dir="rtl"] h3,
   [dir="rtl"] .cf-heading {
     font-family: var(--font-display-ar);
-    line-height: 1.3;
+    font-weight: 700;
+    line-height: 1.35;
   }
 
   code,

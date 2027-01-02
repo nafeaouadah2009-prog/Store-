@@ -43,6 +43,7 @@ export interface V2Copy {
   spark: {
     sparkTitle: string;
     streakLabel: (days: number) => string;
+    mixerBtn: string;
     remixBtn: string;
     refreshBtn: string;
     filterAriaLabel: string;
@@ -72,6 +73,24 @@ export interface V2Copy {
     captureHookPlaceholder: string;
     captureSave: string;
     captureCancel: string;
+  };
+  mixer: {
+    title: string;
+    subtitle: string;
+    reelTopic: string;
+    reelFormat: string;
+    reelEmotion: string;
+    customTopicPlaceholder: string;
+    spinBtn: string;
+    spinningBtn: string;
+    sparkComboBtn: string;
+    openBuilderBtn: string;
+    generatingBtn: string;
+    addedToDeckToast: string;
+    close: string;
+    topicsByNiche: (niche: string) => string[];
+    formats: string[];
+    emotions: string[];
   };
   remix: {
     title: string;
@@ -143,6 +162,13 @@ export interface V2Copy {
     aiHookBolder: string;
     aiHookShorter: string;
     aiHookCuriosity: string;
+    hookDoctorBtn: string;
+    hookDoctorTitle: string;
+    metricCuriosity: string;
+    metricClarity: string;
+    metricPacing: string;
+    applyStrongerHook: string;
+    hookAppliedToast: string;
     hookSuggestionsTitle: string;
     useHookHint: string;
     nextToScript: string;
@@ -203,6 +229,10 @@ export interface V2Copy {
     statsStreak: string;
     statsSaved: string;
     statsSparked: string;
+    dnaSection: string;
+    dnaSubtitle: string;
+    dnaPlaceholder: string;
+    dnaPresets: string[];
     preferencesSection: string;
     languageLabel: string;
     nicheLabel: string;
@@ -210,6 +240,21 @@ export interface V2Copy {
     platformLabel: string;
     toneLabel: string;
     aiSection: string;
+    connectionTitle: string;
+    statusCloud: string;
+    statusPersonalKey: string;
+    statusUnconfigured: string;
+    apiKeyToggle: string;
+    apiKeyLabel: string;
+    apiKeyPlaceholder: string;
+    apiKeySaveBtn: string;
+    apiKeyClearBtn: string;
+    apiKeySavedToast: string;
+    apiKeyLocalNote: string;
+    testConnectionBtn: string;
+    testingConnection: string;
+    testSuccess: (ms?: number) => string;
+    testFailure: string;
     aiModelLabel: string;
     aiStatusLabel: string;
     aiCheckStatus: string;
@@ -342,6 +387,7 @@ const AR_COPY: V2Copy = {
   spark: {
     sparkTitle: 'الشرارة',
     streakLabel: (days) => `${days}`,
+    mixerBtn: 'خلاط',
     remixBtn: 'ريمكس',
     refreshBtn: 'دفعة جديدة',
     filterAriaLabel: 'تصفية نوع الفكرة',
@@ -371,6 +417,35 @@ const AR_COPY: V2Copy = {
     captureHookPlaceholder: 'توقف عن قضاء ساعتين في مونتاج فيديو مدته 30 ثانية...',
     captureSave: 'حفظ في ورشتي',
     captureCancel: 'إلغاء',
+  },
+  mixer: {
+    title: 'خلاط الأفكار',
+    subtitle: 'اجمع موضوعاً مع قالب وإحساس غير متوقع واكسر جمود الأفكار بلحظة.',
+    reelTopic: 'الموضوع / الشرارة',
+    reelFormat: 'القالب',
+    reelEmotion: 'الإحساس الافتتاحي',
+    customTopicPlaceholder: 'أو اكتب موضوعاً من عندك...',
+    spinBtn: 'دوّر الخلاط',
+    spinningBtn: 'جاري الدوران...',
+    sparkComboBtn: 'حوّل الخلطة لفكرة',
+    openBuilderBtn: 'توليد وبناء مباشر',
+    generatingBtn: 'جاري التوليد...',
+    addedToDeckToast: 'أضيفت خلطة الأفكار إلى أعلى البطاقات!',
+    close: 'إغلاق',
+    topicsByNiche: (niche) => {
+      const map: Record<string, string[]> = {
+        Tech: ['إعداد مخفي', 'تطبيق مجاني', 'غلطة شائعة', 'مقارنة سريعة', 'أداة ذكاء اصطناعي'],
+        Lifestyle: ['عادة صباحية', 'ترتيب المكتب', 'مشتت يومي', 'روتين 10 دقائق', 'قرار أسبوع'],
+        Business: ['تسعير ذكي', 'أول عميل', 'عرض لا يُرفض', 'خطأ مبتدئ', 'أداة مجانية'],
+        Gaming: ['إعداد احترافي', 'سلاح مظلوم', 'تحدي صعب', 'حيلة مخفية', 'خطأ شائع'],
+        Education: ['حفظ أسرع', 'قاعدة ذهبية', 'ملخص دقيقة', 'أداة دراسة', 'مفهوم معقد'],
+        Comedy: ['موقف محرج', 'توقع vs واقع', 'رسالة غريبة', 'زميل العمل', 'يوم الإثنين'],
+        Cooking: ['وصفة 5 دقائق', 'سر القرمشة', 'مكون سري', 'غلطة المطبخ', 'بديل اقتصادي'],
+      };
+      return map[niche] ?? ['سر مخفي', 'غلطة شائعة', 'تجربة 48 ساعة', 'مقارنة سريعة', 'أداة مجانية'];
+    },
+    formats: ['فضح خرافة', 'تحدي سريع', 'قصة فشل', 'قبل وبعد', 'سر من الكواليس', '3 أخطاء'],
+    emotions: ['صدمة', 'فضول قاتل', 'فائدة فورية', 'ضحك وخفة', 'رأي جريء'],
   },
   remix: {
     title: 'ريمكس فكرة',
@@ -453,6 +528,13 @@ const AR_COPY: V2Copy = {
     aiHookBolder: 'أكثر جرأة',
     aiHookShorter: 'أقصر (3ث)',
     aiHookCuriosity: 'فضول أعلى',
+    hookDoctorBtn: 'فحص الخطّاف',
+    hookDoctorTitle: 'تشخيص طبيب الخطّاف',
+    metricCuriosity: 'الفضول',
+    metricClarity: 'الوضوح',
+    metricPacing: 'الإيقاع',
+    applyStrongerHook: 'تطبيق النسخة الأقوى',
+    hookAppliedToast: 'تم تطبيق النسخة الأقوى على الخطّاف',
     hookSuggestionsTitle: 'اختر خطافاً بالذكاء أو عدّل عليه',
     useHookHint: 'اضغط لاعتماد هذا الخطاف',
     nextToScript: 'التالي: السكربت',
@@ -513,6 +595,14 @@ const AR_COPY: V2Copy = {
     statsStreak: 'أيام الاستمرار',
     statsSaved: 'أفكار محفوظة',
     statsSparked: 'بطاقات مستعرضة',
+    dnaSection: 'بصمة أسلوبي',
+    dnaSubtitle: 'صف طريقتك في الكلام والمحتوى ليكتب الذكاء بنفس صوتك الطبيعي.',
+    dnaPlaceholder: 'مثال: أتكلم بدارجة خفيفة وسريعة، بلا مقدمات مملة، وأعطي أمثلة واقعية...',
+    dnaPresets: [
+      'دارجة خفيفة وسريعة، بلا مقدمات مملة',
+      'أسلوب قصصي مشوّق',
+      'شرح عملي مباشر بأمثلة',
+    ],
     preferencesSection: 'تفضيلات صانع المحتوى',
     languageLabel: 'اللغة',
     nicheLabel: 'المجال',
@@ -520,6 +610,21 @@ const AR_COPY: V2Copy = {
     platformLabel: 'المنصة الأساسية',
     toneLabel: 'الأسلوب',
     aiSection: 'المساعد الذكي',
+    connectionTitle: 'اتصال الذكاء الاصطناعي',
+    statusCloud: 'متصل سحابياً',
+    statusPersonalKey: 'مفتاح شخصي',
+    statusUnconfigured: 'غير مهيأ',
+    apiKeyToggle: 'مفتاح Gemini الشخصي (اختياري)',
+    apiKeyLabel: 'مفتاح Gemini API',
+    apiKeyPlaceholder: 'AIza...',
+    apiKeySaveBtn: 'حفظ المفتاح',
+    apiKeyClearBtn: 'مسح',
+    apiKeySavedToast: 'تم حفظ المفتاح محلياً على جهازك',
+    apiKeyLocalNote: 'يبقى المفتاح محفوظاً محلياً على هذا الجهاز فقط ولا يُرفع إلى أي خادم.',
+    testConnectionBtn: 'اختبار الاتصال',
+    testingConnection: 'جاري الفحص...',
+    testSuccess: (ms) => (ms ? `تم الاتصال بنجاح (${ms}ms)` : 'تم الاتصال بنجاح'),
+    testFailure: 'تعذر الاتصال حالياً — تحقق من المفتاح أو عنوان الخادم',
     aiModelLabel: 'النموذج المفضل',
     aiStatusLabel: 'حالة الاتصال بالذكاء الاصطناعي',
     aiCheckStatus: 'فحص الاتصال',
@@ -656,6 +761,7 @@ const EN_COPY: V2Copy = {
   spark: {
     sparkTitle: 'Spark',
     streakLabel: (days) => `${days}`,
+    mixerBtn: 'Mixer',
     remixBtn: 'Remix',
     refreshBtn: 'Fresh Batch',
     filterAriaLabel: 'Filter idea format',
@@ -685,6 +791,35 @@ const EN_COPY: V2Copy = {
     captureHookPlaceholder: 'Stop spending two hours editing a 30-second video...',
     captureSave: 'Save to My Flow',
     captureCancel: 'Cancel',
+  },
+  mixer: {
+    title: 'Spark Slot Machine',
+    subtitle: 'Collide a topic, bold format, and emotion to break creative block instantly.',
+    reelTopic: 'Topic / Trigger',
+    reelFormat: 'Content Format',
+    reelEmotion: 'Emotional Hook',
+    customTopicPlaceholder: 'Or type a custom topic...',
+    spinBtn: 'Spin the Mixer',
+    spinningBtn: 'Spinning...',
+    sparkComboBtn: 'Spark This Combo with AI',
+    openBuilderBtn: 'Spark & Build Now',
+    generatingBtn: 'Sparking...',
+    addedToDeckToast: 'Mixer spark dropped onto the top of your deck!',
+    close: 'Close',
+    topicsByNiche: (niche) => {
+      const map: Record<string, string[]> = {
+        Tech: ['Hidden setting', 'Free app', 'Common mistake', 'Fast comparison', 'AI shortcut'],
+        Lifestyle: ['Morning habit', 'Desk reset', 'Daily distraction', '10-minute rule', '7-day shift'],
+        Business: ['Smart pricing', 'First client', 'No-brainer offer', 'Rookie mistake', 'Free tool'],
+        Gaming: ['Pro setting', 'Underrated gear', 'Hard challenge', 'Hidden trick', 'Rookie error'],
+        Education: ['Fast recall', 'Golden rule', '1-minute breakdown', 'Study tool', 'Hard concept'],
+        Comedy: ['Awkward moment', 'Expectation vs reality', 'Weird message', 'Coworker type', 'Monday vibe'],
+        Cooking: ['5-min recipe', 'Crispy secret', 'Secret ingredient', 'Kitchen mistake', 'Budget swap'],
+      };
+      return map[niche] ?? ['Hidden trick', 'Common mistake', '48h test', 'Fast comparison', 'Free tool'];
+    },
+    formats: ['Myth Buster', 'Fast Challenge', 'Failure Story', 'Before & After', 'Behind the Scenes', '3 Mistakes'],
+    emotions: ['Shock', 'Curiosity Gap', 'Instant Utility', 'Light Humor', 'Hot Take'],
   },
   remix: {
     title: 'Remix an Idea',
@@ -767,6 +902,13 @@ const EN_COPY: V2Copy = {
     aiHookBolder: 'Bolder',
     aiHookShorter: 'Shorter (3s)',
     aiHookCuriosity: 'More Curiosity',
+    hookDoctorBtn: 'Hook Doctor',
+    hookDoctorTitle: 'Hook Doctor Diagnosis',
+    metricCuriosity: 'Curiosity',
+    metricClarity: 'Clarity',
+    metricPacing: 'Pacing',
+    applyStrongerHook: 'Apply Stronger Hook',
+    hookAppliedToast: 'Stronger hook applied',
     hookSuggestionsTitle: 'Tap an AI hook to use or customize it',
     useHookHint: 'Tap to use this hook',
     nextToScript: 'Next: Script',
@@ -827,6 +969,14 @@ const EN_COPY: V2Copy = {
     statsStreak: 'Day streak',
     statsSaved: 'Saved ideas',
     statsSparked: 'Cards sparked',
+    dnaSection: 'Creator DNA',
+    dnaSubtitle: 'Describe how you talk so every AI line sounds unmistakably like you.',
+    dnaPlaceholder: 'e.g. Fast conversational delivery, zero boring intros, real-world examples...',
+    dnaPresets: [
+      'Fast conversational style, zero fluff',
+      'Story-driven and suspenseful',
+      'Direct practical tips with examples',
+    ],
     preferencesSection: 'Creator Preferences',
     languageLabel: 'Language',
     nicheLabel: 'Niche',
@@ -834,6 +984,21 @@ const EN_COPY: V2Copy = {
     platformLabel: 'Primary Platform',
     toneLabel: 'Tone',
     aiSection: 'AI Co-Pilot',
+    connectionTitle: 'AI Connection',
+    statusCloud: 'Cloud Connected',
+    statusPersonalKey: 'Personal Key',
+    statusUnconfigured: 'Not Configured',
+    apiKeyToggle: 'Gemini API Key (Optional)',
+    apiKeyLabel: 'Personal Gemini API Key',
+    apiKeyPlaceholder: 'AIza...',
+    apiKeySaveBtn: 'Save Key',
+    apiKeyClearBtn: 'Clear',
+    apiKeySavedToast: 'API key saved locally on device',
+    apiKeyLocalNote: 'Stored locally on this device only — never uploaded to any third-party server.',
+    testConnectionBtn: 'Test Connection',
+    testingConnection: 'Testing...',
+    testSuccess: (ms) => (ms ? `Connected (${ms}ms)` : 'Connected'),
+    testFailure: 'Connection failed — check your key or server URL',
     aiModelLabel: 'Preferred Model',
     aiStatusLabel: 'AI Connection Status',
     aiCheckStatus: 'Check Status',

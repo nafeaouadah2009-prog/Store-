@@ -297,6 +297,15 @@ export function loadV2WorkspaceState(): V2WorkspaceState {
         typeof parsed.profile?.dailyStreak === 'number' && parsed.profile.dailyStreak > 0
           ? parsed.profile.dailyStreak
           : 1,
+      creatorDna:
+        typeof parsed.profile?.creatorDna === 'string'
+          ? parsed.profile.creatorDna
+          : undefined,
+      personalGeminiApiKey:
+        typeof parsed.profile?.personalGeminiApiKey === 'string' &&
+        parsed.profile.personalGeminiApiKey.trim()
+          ? parsed.profile.personalGeminiApiKey.trim()
+          : undefined,
     });
 
     const rawSavedList = Array.isArray(parsed.savedIdeas)
@@ -400,9 +409,10 @@ export async function syncV2PreferencesHook(
       updatePrefs?: (params: { prefs: Record<string, unknown> }) => Promise<unknown>;
     };
     if (typeof accountWithPrefs.updatePrefs === 'function') {
+      const { personalGeminiApiKey: _omittedKey, ...safeCloudProfile } = state.profile;
       await accountWithPrefs.updatePrefs({
         prefs: {
-          cfV2Profile: state.profile,
+          cfV2Profile: safeCloudProfile,
           cfV2SavedIdeasCount: state.savedIdeas.length,
           cfV2Streak: state.sparkStats.streakCount,
           cfV2UpdatedAt: new Date().toISOString(),

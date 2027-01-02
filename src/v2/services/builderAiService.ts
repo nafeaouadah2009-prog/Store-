@@ -1,11 +1,11 @@
-import { AiClientError, sendAiChat } from '../../services/aiClientService';
-import type { ContentLanguage, ContentPlatform } from '../../types/creatorflow';
+import { AiClientError } from '../../services/aiClientService';
+import { runV2AiGeneration } from './v2AiBridge';
 import type {
+  HookDoctorResult,
   HookStyle,
   ScriptRewriteMode,
   SparkIdea,
   V2CreatorProfile,
-  V2Platform,
 } from '../types';
 
 export interface GeneratedScriptResult {
@@ -27,19 +27,6 @@ export class BuilderAiError extends Error {
     super(message);
     this.name = 'BuilderAiError';
     this.isOfflineOrUnconfigured = isOfflineOrUnconfigured;
-  }
-}
-
-function mapPlatformToLegacy(platform: V2Platform): ContentPlatform {
-  switch (platform) {
-    case 'Reels':
-      return 'Instagram';
-    case 'TikTok':
-      return 'TikTok';
-    case 'YouTube Shorts':
-    case 'YouTube':
-    default:
-      return 'YouTube';
   }
 }
 
@@ -155,37 +142,17 @@ async function runBuilderPrompt(
   prompt: string,
   signal?: AbortSignal
 ): Promise<string> {
-  const langLabel: ContentLanguage = profile.language === 'ar' ? 'Arabic' : 'English';
-  const currentHook = idea.selectedHook?.trim() || idea.hookPreview?.trim() || '';
   try {
-    const res = await sendAiChat(
-      {
-        model: profile.aiModel,
-        language: langLabel,
-        tone: profile.tone,
-        projectContext: {
-          projectId: idea.id,
-          title: idea.title,
-          description: `${profile.niche} | ${profile.platform} | ${profile.tone} | ${idea.angle || ''}`,
-          projectType: 'Short Video',
-          contentFormat: profile.platform,
-          primaryPlatform: mapPlatformToLegacy(profile.platform),
-          language: langLabel,
-          tone: profile.tone,
-          status: 'In Progress',
-          workflowStage: 'Script',
-          ideas: [
-            {
-              title: idea.title,
-              topic: profile.niche,
-              hook: currentHook,
-            },
-          ],
-        },
-        messages: [{ role: 'user', content: prompt }],
-      },
-      signal
-    );
+    const res = await runV2AiGeneration({
+      profile,
+      activeIdea: idea,
+      projectId: idea.id,
+      title: idea.title,
+      description: `${profile.niche} | ${profile.platform} | ${profile.tone} | ${idea.angle || ''}`,
+      workflowStage: 'Script',
+      messages: [{ role: 'user', content: prompt }],
+      signal,
+    });
     return res.content;
   } catch (err) {
     throw normalizeBuilderError(err, profile.language);
@@ -367,4 +334,84 @@ export async function generateReadyKitForIdea(
   }
 
   return { shots, caption, hashtags };
+}
+
+function clampScore(val: unknown, fallback = 65): number {
+  const num = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+export async function analyzeHookWithDoctor(
+  hookText: string,
+  idea: SparkIdea,
+  profile: V2CreatorProfile,
+  signal?: AbortSignal
+): Promise<HookDoctorResult> {
+  const cleanHook = hookText.trim();
+  if (!cleanHook) {
+    throw new BuilderAiError(
+      profile.language === 'ar'
+        ? 'اكتب الخطّاف أولاً ليقوم الطبيب بفحصه.'
+        : 'Write a hook first so Hook Doctor can analyze it.',
+      false
+    );
+  }
+
+  const prompt = [
+    `Act as Hook Doctor — a ruthless, constructive short-form retention coach for ${profile.platform}.`,
+    `Evaluate this 3-second opening hook:`,
+    `Hook: "${cleanHook}"`,
+    `Idea Title: "${idea.title}"`,
+    `Niche: ${profile.niche} | Tone: ${profile.tone}`,
+    `Language for diagnosis & rewrite: ${profile.language === 'ar' ? 'Arabic' : 'English'}`,
+    profile.creatorDna?.trim()
+      ? `Creator DNA voice sample: "${profile.creatorDna.trim()}"`
+      : '',
+    `Score honestly from 0 to 100 on: overall score, curiosity, clarity, and pacing.`,
+    `Give 1 crisp sentence explaining what works or loses viewers in the first 3 seconds.`,
+    `Write 1 noticeably stronger rewrite matching the creator's exact tone and Creator DNA.`,
+    `Return ONLY a valid JSON object (no markdown fences):`,
+    `{"score":74,"metrics":{"curiosity":70,"clarity":85,"pacing":68},"diagnosis":"...","strongerRewrite":"..."}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const raw = await runBuilderPrompt(idea, profile, prompt, signal);
+  const obj = parseJsonObjectFromAi(raw);
+
+  const rawMetrics =
+    obj?.metrics && typeof obj.metrics === 'object'
+      ? (obj.metrics as Record<string, unknown>)
+      : {};
+  const curiosity = clampScore(rawMetrics.curiosity, 68);
+  const clarity = clampScore(rawMetrics.clarity, 72);
+  const pacing = clampScore(rawMetrics.pacing, 70);
+  const score = clampScore(
+    obj?.score,
+    Math.round((curiosity + clarity + pacing) / 3)
+  );
+  const diagnosis = typeof obj?.diagnosis === 'string' ? obj.diagnosis.trim() : '';
+  const strongerRewrite =
+    typeof obj?.strongerRewrite === 'string' ? obj.strongerRewrite.trim() : '';
+
+  if (!diagnosis && !strongerRewrite) {
+    throw new BuilderAiError(
+      profile.language === 'ar'
+        ? 'لم يتمكن فاحص الخطاف من قراءة التقييم. حاول مجدداً.'
+        : 'Hook Doctor returned an unexpected response format. Please retry.',
+      false
+    );
+  }
+
+  return {
+    score,
+    metrics: { curiosity, clarity, pacing },
+    diagnosis:
+      diagnosis ||
+      (profile.language === 'ar'
+        ? 'الخطاف واضح لكن يمكن رفع عنصر الفضول في أول ثانيتين.'
+        : 'Clear opening, though sharper curiosity in the first 2 seconds will lift retention.'),
+    strongerRewrite: strongerRewrite || cleanHook,
+  };
 }

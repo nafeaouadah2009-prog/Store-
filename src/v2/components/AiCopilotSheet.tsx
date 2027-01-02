@@ -8,12 +8,12 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { sendAiChat, AiClientError } from '../../services/aiClientService';
+import { AiClientError } from '../../services/aiClientService';
 import type { AiModelId } from '../../types/ai';
-import type { ContentLanguage, ContentPlatform } from '../../types/creatorflow';
 import { useBackLayer } from '../../lib/androidBackHandler';
 import { getNicheLabel, getV2Copy } from '../i18n';
-import type { V2CopilotContext, V2Platform } from '../types';
+import { runV2AiGeneration } from '../services/v2AiBridge';
+import type { V2CopilotContext } from '../types';
 
 interface CopilotMessage {
   id: string;
@@ -52,19 +52,6 @@ interface AiCopilotSheetProps {
   context: V2CopilotContext;
   model: AiModelId;
   onSaveResponseAsIdea?: (content: string, promptUsed: string) => void;
-}
-
-function mapV2PlatformToLegacy(p: V2Platform): ContentPlatform {
-  switch (p) {
-    case 'Reels':
-      return 'Instagram';
-    case 'TikTok':
-      return 'TikTok';
-    case 'YouTube Shorts':
-      return 'YouTube';
-    default:
-      return 'YouTube';
-  }
 }
 
 export const AiCopilotSheet: React.FC<AiCopilotSheetProps> = ({
@@ -129,7 +116,6 @@ export const AiCopilotSheet: React.FC<AiCopilotSheetProps> = ({
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const langLabel: ContentLanguage = context.language === 'ar' ? 'Arabic' : 'English';
     const activeHookText =
       context.activeIdea?.selectedHook?.trim() || context.activeIdea?.hookPreview?.trim() || '';
     const activeShotsText =
@@ -159,7 +145,6 @@ export const AiCopilotSheet: React.FC<AiCopilotSheetProps> = ({
       `Creator Niche: ${context.niche}`,
       `Primary Platform: ${context.platform}`,
       `Preferred Tone: ${context.tone}`,
-      `Language: ${langLabel}`,
       `Current Screen: ${context.screen}`,
       ideaSnippet,
     ]
@@ -167,42 +152,33 @@ export const AiCopilotSheet: React.FC<AiCopilotSheetProps> = ({
       .join(' | ');
 
     try {
-      const response = await sendAiChat(
-        {
-          model,
-          language: langLabel,
+      const response = await runV2AiGeneration({
+        profile: {
+          onboardingCompleted: true,
+          language: context.language,
+          niche: context.niche,
+          platform: context.platform,
           tone: context.tone,
-          projectContext: {
-            projectId: context.activeIdea?.id || 'v2-spark',
-            title: context.activeIdea?.title || `${context.niche} Creator Flow`,
-            description: contextHeader,
-            projectType: 'Short Video',
-            contentFormat: context.platform,
-            primaryPlatform: mapV2PlatformToLegacy(context.platform),
-            language: langLabel,
-            tone: context.tone,
-            status: 'In Progress',
-            workflowStage: context.screen === 'builder' ? 'Script' : 'Idea',
-            ideas: context.activeIdea
-              ? [
-                  {
-                    title: context.activeIdea.title,
-                    topic: context.niche,
-                    hook: activeHookText,
-                  },
-                ]
-              : undefined,
-          },
-          messages: nextHistory.map((m) => ({
-            role: m.role,
-            content:
-              m.id === userMsg.id && nextHistory.length === 1
-                ? `[Context: ${contextHeader}]\n\n${m.content}`
-                : m.content,
-          })),
+          aiModel: model,
+          dailyStreak: 1,
+          lastActiveDate: null,
+          creatorDna: context.creatorDna,
+          personalGeminiApiKey: context.personalGeminiApiKey,
         },
-        controller.signal
-      );
+        activeIdea: context.activeIdea,
+        workflowStage: context.screen === 'builder' ? 'Script' : 'Idea',
+        projectId: context.activeIdea?.id || 'v2-spark',
+        title: context.activeIdea?.title || `${context.niche} Creator Flow`,
+        description: contextHeader,
+        messages: nextHistory.map((m) => ({
+          role: m.role,
+          content:
+            m.id === userMsg.id && nextHistory.length === 1 && ideaSnippet
+              ? `[Active Idea Context: ${ideaSnippet}]\n\n${m.content}`
+              : m.content,
+        })),
+        signal: controller.signal,
+      });
 
       setMessages((prev) => [
         ...prev,

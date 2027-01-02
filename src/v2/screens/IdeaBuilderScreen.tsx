@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   AlertCircle,
   ArrowLeft,
   ArrowRight,
@@ -21,11 +22,13 @@ import { AiAssistButton } from '../components/AiCopilotSheet';
 import { TeleprompterOverlay } from '../components/TeleprompterOverlay';
 import { getV2Copy } from '../i18n';
 import {
+  analyzeHookWithDoctor,
   generateHooksForIdea,
   generateReadyKitForIdea,
   generateScriptForIdea,
 } from '../services/builderAiService';
 import type {
+  HookDoctorResult,
   HookStyle,
   ScriptRewriteMode,
   SparkIdea,
@@ -68,6 +71,7 @@ export const IdeaBuilderScreen: React.FC<IdeaBuilderScreenProps> = ({
 
   const [aiLoadingKey, setAiLoadingKey] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [hookDoctorResult, setHookDoctorResult] = useState<HookDoctorResult | null>(null);
   const [savePulse, setSavePulse] = useState<'saved' | 'saving'>('saved');
   const [newHashtag, setNewHashtag] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -78,6 +82,7 @@ export const IdeaBuilderScreen: React.FC<IdeaBuilderScreenProps> = ({
   useEffect(() => {
     setActiveStep(idea.builderStep ?? 1);
     setAiError(null);
+    setHookDoctorResult(null);
     setConfirmDelete(false);
   }, [idea.id]);
 
@@ -137,6 +142,34 @@ export const IdeaBuilderScreen: React.FC<IdeaBuilderScreenProps> = ({
     try {
       const nextHooks = await generateHooksForIdea(idea, profile, style, controller.signal);
       commitPatch({ hookOptions: nextHooks });
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setAiError(
+        err instanceof Error && err.message
+          ? err.message
+          : copy.copilot.errorFallback
+      );
+    } finally {
+      setAiLoadingKey(null);
+    }
+  };
+
+  const handleRunHookDoctor = async () => {
+    if (aiLoadingKey) return;
+    setAiError(null);
+    setAiLoadingKey('hook-doctor');
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const result = await analyzeHookWithDoctor(
+        activeHook,
+        idea,
+        profile,
+        controller.signal
+      );
+      setHookDoctorResult(result);
     } catch (err) {
       if (controller.signal.aborted) return;
       setAiError(
@@ -434,8 +467,108 @@ export const IdeaBuilderScreen: React.FC<IdeaBuilderScreenProps> = ({
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                disabled={Boolean(aiLoadingKey)}
+                onClick={() => void handleRunHookDoctor()}
+                className="min-h-[38px] px-3 rounded-xl border bg-[rgba(34,197,94,0.12)] border-[rgba(34,197,94,0.34)] text-[#4ADE80] hover:border-[#22C55E] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55"
+              >
+                {aiLoadingKey === 'hook-doctor' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4ADE80]" aria-hidden="true" />
+                ) : (
+                  <Activity className="h-3.5 w-3.5 text-[#4ADE80]" strokeWidth={1.9} aria-hidden="true" />
+                )}
+                <span>{copy.builder.hookDoctorBtn}</span>
+              </button>
             </div>
           </div>
+
+          {/* Hook Doctor Score & Diagnostic Card */}
+          {hookDoctorResult && (() => {
+            const score = hookDoctorResult.score;
+            const scoreTone =
+              score >= 80
+                ? {
+                    badge: 'bg-[rgba(34,197,94,0.16)] border-[#22C55E] text-[#4ADE80]',
+                    bar: 'bg-[#22C55E]',
+                  }
+                : score >= 60
+                ? {
+                    badge: 'bg-[rgba(255,90,54,0.16)] border-[#FF5A36] text-[#FF8367]',
+                    bar: 'bg-[#FF5A36]',
+                  }
+                : {
+                    badge: 'bg-[rgba(239,68,68,0.16)] border-[#EF4444] text-[#FCA5A5]',
+                    bar: 'bg-[#EF4444]',
+                  };
+
+            const metricItems = [
+              { label: copy.builder.metricCuriosity, value: hookDoctorResult.metrics.curiosity },
+              { label: copy.builder.metricClarity, value: hookDoctorResult.metrics.clarity },
+              { label: copy.builder.metricPacing, value: hookDoctorResult.metrics.pacing },
+            ];
+
+            return (
+              <div className="rounded-3xl bg-[#161821] border border-[rgba(255,255,255,0.09)] p-4 sm:p-5 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-[#4ADE80]" strokeWidth={2} aria-hidden="true" />
+                    <h3 className="text-xs font-bold text-[#F5F6FA]">
+                      {copy.builder.hookDoctorTitle}
+                    </h3>
+                  </div>
+                  <span
+                    className={`rounded-xl border px-2.5 py-1 text-xs font-extrabold tabular-nums ${scoreTone.badge}`}
+                  >
+                    {score}/100
+                  </span>
+                </div>
+
+                {/* 3 Mini Metric Bars */}
+                <div className="grid grid-cols-3 gap-2.5">
+                  {metricItems.map((m) => (
+                    <div key={m.label} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-medium text-[#8E92A4] tabular-nums">
+                        <span>{m.label}</span>
+                        <span className="text-[#F5F6FA]">{m.value}</span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#101219] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${scoreTone.bar}`}
+                          style={{ width: `${m.value}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-xs text-[#C6C9D8] leading-relaxed">
+                  {hookDoctorResult.diagnosis}
+                </p>
+
+                <div className="rounded-2xl bg-[#101219] border border-[rgba(255,255,255,0.07)] p-3.5 space-y-2.5">
+                  <p className="text-sm font-medium text-[#F5F6FA] leading-relaxed">
+                    {hookDoctorResult.strongerRewrite}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      commitPatch({
+                        selectedHook: hookDoctorResult.strongerRewrite,
+                        hookPreview: hookDoctorResult.strongerRewrite,
+                      });
+                      notify({ title: copy.builder.hookAppliedToast, tone: 'success' });
+                    }}
+                    className="min-h-[38px] px-3.5 rounded-xl cf-coral-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                    <span>{copy.builder.applyStrongerHook}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Selectable AI Hook Cards */}
           {hookOptions.length > 0 && (
@@ -666,14 +799,16 @@ export const IdeaBuilderScreen: React.FC<IdeaBuilderScreenProps> = ({
               <h3 className="text-xs font-bold text-[#FF8367]">
                 {copy.builder.shotsSectionLabel}
               </h3>
-              <button
-                type="button"
-                onClick={handleAddShot}
-                className="min-h-[36px] px-3 rounded-xl bg-[#101219] border border-[rgba(255,255,255,0.08)] text-xs font-semibold text-[#F5F6FA] hover:border-[#FF5A36] inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5 text-[#FF5A36]" strokeWidth={2.2} aria-hidden="true" />
-                <span>{copy.builder.addShotBtn}</span>
-              </button>
+              {shots.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleAddShot}
+                  className="min-h-[36px] px-3 rounded-xl bg-[#101219] border border-[rgba(255,255,255,0.08)] text-xs font-semibold text-[#F5F6FA] hover:border-[#FF5A36] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#FF5A36]" strokeWidth={2.2} aria-hidden="true" />
+                  <span>{copy.builder.addShotBtn}</span>
+                </button>
+              )}
             </div>
 
             {shots.length === 0 ? (

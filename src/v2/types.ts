@@ -87,6 +87,19 @@ export interface V2Idea {
   updatedAt: string;
 }
 
+export interface HookDoctorMetrics {
+  curiosity: number;
+  clarity: number;
+  pacing: number;
+}
+
+export interface HookDoctorResult {
+  score: number;
+  metrics: HookDoctorMetrics;
+  diagnosis: string;
+  strongerRewrite: string;
+}
+
 export interface V2CreatorProfile {
   onboardingCompleted: boolean;
   language: V2Language;
@@ -96,6 +109,8 @@ export interface V2CreatorProfile {
   aiModel: AiModelId;
   dailyStreak: number;
   lastActiveDate: string | null;
+  creatorDna?: string;
+  personalGeminiApiKey?: string;
 }
 
 export interface V2WorkspaceState {
@@ -113,6 +128,8 @@ export interface V2CopilotContext {
   platform: V2Platform;
   tone: V2Tone;
   language: V2Language;
+  creatorDna?: string;
+  personalGeminiApiKey?: string;
   activeIdea?: SparkIdea | null;
 }
 

@@ -506,6 +506,8 @@ export function App() {
       platform: workspace.profile.platform,
       tone: workspace.profile.tone,
       language: workspace.profile.language,
+      creatorDna: workspace.profile.creatorDna,
+      personalGeminiApiKey: workspace.profile.personalGeminiApiKey,
       activeIdea: effectiveCopilotIdea,
     }),
     [

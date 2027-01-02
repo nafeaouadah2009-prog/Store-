@@ -1,5 +1,4 @@
-import { sendAiChat } from '../../services/aiClientService';
-import type { ContentLanguage, ContentPlatform } from '../../types/creatorflow';
+import { runV2AiGeneration } from './v2AiBridge';
 import { getNicheLabel } from '../i18n';
 import type {
   SparkEstimatedSeconds,
@@ -8,7 +7,6 @@ import type {
   SparkSource,
   TwistType,
   V2CreatorProfile,
-  V2Platform,
 } from '../types';
 
 export interface SparkBatchOptions {
@@ -38,19 +36,6 @@ const VALID_FORMATS: readonly SparkFormat[] = [
 ];
 
 const VALID_SECONDS: readonly SparkEstimatedSeconds[] = [30, 45, 60, 90];
-
-function mapPlatformToLegacy(platform: V2Platform): ContentPlatform {
-  switch (platform) {
-    case 'Reels':
-      return 'Instagram';
-    case 'TikTok':
-      return 'TikTok';
-    case 'YouTube Shorts':
-    case 'YouTube':
-    default:
-      return 'YouTube';
-  }
-}
 
 function createId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -853,7 +838,6 @@ export async function generateSparkBatch(
   const formatFilter = options.formatFilter || 'all';
   const seenSlice = (options.seenTitles || []).slice(0, 25);
 
-  const langLabel: ContentLanguage = prefs.language === 'ar' ? 'Arabic' : 'English';
   const formatInstruction =
     formatFilter === 'all'
       ? 'Mix formats cleanly across: story, tip, myth, list, challenge, comparison.'
@@ -868,7 +852,7 @@ export async function generateSparkBatch(
     `Niche: ${prefs.niche}`,
     `Platform: ${prefs.platform}`,
     `Tone: ${prefs.tone}`,
-    `Language: ${langLabel}`,
+    `Language: ${prefs.language === 'ar' ? 'Arabic' : 'English'}`,
     buildVoiceGuidance(prefs),
     formatInstruction,
     avoidBlock,
@@ -881,27 +865,15 @@ export async function generateSparkBatch(
 
   const { signal, cleanup } = withTimeoutSignal(options.signal, 18000);
   try {
-    const response = await sendAiChat(
-      {
-        model: prefs.aiModel,
-        language: langLabel,
-        tone: prefs.tone,
-        projectContext: {
-          projectId: 'v2-spark-deck',
-          title: `${prefs.niche} Spark Deck`,
-          description: `Niche: ${prefs.niche} | Platform: ${prefs.platform} | Tone: ${prefs.tone}`,
-          projectType: 'Short Video',
-          contentFormat: prefs.platform,
-          primaryPlatform: mapPlatformToLegacy(prefs.platform),
-          language: langLabel,
-          tone: prefs.tone,
-          status: 'In Progress',
-          workflowStage: 'Idea',
-        },
-        messages: [{ role: 'user', content: prompt }],
-      },
-      signal
-    );
+    const response = await runV2AiGeneration({
+      profile: prefs,
+      projectId: 'v2-spark-deck',
+      title: `${prefs.niche} Spark Deck`,
+      description: `Niche: ${prefs.niche} | Platform: ${prefs.platform} | Tone: ${prefs.tone}`,
+      workflowStage: 'Idea',
+      messages: [{ role: 'user', content: prompt }],
+      signal,
+    });
 
     const parsed = parseJsonArrayFromAi(response.content);
     if (parsed && parsed.length > 0) {
@@ -943,14 +915,13 @@ export async function generateRemixIdeas(
     return { ideas: buildFallbackRemix(prefs.niche, prefs), mode: 'fallback' };
   }
 
-  const langLabel: ContentLanguage = prefs.language === 'ar' ? 'Arabic' : 'English';
   const prompt = [
     `Take this single keyword / rough topic from a creator and remix it into 3 unexpected, high-retention angles:`,
     `Topic: "${cleanTopic}"`,
     `Niche: ${prefs.niche}`,
     `Platform: ${prefs.platform}`,
     `Tone: ${prefs.tone}`,
-    `Language: ${langLabel}`,
+    `Language: ${prefs.language === 'ar' ? 'Arabic' : 'English'}`,
     buildVoiceGuidance(prefs),
     `Create 3 distinct angles such as: 1) Contrarian / Myth Take, 2) Personal Story, 3) Fast Experiment or Challenge.`,
     `Return ONLY a STRICT JSON array of 3 objects (no markdown fences, no commentary).`,
@@ -959,27 +930,15 @@ export async function generateRemixIdeas(
 
   const { signal, cleanup } = withTimeoutSignal(externalSignal, 18000);
   try {
-    const response = await sendAiChat(
-      {
-        model: prefs.aiModel,
-        language: langLabel,
-        tone: prefs.tone,
-        projectContext: {
-          projectId: 'v2-spark-remix',
-          title: `Remix: ${cleanTopic}`,
-          description: `Remixing "${cleanTopic}" for ${prefs.niche} on ${prefs.platform}`,
-          projectType: 'Short Video',
-          contentFormat: prefs.platform,
-          primaryPlatform: mapPlatformToLegacy(prefs.platform),
-          language: langLabel,
-          tone: prefs.tone,
-          status: 'In Progress',
-          workflowStage: 'Idea',
-        },
-        messages: [{ role: 'user', content: prompt }],
-      },
-      signal
-    );
+    const response = await runV2AiGeneration({
+      profile: prefs,
+      projectId: 'v2-spark-remix',
+      title: `Remix: ${cleanTopic}`,
+      description: `Remixing "${cleanTopic}" for ${prefs.niche} on ${prefs.platform}`,
+      workflowStage: 'Idea',
+      messages: [{ role: 'user', content: prompt }],
+      signal,
+    });
 
     const parsed = parseJsonArrayFromAi(response.content);
     if (parsed && parsed.length > 0) {
@@ -1010,8 +969,6 @@ export async function twistSparkIdea(
   prefs: V2CreatorProfile,
   externalSignal?: AbortSignal
 ): Promise<SparkTwistResult> {
-  const langLabel: ContentLanguage = prefs.language === 'ar' ? 'Arabic' : 'English';
-
   const twistDirections: Record<TwistType, string> = {
     bolder:
       'Make it bolder, punchier, and more opinionated so it triggers instant curiosity and debate.',
@@ -1032,7 +989,7 @@ export async function twistSparkIdea(
     `Niche: ${prefs.niche}`,
     `Platform: ${prefs.platform}`,
     `Tone: ${prefs.tone}`,
-    `Language: ${langLabel}`,
+    `Language: ${prefs.language === 'ar' ? 'Arabic' : 'English'}`,
     buildVoiceGuidance(prefs),
     `Return ONLY a STRICT JSON object (no markdown fences, no commentary):`,
     `{"title":"rewritten title","hookPreview":"rewritten 3-second opening hook","angle":"rewritten 1-line creative angle","format":"story|tip|myth|list|challenge|comparison","estimatedSeconds":30|45|60|90}`,
@@ -1040,34 +997,16 @@ export async function twistSparkIdea(
 
   const { signal, cleanup } = withTimeoutSignal(externalSignal, 16000);
   try {
-    const response = await sendAiChat(
-      {
-        model: prefs.aiModel,
-        language: langLabel,
-        tone: prefs.tone,
-        projectContext: {
-          projectId: idea.id,
-          title: idea.title,
-          description: `Twisting idea (${twistType}) for ${prefs.platform}`,
-          projectType: 'Short Video',
-          contentFormat: prefs.platform,
-          primaryPlatform: mapPlatformToLegacy(prefs.platform),
-          language: langLabel,
-          tone: prefs.tone,
-          status: 'In Progress',
-          workflowStage: 'Idea',
-          ideas: [
-            {
-              title: idea.title,
-              topic: prefs.niche,
-              hook: idea.hookPreview,
-            },
-          ],
-        },
-        messages: [{ role: 'user', content: prompt }],
-      },
-      signal
-    );
+    const response = await runV2AiGeneration({
+      profile: prefs,
+      activeIdea: idea,
+      projectId: idea.id,
+      title: idea.title,
+      description: `Twisting idea (${twistType}) for ${prefs.platform}`,
+      workflowStage: 'Idea',
+      messages: [{ role: 'user', content: prompt }],
+      signal,
+    });
 
     const parsed = parseJsonObjectFromAi(response.content);
     if (parsed) {
@@ -1109,4 +1048,81 @@ export async function twistSparkIdea(
     idea: buildFallbackTwist(idea, twistType, prefs),
     mode: 'fallback',
   };
+}
+
+export interface SlotComboInput {
+  topic: string;
+  formatLabel: string;
+  emotion: string;
+}
+
+export async function sparkFromSlotCombo(
+  combo: SlotComboInput,
+  prefs: V2CreatorProfile,
+  externalSignal?: AbortSignal
+): Promise<SparkTwistResult> {
+  const prompt = [
+    `Combine these 3 playful slot-machine creative ingredients into ONE bold, high-retention short video idea:`,
+    `1) Topic / Trigger: "${combo.topic}"`,
+    `2) Content Format: "${combo.formatLabel}"`,
+    `3) Emotional Hook: "${combo.emotion}"`,
+    `Niche: ${prefs.niche}`,
+    `Platform: ${prefs.platform}`,
+    `Tone: ${prefs.tone}`,
+    `Language: ${prefs.language === 'ar' ? 'Arabic' : 'English'}`,
+    buildVoiceGuidance(prefs),
+    `Return ONLY a STRICT JSON object (no markdown fences):`,
+    `{"title":"...","hookPreview":"opening 1-2 sentence hook driven by the emotion","angle":"short 1-line retention reason","format":"story|tip|myth|list|challenge|comparison","estimatedSeconds":30|45|60|90}`,
+  ].join('\n');
+
+  const { signal, cleanup } = withTimeoutSignal(externalSignal, 18000);
+  try {
+    const response = await runV2AiGeneration({
+      profile: prefs,
+      projectId: 'v2-spark-mixer',
+      title: `Mixer: ${combo.topic}`,
+      description: `${combo.formatLabel} · ${combo.emotion}`,
+      workflowStage: 'Idea',
+      messages: [{ role: 'user', content: prompt }],
+      signal,
+    });
+
+    const parsed = parseJsonObjectFromAi(response.content);
+    if (parsed) {
+      const converted = toSparkIdea(parsed, prefs, 'remix');
+      if (converted) {
+        return { idea: converted, mode: 'ai' };
+      }
+    }
+  } catch {
+    // Graceful offline combo fallback below
+  } finally {
+    cleanup();
+  }
+
+  const now = new Date().toISOString();
+  const isAr = prefs.language === 'ar';
+  const fallbackIdea: SparkIdea = {
+    id: createId('mixer'),
+    title: isAr
+      ? `${combo.formatLabel}: ${combo.topic}`
+      : `${combo.formatLabel}: ${combo.topic}`,
+    hookPreview: isAr
+      ? `(${combo.emotion}) قبل أن تبدأ في "${combo.topic}"، هناك تفصيل واحد يقلب النتيجة تماماً...`
+      : `(${combo.emotion}) Before you touch "${combo.topic}", one shift flips the whole result...`,
+    angle: isAr
+      ? `خلطة خلاط الأفكار: ${combo.formatLabel} بزاوية ${combo.emotion}`
+      : `Slot Mixer combo: ${combo.formatLabel} driven by ${combo.emotion}`,
+    format: 'challenge',
+    estimatedSeconds: prefs.platform === 'YouTube' ? 90 : 45,
+    niche: prefs.niche,
+    platform: prefs.platform,
+    tone: prefs.tone,
+    source: 'starter',
+    status: 'building',
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  return { idea: fallbackIdea, mode: 'fallback' };
 }
